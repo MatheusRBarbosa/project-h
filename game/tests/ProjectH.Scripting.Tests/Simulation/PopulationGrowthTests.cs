@@ -1,0 +1,407 @@
+using System.Globalization;
+using System.Reflection;
+using ProjectH.Scripting.API;
+using ProjectH.Scripting.Simulation;
+
+namespace ProjectH.Scripting.Tests.Simulation;
+
+/// <summary>
+/// Spec 019 (population growth and housing), the month step's M1, M9, M10 and the Housing part of M11: AC-1 to AC-9 on
+/// the public contract <see cref="CitySimulation"/> and <see cref="HousingState.Availability"/>; AC-11 (Tuning) is
+/// <see cref="PopulationGrowthTuningTests"/> below. AC-10 (the script side) is in CityModules/HousingAvailabilityTests.cs;
+/// the Godot side (AC-12) and the file guards of AC-15 are in Game/PopulationGrowthGameTests.cs.
+///
+/// As the spec says: every criterion calls <c>new CitySimulation(random).Step(city)</c> with a scripted random source that
+/// always returns the lower limit it is given (so health demand is 1 % and every patient needs 1 care point). Every value
+/// not named is 0. Percentages within 0.001. Each test checks only the values its criterion names.
+/// The "Rule_" tests check rules the spec and docs/modules.md 4.1, 4.3 and section 3 state, with numbers no criterion uses.
+/// </summary>
+public class PopulationGrowthTests
+{
+    private const double Tolerance = 0.001;
+
+    /// <summary>The spec's random source: "always returns the lower limit it is given".</summary>
+    private sealed class LowestRandom : IRandomSource
+    {
+        public int Next(int minInclusive, int maxInclusive) => minInclusive;
+    }
+
+    private static void Step(CityState city) => new CitySimulation(new LowestRandom()).Step(city);
+
+    private static CityState CityOf(int count, int growth, int houses, Action<CityState>? more = null)
+        => City.Make(city =>
+        {
+            city.Population.Count = count;
+            city.Population.Growth = growth;
+            city.Housing.BuildingCount = houses;
+            more?.Invoke(city);
+        });
+
+    private static Patient[] Many(int count, int care, int waited) => Enumerable.Repeat(new Patient(care, waited), count).ToArray();
+
+    /// <summary>Collects every mismatch of one criterion and fails once, listing them all.</summary>
+    private sealed class Expectations(string when)
+    {
+        private readonly List<string> _problems = [];
+
+        public Expectations Whole(string what, int actual, int expected)
+        {
+            if (actual != expected)
+            {
+                _problems.Add($"{what}: expected {expected}, got {actual}.");
+            }
+
+            return this;
+        }
+
+        public Expectations Number(string what, double actual, double expected)
+        {
+            if (!(Math.Abs(actual - expected) <= Tolerance))
+            {
+                _problems.Add($"{what}: expected {expected} (within {Tolerance}), got {actual.ToString("R", CultureInfo.InvariantCulture)}.");
+            }
+
+            return this;
+        }
+
+        public void Verify() => Assert.True(_problems.Count == 0, $"{when}:\n  " + string.Join("\n  ", _problems));
+    }
+
+    // ---- AC-1 ----
+
+    [Fact]
+    public void AC1_newcomers_move_in_and_next_months_forecast_is_made()
+    {
+        var city = CityOf(count: 30, growth: 10, houses: 10);
+
+        Step(city);
+
+        new Expectations("AC-1: Count 30, Growth 10, Housing 10, after one step")
+            .Whole("Population.Count", city.Population.Count, 40)
+            .Whole("Housing.Availability", city.Housing.Availability, 2)
+            .Number("Housing.Capacity", city.Housing.Capacity, 80)
+            .Number("Population.Happiness", city.Population.Happiness, 100)
+            .Number("Population.EmploymentRate", city.Population.EmploymentRate, 0)
+            .Whole("Population.Growth", city.Population.Growth, 5)
+            .Number("Housing.Demand (spec 023: all 10 newcomers housed, target 0)", city.Housing.Demand, 0)
+            .Number("Economy.Budget (upkeep of 10 houses)", city.Economy.Budget, -50)
+            .Verify();
+    }
+
+    // ---- AC-2 ----
+
+    [Fact]
+    public void AC2_houses_limit_newcomers()
+    {
+        var city = CityOf(count: 8, growth: 5, houses: 2);
+
+        Step(city);
+
+        new Expectations("AC-2: Count 8, Growth 5, Housing 2, after one step")
+            .Whole("Population.Count", city.Population.Count, 10)
+            .Whole("Housing.Availability", city.Housing.Availability, 0)
+            .Number("Housing.Capacity", city.Housing.Capacity, 100)
+            .Whole("Population.Growth", city.Population.Growth, 5)
+            .Number("Housing.Demand (spec 023: 3 of 5 turned away, target 60, eased from 0)", city.Housing.Demand, 30)
+            .Verify();
+    }
+
+    // ---- AC-3 ----
+
+    [Fact]
+    public void AC3_people_without_a_home_leave()
+    {
+        var city = CityOf(count: 12, growth: 0, houses: 1);
+
+        Step(city);
+
+        new Expectations("AC-3: Count 12, Growth 0, Housing 1, after one step")
+            .Whole("Population.Count", city.Population.Count, 5)
+            .Whole("Housing.Availability", city.Housing.Availability, 0)
+            .Number("Housing.Capacity", city.Housing.Capacity, 100)
+            .Verify();
+    }
+
+    /// <summary>Rules, M1: "People above the places leave, even when growth is 0 or negative." AC-3 with a negative growth.</summary>
+    [Fact]
+    public void AC3_rule_people_above_the_places_leave_when_growth_is_negative_too()
+    {
+        var city = CityOf(count: 12, growth: -3, houses: 1);
+
+        Step(city);
+
+        new Expectations("M1: Count 12, Growth -3, Housing 1, after one step")
+            .Whole("Population.Count (clamp(12 - 3, 0, 5))", city.Population.Count, 5)
+            .Verify();
+    }
+
+    // ---- AC-4 ----
+
+    [Fact]
+    public void AC4_the_population_never_goes_below_0()
+    {
+        var city = CityOf(count: 3, growth: -10, houses: 1);
+
+        Step(city);
+
+        new Expectations("AC-4: Count 3, Growth -10, Housing 1, after one step")
+            .Whole("Population.Count", city.Population.Count, 0)
+            .Number("Housing.Capacity", city.Housing.Capacity, 0)
+            .Whole("Housing.Availability", city.Housing.Availability, 1)
+            .Whole("Population.Growth", city.Population.Growth, 5)
+            .Number("Housing.Demand (spec 023: growth was negative, target 0)", city.Housing.Demand, 0)
+            .Verify();
+    }
+
+    // ---- AC-5 ----
+
+    [Fact]
+    public void AC5_an_empty_city_forecasts_settlers_but_nobody_can_move_in_without_houses()
+    {
+        var city = new CityState();
+
+        Step(city);
+
+        new Expectations("AC-5: new CityState(), after one step")
+            .Whole("Population.Count", city.Population.Count, 0)
+            .Whole("Population.Growth", city.Population.Growth, 5)
+            .Number("Housing.Demand (spec 023: growth was 0, target 0)", city.Housing.Demand, 0)
+            .Whole("Housing.Availability", city.Housing.Availability, 0)
+            .Number("Housing.Capacity", city.Housing.Capacity, 0)
+            .Verify();
+
+        Step(city);
+
+        new Expectations("AC-5: new CityState(), after a second step (no houses)")
+            .Whole("Population.Count", city.Population.Count, 0)
+            .Number("Housing.Demand (spec 023: all 5 settlers turned away, target 100, eased from 0)", city.Housing.Demand, 50)
+            .Verify();
+    }
+
+    // ---- AC-6 ----
+
+    [Fact]
+    public void AC6_jobs_attract_people()
+    {
+        var city = CityOf(count: 40, growth: 0, houses: 10, city =>
+        {
+            city.Industry.BuildingCount = 2;
+            city.Industry.Jobs = 0;
+        });
+
+        Step(city);
+
+        new Expectations("AC-6: Count 40, Growth 0, Housing 10, Industry 2 buildings, after one step")
+            .Whole("Industry.Jobs", city.Industry.Jobs, 20)
+            .Number("Population.EmploymentRate", city.Population.EmploymentRate, 50)
+            .Number("Population.Happiness", city.Population.Happiness, 100)
+            .Whole("Population.Growth", city.Population.Growth, 7)
+            .Number("Housing.Demand (spec 023: growth was 0, target 0)", city.Housing.Demand, 0)
+            .Whole("Housing.Availability", city.Housing.Availability, 2)
+            .Number("Housing.Capacity", city.Housing.Capacity, 80)
+            .Verify();
+    }
+
+    // ---- AC-7 ----
+
+    [Fact]
+    public void AC7_a_half_is_rounded_away_from_zero()
+    {
+        var city = CityOf(count: 10, growth: 0, houses: 10, city =>
+        {
+            city.Health.BuildingCount = 1;
+            city.Health.StaffCount = 5;
+        });
+
+        Step(city);
+
+        new Expectations("AC-7: Count 10, Growth 0, Housing 10, Health 1 building and 5 staff, after one step")
+            .Number("Population.EmploymentRate", city.Population.EmploymentRate, 50)
+            .Number("Population.Happiness", city.Population.Happiness, 100)
+            .Whole("Population.Growth (5 + round(0.5))", city.Population.Growth, 6)
+            .Number("Housing.Demand (spec 023: growth was 0, target 0)", city.Housing.Demand, 0)
+            .Whole("Housing.Availability", city.Housing.Availability, 8)
+            .Verify();
+    }
+
+    /// <summary>
+    /// Rules, M10: "halves rounded away from zero", and docs/modules.md 1.7: "−2.5 → −3". AC-7 shows a positive half; here
+    /// the half is negative. Count 50, Housing 20, no hospital, a queue of nine patients 1/0: the step adds one new patient
+    /// (round(50 × 1 %) = 1), so the queue is ten patients who waited 1 month: waiting time 1, queue share 20 %, happiness
+    /// 100 − 10 − 40 = 50. With nobody employed, growth = 5 + round(50 × 0.1 × (0 − 50) / 100) = 5 + round(−2.5) = 2.
+    /// Spec 023 R2 replaces M11's housing demand: growth was 0 before the step, so the target and the demand are 0.
+    /// </summary>
+    [Fact]
+    public void AC7_rule_a_negative_half_is_rounded_away_from_zero_too()
+    {
+        var city = CityOf(count: 50, growth: 0, houses: 20, city => city.Health.Queue.AddRange(Many(9, care: 1, waited: 0)));
+
+        Step(city);
+
+        new Expectations("M10: Count 50, Growth 0, Housing 20, queue nine 1/0, after one step")
+            .Whole("Health.UnattendedPatients (setup)", city.Health.UnattendedPatients, 10)
+            .Number("Population.Happiness (setup)", city.Population.Happiness, 50)
+            .Number("Population.EmploymentRate (setup)", city.Population.EmploymentRate, 0)
+            .Whole("Population.Growth (5 + round(-2.5) = 5 - 3)", city.Population.Growth, 2)
+            .Number("Housing.Demand (spec 023: growth was 0, target 0)", city.Housing.Demand, 0)
+            .Verify();
+    }
+
+    // ---- AC-8 ----
+
+    [Fact]
+    public void AC8_an_unhappy_city_without_jobs_shrinks()
+    {
+        var city = CityOf(count: 200, growth: 0, houses: 40, city =>
+        {
+            city.Health.BuildingCount = 0;
+            city.Health.Queue.AddRange(Many(100, care: 1, waited: 3));
+        });
+
+        Step(city);
+
+        new Expectations("AC-8: Count 200, Growth 0, Housing 40, no hospital, queue one hundred 1/3, after one step")
+            .Whole("Health.UnattendedPatients", city.Health.UnattendedPatients, 102)
+            .Number("Population.Happiness", city.Population.Happiness, 0)
+            .Number("Population.EmploymentRate", city.Population.EmploymentRate, 0)
+            .Whole("Population.Growth", city.Population.Growth, -15)
+            .Number("Housing.Demand", city.Housing.Demand, 0)
+            .Verify();
+
+        // The second step applies the forecast: nothing is set back.
+        Step(city);
+
+        new Expectations("AC-8: after a second step")
+            .Whole("Population.Count", city.Population.Count, 185)
+            .Verify();
+    }
+
+    /// <summary>
+    /// Rules, M11: "0 when growth ≤ 0" holds for a growth of exactly 0 even when no place is free (where a positive growth
+    /// gives 100). Count 50, Housing 10 (full), no hospital, a queue of fifty patients 1/3: no one more can fall ill, the
+    /// queue waits 4 months, happiness 0, nobody employed: growth = 5 + round(50 × 0.1 × (−100) / 100) = 0.
+    /// </summary>
+    [Fact]
+    public void AC8_rule_a_growth_of_exactly_0_gives_housing_demand_0_even_with_no_place_free()
+    {
+        var city = CityOf(count: 50, growth: 0, houses: 10, city => city.Health.Queue.AddRange(Many(50, care: 1, waited: 3)));
+
+        Step(city);
+
+        new Expectations("M11: Count 50, Growth 0, Housing 10, queue fifty 1/3, after one step")
+            .Whole("Population.Count (setup)", city.Population.Count, 50)
+            .Number("Population.Happiness (setup)", city.Population.Happiness, 0)
+            .Whole("Population.Growth", city.Population.Growth, 0)
+            .Number("Housing.Demand", city.Housing.Demand, 0)
+            .Whole("Housing.Availability", city.Housing.Availability, 0)
+            .Number("Housing.Capacity", city.Housing.Capacity, 100)
+            .Verify();
+    }
+
+    // ---- AC-9 ----
+
+    [Fact]
+    public void AC9_removing_houses_moves_people_out_at_the_next_month_not_at_once()
+    {
+        var city = CityOf(count: 10, growth: 0, houses: 2, city => city.Economy.Budget = 0);
+
+        Script.Run(Script.Listing("import Housing", "import Population", "Housing.contract()", "print(Population.count)"),
+                City.Options(city), "019 AC-9")
+            .ShouldSucceedPrinting("10");
+        Assert.Equal(10, city.Population.Count);
+        Assert.Equal(1, city.Housing.BuildingCount);
+
+        Step(city);
+
+        new Expectations("AC-9: after Housing.contract() and one step")
+            .Whole("Population.Count", city.Population.Count, 5)
+            .Verify();
+    }
+
+    // ---- Rules the spec states, beyond the criteria' numbers ----
+
+    /// <summary>
+    /// Rules, M9: availability = houses − ceil(count / 5). Count 11 in 4 houses fills 3 of them (the third partly), so 1
+    /// stands empty; capacity 100 × 11 / 20 = 55.
+    /// </summary>
+    [Fact]
+    public void Rule_M9_a_partly_filled_house_is_not_available()
+    {
+        var city = CityOf(count: 11, growth: 0, houses: 4);
+
+        Step(city);
+
+        new Expectations("M9: Count 11, Growth 0, Housing 4, after one step")
+            .Whole("Population.Count (setup)", city.Population.Count, 11)
+            .Whole("Housing.Availability (4 - ceil(11 / 5))", city.Housing.Availability, 1)
+            .Number("Housing.Capacity", city.Housing.Capacity, 55)
+            .Verify();
+    }
+
+    /// <summary>
+    /// Rules, M11: "min(100, 100 × growth / free places)". Count 9 in 2 houses: 1 free place, growth 5, so 500 is cut to
+    /// 100. Availability 2 − ceil(9 / 5) = 0; capacity 90.
+    /// Spec 023 R2 replaces this formula: the target uses the growth before the step (0 here), so the demand is 0. The cap
+    /// itself is checked by spec 023's tests (a target is a share, at most 100).
+    /// </summary>
+    [Fact]
+    public void Rule_M11_housing_demand_is_at_most_100()
+    {
+        var city = CityOf(count: 9, growth: 0, houses: 2);
+
+        Step(city);
+
+        new Expectations("M11: Count 9, Growth 0, Housing 2, after one step")
+            .Whole("Population.Growth (setup)", city.Population.Growth, 5)
+            .Number("Housing.Demand (spec 023: growth was 0, target 0)", city.Housing.Demand, 0)
+            .Whole("Housing.Availability", city.Housing.Availability, 0)
+            .Number("Housing.Capacity", city.Housing.Capacity, 90)
+            .Verify();
+    }
+
+    /// <summary>
+    /// docs/modules.md section 3: M1 comes before the health step (M2) and the jobs (M4), so they work on the count after
+    /// people left. Count 12 in 1 house becomes 5: the queue of eight is trimmed to 5 patients (M2 step 2), and the 20
+    /// industry workers are let go down to 5 (M4 step 2), so the employment rate is 100.
+    /// </summary>
+    [Fact]
+    public void Rule_the_rest_of_the_step_works_on_the_count_after_M1()
+    {
+        var city = CityOf(count: 12, growth: 0, houses: 1, city =>
+        {
+            city.Industry.BuildingCount = 1;
+            city.Industry.Jobs = 20;
+            city.Health.Queue.AddRange(Many(8, care: 2, waited: 0));
+        });
+
+        Step(city);
+
+        new Expectations("Section 3: Count 12, Growth 0, Housing 1, Industry 1 building with 20 jobs, queue eight 2/0, after one step")
+            .Whole("Population.Count", city.Population.Count, 5)
+            .Whole("Health.UnattendedPatients", city.Health.UnattendedPatients, 5)
+            .Whole("Industry.Jobs", city.Industry.Jobs, 5)
+            .Number("Population.EmploymentRate", city.Population.EmploymentRate, 100)
+            .Verify();
+    }
+}
+
+/// <summary>
+/// Spec 019 AC-11: "Tuning. PeoplePerHouse 5, Settlers 5, MaxGrowthRate 0.1." Read by name, as spec 016's TuningTests do,
+/// so the test compiles before the constants exist and names the missing ones.
+/// </summary>
+public class PopulationGrowthTuningTests
+{
+    [Theory]
+    [InlineData("PeoplePerHouse", 5)]
+    [InlineData("Settlers", 5)]
+    [InlineData("MaxGrowthRate", 0.1)]
+    public void AC11_Tuning_has_the_constant_with_the_value_of_section_8(string name, double value)
+    {
+        var field = typeof(Tuning).GetField(name, BindingFlags.Public | BindingFlags.Static);
+
+        Assert.True(field is not null, $"Tuning has no public static field {name} (docs/modules.md section 8: {value}).");
+        Assert.True(field!.IsLiteral && !field.IsInitOnly, $"Tuning.{name} is not a const field.");
+        var actual = Convert.ToDouble(field.GetRawConstantValue(), CultureInfo.InvariantCulture);
+        Assert.True(actual == value, $"Tuning.{name} is {actual}; docs/modules.md section 8 gives {value}.");
+    }
+}

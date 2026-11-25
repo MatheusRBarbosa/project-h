@@ -1,0 +1,172 @@
+extends "res://tests/godot/checks.gd"
+## Spec 011 AC-6 and C4 - the code editor on its own, with no city.
+##
+## A run of its own, with nothing else in it: SandboxAndEditorWindowTests also reads everything Godot printed during
+## this run, and AC-6 says the editor alone "enters the tree with no error".
+##
+## As the spec says, after unfolding a section it is laid out the way the next frame would.
+## Changed by spec 015: Run became Apply ("press Apply" is emitting %ApplyButton's `pressed` signal), and code runs only
+## when a month begins, which needs the sandbox's clock. The editor on its own has no clock, so it can apply but never
+## runs; the AC-6 checks below see what is left of "Run runs without a city": Apply works without a city, and the
+## Modules panel still shows 0. (What C4 means under spec 015 is asked of the context-agent in the RED report.)
+## Changed by spec 031: Run is back (%RunButton); without a clock nothing advances, so AC-6 checks only that Run and
+## Apply show their start lines. "Press Apply" applies (press_apply in checks.gd stops a playing applied program first).
+##
+##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec011_editor_alone.gd
+
+const CITY_SCRIPT := "res://Entities/City/CityNode.cs"
+const PROGRAM := "import Housing\nHousing.expand()\nprint(Housing.building_count)"
+
+## Spec 006 M1 / CityModules.All: the modules and the script-visible variables of each, in order (with spec 016's three
+## and spec 017's build_cost, and spec 019's availability).
+const VARIABLES := {
+	"Population": ["count", "growth", "happiness", "employment_rate"],
+	"Economy": ["budget", "income", "expenses", "profit", "housing_tax_rate", "commercial_tax_rate", "industry_tax_rate",
+			"tax_revenue", "maintenance_cost"],
+	"Housing": ["demand", "capacity", "building_count", "availability", "build_cost"],
+	"Commercial": ["demand", "capacity", "building_count", "jobs", "revenue", "stock", "build_cost"],
+	"Industry": ["demand", "capacity", "building_count", "production", "jobs", "revenue", "build_cost"],
+	"Health": ["demand", "capacity", "building_count", "staff_count", "waiting_time", "unattended_patients", "budget",
+			"operational_cost", "rooms", "treatment_rate", "build_cost"],
+}
+
+## Spec 017 B2, B5: build_cost is not a value of the city; it is always the module's build cost, with or without a city.
+const BUILD_COST_TEXTS := {"Housing": "500", "Commercial": "1000", "Industry": "1500", "Health": "3000"}
+
+
+func AC6_the_editor_alone_applies_without_a_city() -> void:
+	var editor := _open_editor()
+	if editor == null:
+		return
+	expect_eq(_run(editor), [APPLIED_LINE] as Array[String], "Console after the first Apply of Housing.expand() / print(Housing.building_count)")
+	expect_eq(_run(editor), [APPLIED_LINE] as Array[String], "Console after the second Apply of the same program")
+
+
+## Spec 031 ("Changes to earlier specs", spec 011 AC-6): "On the editor alone (no clock bar) nothing advances, so AC-6
+## checks only that Run and Apply show their start lines." Run, then (once stopped) Run again.
+func AC6_the_editor_alone_runs_without_a_city_and_shows_the_Running_line() -> void:
+	var editor := _open_editor()
+	var code := _unique(editor, "CodeInput") as CodeEdit
+	if code == null:
+		return
+	code.text = PROGRAM
+	if not press_run(editor):
+		return
+	expect_eq(console_lines_of(editor), [RUNNING_LINE] as Array[String], "Console after the first Run of Housing.expand() / print(Housing.building_count)")
+	press_run(editor)
+	expect_eq(console_lines_of(editor), [RUNNING_LINE] as Array[String], "Console after the second Run of the same program")
+
+
+func AC6_after_applying_the_modules_panel_of_the_editor_alone_shows_building_count_0() -> void:
+	var editor := _open_editor()
+	var panel := _unique(editor, "ModulesPanel")
+	if panel == null:
+		return
+	_run(editor)
+	_run(editor)
+	var housing := _section(panel, "Housing")
+	if housing == null:
+		return
+	_unfold(housing)
+	_refresh(panel)
+	expect_eq(_value_next_to(housing, "building_count"), "0", "Modules panel, Housing: the value next to building_count after a refresh")
+
+
+## C4: "the Modules panel shows every value as 0". Since spec 017, every value of the city: build_cost is not one (B5)
+## and shows the module's build cost.
+func AC6_C4_the_modules_panel_of_the_editor_alone_shows_every_value_as_0() -> void:
+	var editor := _open_editor()
+	var panel := _unique(editor, "ModulesPanel")
+	if panel == null:
+		return
+	_refresh(panel)
+	for module: String in VARIABLES:
+		var section := _section(panel, module)
+		if section == null:
+			continue
+		_unfold(section)
+		for variable: String in VARIABLES[module]:
+			var expected: String = BUILD_COST_TEXTS[module] if variable == "build_cost" else "0"
+			expect_eq(_value_next_to(section, variable), expected, "Modules panel, %s: the value next to %s" % [module, variable])
+
+
+func AC6_the_editor_alone_holds_no_city_node() -> void:
+	var editor := _open_editor()
+	if editor == null:
+		return
+	for node: Node in [editor] + editor.find_children("*", "", true, false):
+		var script := node.get_script() as Script
+		if node.name == "City" or (script != null and script.resource_path == CITY_SCRIPT):
+			problem("The code editor on its own holds a city node (%s)." % editor.get_path_to(node))
+
+
+# --- Helpers ---------------------------------------------------------------------------------------
+
+## A new copy of the code editor on its own, with a save folder of its own (spec 010), added to the scene tree.
+func _open_editor() -> Control:
+	if not ResourceLoader.exists(CODE_EDITOR_SCENE):
+		problem("%s does not exist." % CODE_EDITOR_SCENE)
+		return null
+	var editor := (load(CODE_EDITOR_SCENE) as PackedScene).instantiate() as Control
+	if editor == null:
+		problem("The root of %s is not a Control." % CODE_EDITOR_SCENE)
+		return null
+	use_own_save_folder(editor)
+	root.add_child(editor)
+	return editor
+
+
+func _unique(editor: Node, node_name: String) -> Node:
+	if editor == null:
+		return null
+	var node := editor.get_node_or_null("%" + node_name)
+	if node == null:
+		problem("The code editor has no node with the scene-unique name %s." % node_name)
+	return node
+
+
+## Puts PROGRAM in the code area, presses Apply and returns the console's lines (none when it is empty).
+func _run(editor: Node) -> Array[String]:
+	var code := _unique(editor, "CodeInput") as CodeEdit
+	if code == null:
+		return [] as Array[String]
+	code.text = PROGRAM
+	press_apply(editor)
+	return console_lines_of(editor)
+
+
+func _refresh(panel: Node) -> void:
+	if not panel.has_method("Refresh"):
+		problem("%ModulesPanel has no method Refresh().")
+		return
+	panel.call("Refresh")
+
+
+func _section(panel: Node, title: String) -> FoldableContainer:
+	var found: Array[FoldableContainer] = []
+	for node in panel.find_children("*", "FoldableContainer", true, false):
+		if (node as FoldableContainer).title == title:
+			found.append(node as FoldableContainer)
+	if found.size() != 1:
+		problem("Expected exactly one section titled %s under %%ModulesPanel, found %d." % [title, found.size()])
+		return null
+	return found[0]
+
+
+func _unfold(section: FoldableContainer) -> void:
+	section.folded = false
+	section.notification(Container.NOTIFICATION_SORT_CHILDREN)
+
+
+func _value_next_to(section: FoldableContainer, name: String) -> String:
+	section.notification(Container.NOTIFICATION_SORT_CHILDREN)
+	var texts: Array[String] = []
+	for node in section.find_children("*", "Label", true, false):
+		var label := node as Label
+		if label.is_visible_in_tree() and label.text != "":
+			texts.append(label.text)
+	var at := texts.find(name)
+	if at < 0 or at + 1 >= texts.size():
+		problem("The section %s shows no value next to %s: its texts are %s." % [section.title, name, texts])
+		return "(none)"
+	return texts[at + 1]

@@ -1,0 +1,173 @@
+[gd_scene format=3 uid="uid://dychhdwbs6fl3"]
+
+[ext_resource type="Script" uid="uid://brd4c6e71ukc3" path="res://UI/CodeEditor/CodeEditor.cs" id="1_script"]
+[ext_resource type="PackedScene" path="res://UI/ModulesPanel/ModulesPanel.tscn" id="3_modules"]
+[ext_resource type="Script" path="res://UI/CodeEditor/CodeInput.cs" id="4_code_input"]
+[ext_resource type="Script" path="res://UI/CodeEditor/CompletionDescription.cs" id="5_description"]
+
+[node name="CodeEditor" type="PanelContainer" unique_id=119791067]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"ScreenBackground"
+script = ExtResource("1_script")
+
+[node name="Columns" type="HSplitContainer" parent="." unique_id=28566698]
+layout_mode = 2
+split_offsets = PackedInt32Array(200, -260)
+split_offset = 200
+
+[node name="FilesPanel" type="PanelContainer" parent="Columns" unique_id=1496978119]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 0)
+layout_mode = 2
+theme_type_variation = &"SideCard"
+
+[node name="FilesLayout" type="VBoxContainer" parent="Columns/FilesPanel" unique_id=1712153506]
+layout_mode = 2
+
+[node name="FilesTitleRow" type="HBoxContainer" parent="Columns/FilesPanel/FilesLayout" unique_id=1844150371]
+layout_mode = 2
+
+[node name="FilesTitle" type="Label" parent="Columns/FilesPanel/FilesLayout/FilesTitleRow" unique_id=372406800]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"CardTitle"
+text = "Files"
+clip_text = true
+
+[node name="RunButton" type="Button" parent="Columns/FilesPanel/FilesLayout/FilesTitleRow" unique_id=640215873]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+text = "Run"
+
+[node name="ApplyButton" type="Button" parent="Columns/FilesPanel/FilesLayout/FilesTitleRow" unique_id=1041837378]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+text = "Apply"
+
+[node name="FilesSeparator" type="HSeparator" parent="Columns/FilesPanel/FilesLayout" unique_id=1987881104]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="FileList" type="ItemList" parent="Columns/FilesPanel/FilesLayout" unique_id=1301942587]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+focus_mode = 0
+
+[node name="Centre" type="VSplitContainer" parent="Columns" unique_id=489180898]
+layout_mode = 2
+size_flags_horizontal = 3
+split_offsets = PackedInt32Array(-220)
+split_offset = -220
+
+[node name="CodePanel" type="PanelContainer" parent="Columns/Centre" unique_id=1568030894]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="CodeArea" type="VBoxContainer" parent="Columns/Centre/CodePanel" unique_id=382759740]
+layout_mode = 2
+
+[node name="CodeBar" type="HBoxContainer" parent="Columns/Centre/CodePanel/CodeArea" unique_id=1082201699]
+layout_mode = 2
+
+[node name="FileTab" type="TabBar" parent="Columns/Centre/CodePanel/CodeArea/CodeBar" unique_id=1878024189]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+current_tab = 0
+clip_tabs = false
+tab_count = 1
+tab_0/title = "main.ai"
+
+[node name="CodeInput" type="CodeEdit" parent="Columns/Centre/CodePanel/CodeArea" unique_id=1778530941]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+size_flags_vertical = 3
+caret_blink = true
+caret_blink_interval = 0.5
+gutters_draw_line_numbers = true
+delimiter_comments = Array[String](["#"])
+indent_use_spaces = true
+indent_automatic = true
+indent_automatic_prefixes = Array[String]([":"])
+code_completion_enabled = true
+script = ExtResource("4_code_input")
+
+[node name="ConsolePanel" type="PanelContainer" parent="Columns/Centre" unique_id=447420787]
+custom_minimum_size = Vector2(0, 100)
+layout_mode = 2
+
+[node name="ConsoleLayout" type="VBoxContainer" parent="Columns/Centre/ConsolePanel" unique_id=39305849]
+layout_mode = 2
+
+[node name="ConsoleTitle" type="Label" parent="Columns/Centre/ConsolePanel/ConsoleLayout" unique_id=2041799177]
+layout_mode = 2
+theme_type_variation = &"CardTitle"
+text = "Console"
+
+[node name="ConsoleSeparator" type="HSeparator" parent="Columns/Centre/ConsolePanel/ConsoleLayout" unique_id=476922895]
+layout_mode = 2
+
+[node name="Console" type="RichTextLabel" parent="Columns/Centre/ConsolePanel/ConsoleLayout" unique_id=82639792]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"ConsoleOutput"
+scroll_following = true
+
+[node name="ModulesPanel" parent="Columns" unique_id=1347719414 instance=ExtResource("3_modules")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="FilesMenu" type="PopupMenu" parent="." unique_id=793769193]
+unique_name_in_owner = true
+item_count = 1
+item_0/text = "New File"
+item_0/id = 0
+
+[node name="NewFileDialog" type="ConfirmationDialog" parent="." unique_id=475036739]
+unique_name_in_owner = true
+transparent_bg = true
+title = "New File"
+ok_button_text = "Create"
+
+[node name="NewFileLayout" type="VBoxContainer" parent="NewFileDialog" unique_id=463461311]
+custom_minimum_size = Vector2(300, 0)
+
+[node name="NewFileName" type="LineEdit" parent="NewFileDialog/NewFileLayout" unique_id=1627164019]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder_text = "Class name"
+keep_editing_on_text_submit = true
+
+[node name="NewFilePreview" type="Label" parent="NewFileDialog/NewFileLayout" unique_id=1034873562]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"FileNamePreview"
+autowrap_mode = 3
+
+[node name="CompletionDescription" type="PanelContainer" parent="." unique_id=1650372915]
+unique_name_in_owner = true
+visible = false
+top_level = true
+mouse_filter = 2
+theme_type_variation = &"DescriptionBox"
+script = ExtResource("5_description")
+
+[node name="CompletionDescriptionText" type="Label" parent="CompletionDescription" unique_id=903846127]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"DescriptionText"
+autowrap_mode = 3

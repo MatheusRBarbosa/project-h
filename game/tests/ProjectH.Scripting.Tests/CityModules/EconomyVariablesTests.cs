@@ -1,0 +1,144 @@
+using ProjectH.Scripting.API;
+using static ProjectH.Scripting.Tests.Assist;
+
+namespace ProjectH.Scripting.Tests;
+
+/// <summary>
+/// Spec 016 (the month step), "Scripts see the new values": AC-17 (Population.employment_rate, Commercial.stock and
+/// Industry.revenue are read-only script variables) and AC-18 (listed last in their module, described with the texts of
+/// tables D1 and D2, offered by code suggestions). The full description table, with the D2 changes, is spec 009's
+/// <see cref="DescriptionsTests.TableD"/>.
+/// </summary>
+public class EconomyVariablesTests
+{
+    /// <summary>"A city with Population EmploymentRate 37.5, Commercial Stock 120, Industry Revenue 2900."</summary>
+    private static CityState Ac17City() => City.Make(city =>
+    {
+        city.Population.EmploymentRate = 37.5;
+        city.Commercial.Stock = 120;
+        city.Industry.Revenue = 2900;
+    });
+
+    // ---- AC-17 ----
+
+    [Fact]
+    public void AC17_scripts_print_the_three_new_variables()
+    {
+        Script.Run(
+                Script.Listing(
+                    "import Population",
+                    "import Commercial",
+                    "import Industry",
+                    "print(Population.employment_rate, Commercial.stock, Industry.revenue)"),
+                City.Options(Ac17City()),
+                "016 AC-17")
+            .ShouldSucceedPrinting("37.5 120 2900");
+    }
+
+    [Theory]
+    [InlineData("Population", "employment_rate", "Population.employment_rate = 5", 12)]
+    [InlineData("Commercial", "stock", "Commercial.stock = 5", 12)]
+    [InlineData("Industry", "revenue", "Industry.revenue = 5", 10)]
+    public void AC17_assigning_a_new_variable_is_a_read_only_Runtime_error(string module, string member, string assignment, int column)
+    {
+        var city = Ac17City();
+        var before = City.Snapshot(city);
+
+        Script.Run(Script.Joined($"import {module}", assignment), City.Options(city), $"016 AC-17 {assignment}")
+            .ShouldFail(ScriptErrorKind.Runtime, line: 2, column, messageContains: [member, "read-only"]);
+
+        // As spec 006 AC-6: the city is unchanged.
+        var problems = City.AfterwardsProblems(before, city);
+        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+    }
+
+    [Fact]
+    public void AC17_ReadText_shows_the_new_variables_as_print_does()
+    {
+        var city = Ac17City();
+
+        Assert.Equal(
+            ["37.5", "120", "2900"],
+            [
+                CityModules.ReadText(city, "Population", "employment_rate"),
+                CityModules.ReadText(city, "Commercial", "stock"),
+                CityModules.ReadText(city, "Industry", "revenue"),
+            ]);
+    }
+
+    // ---- AC-18 ----
+
+    [Theory]
+    [InlineData("Population", "employment_rate")]
+    [InlineData("Commercial", "stock")]
+    [InlineData("Industry", "revenue")]
+    public void AC18_All_lists_the_new_variable_last_in_its_module(string module, string variable)
+    {
+        var info = CityModules.All.Single(candidate => candidate.Name == module);
+
+        // Spec 017 ("Changes to earlier specs"): in Commercial and Industry, stock and revenue are last before build_cost,
+        // which is last. Population has no build_cost, so employment_rate stays last.
+        var variables = info.Variables.Where(name => name != "build_cost").ToArray();
+        Assert.True(
+            variables.Length > 0 && variables[^1] == variable,
+            $"{module}.Variables: expected {variable} last (before build_cost where there is one), got [{string.Join(", ", info.Variables)}].");
+        if (module != "Population")
+        {
+            Assert.True(
+                info.Variables.Count >= 2 && info.Variables[^2] == variable && info.Variables[^1] == "build_cost",
+                $"{module}.Variables: expected {variable} then build_cost last, got [{string.Join(", ", info.Variables)}].");
+        }
+    }
+
+    /// <summary>Table D1 (new members) and table D2 (changed descriptions) of spec 016.</summary>
+    public static TheoryData<string, string, string> D1AndD2() => new()
+    {
+        // D1
+        { "Population", "employment_rate", "The percentage of people who have a job." },
+        { "Commercial", "stock", "How many items the shops have in store, waiting to be sold." },
+        { "Industry", "revenue", "The money industry made last month: its workers' output plus the goods sold to other cities." },
+        // D2
+        { "Economy", "income", "The money that came into the city last month, from taxes." },
+        { "Economy", "expenses", "The money the city spent last month: upkeep of its buildings plus health care." },
+        { "Economy", "maintenance_cost", "What the city pays every month to keep its buildings standing." },
+        // Spec 023 R8 replaces the three demand texts.
+        { "Commercial", "demand", "How much the city wants new shops, 0 to 100. High when shops cannot serve everyone or have no room for goods." },
+        { "Commercial", "capacity", "How hard the shops work, as a percentage. Always 100 for now." },
+        { "Commercial", "revenue", "The money the shops made last month from what they sold." },
+        { "Industry", "demand", "How much the city wants new industry, 0 to 100. High when people have no job or shops run out of goods." },
+        { "Industry", "capacity", "How hard industry works, as a percentage. Always 100 for now." },
+        { "Industry", "production", "How many items industry made last month." },
+        { "Health", "capacity", "How hard health care works, as a percentage. Always 100 for now." },
+    };
+
+    [Theory]
+    [MemberData(nameof(D1AndD2))]
+    public void AC18_Describe_gives_the_text_of_tables_D1_and_D2(string module, string member, string text)
+    {
+        Assert.Equal(text, CityModules.Describe(module, member));
+    }
+
+    [Fact]
+    public void AC18_after_Population_dot_suggestions_offer_employment_rate()
+        => Suggests("Attribute: count growth happiness employment_rate", "import Population\nPopulation.|");
+
+    [Fact]
+    public void AC18_after_Commercial_dot_suggestions_offer_stock()
+        => Suggests("Attribute: demand capacity building_count jobs revenue stock build_cost; Method: expand contract", "import Commercial\nCommercial.|");
+
+    [Fact]
+    public void AC18_after_Industry_dot_suggestions_offer_revenue()
+        => Suggests("Attribute: demand capacity building_count production jobs revenue build_cost; Method: expand contract", "import Industry\nIndustry.|");
+
+    [Theory]
+    [InlineData("Population", "employment_rate")]
+    [InlineData("Commercial", "stock")]
+    [InlineData("Industry", "revenue")]
+    public void AC18_the_suggestion_of_a_new_variable_carries_its_D1_description(string module, string variable)
+    {
+        var suggestion = Suggest($"import {module}\n{module}.|").SingleOrDefault(candidate => candidate.Name == variable);
+
+        Assert.True(suggestion is not null, $"No suggestion named {variable} after {module}.");
+        Assert.Equal(CityModules.Describe(module, variable), suggestion!.Description);
+    }
+}

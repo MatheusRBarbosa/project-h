@@ -1,0 +1,101 @@
+using ProjectH.Scripting.Runtime;
+
+namespace ProjectH.Scripting.API;
+
+/// <summary>A built-in enum as a host shows it: its name and its members, in order (spec 020 N1).</summary>
+public sealed record EnumInfo(string Name, IReadOnlyList<string> Members);
+
+/// <summary>
+/// The language's built-in enums, TaxType and ServiceType (spec 020). Usable in every file without an import; their
+/// names are reserved. This is the one place their members and descriptions are written.
+/// </summary>
+public static class BuiltinEnums
+{
+    internal const string TaxType = "TaxType";
+    internal const string ServiceType = "ServiceType";
+
+    // Each enum and member carries its description: spec 020 N7, drafted under D-042 / D-064.
+    private static readonly BuiltinEnum[] Ordered =
+    [
+        new(
+            TaxType,
+            "The kinds of building that pay tax: houses, commercial and industry. Use one with Economy.set_tax_rate.",
+            [
+                ("HOUSING", "The tax on houses, paid from the salaries of the people who have a job."),
+                ("COMMERCIAL", "The tax on commercial buildings, paid from what the shops sell."),
+                ("INDUSTRY", "The tax on industry, paid from what industry makes."),
+            ]),
+        new(
+            ServiceType,
+            "The city services that can get extra money. Use one with Economy.set_budget.",
+            [
+                ("HEALTH", "Health care: hospitals and the staff who treat sick people."),
+            ]),
+    ];
+
+    private static readonly Dictionary<string, BuiltinEnum> ByName = Ordered.ToDictionary(item => item.Info.Name, StringComparer.Ordinal);
+
+    /// <summary>TaxType then ServiceType, members in N1 order. Read-only.</summary>
+    public static IReadOnlyList<EnumInfo> All { get; } = Array.AsReadOnly(Ordered.Select(item => item.Info).ToArray());
+
+    /// <summary>N7. Case-sensitive. ArgumentNullException for null; ArgumentException for an unknown enum.</summary>
+    public static string Describe(string enumName)
+    {
+        ArgumentNullException.ThrowIfNull(enumName);
+        return Find(enumName).Description;
+    }
+
+    /// <summary>N7. Case-sensitive. ArgumentNullException for null; ArgumentException for an unknown enum or member.</summary>
+    public static string Describe(string enumName, string member)
+    {
+        ArgumentNullException.ThrowIfNull(enumName);
+        ArgumentNullException.ThrowIfNull(member);
+        if (!Find(enumName).MemberDescriptions.TryGetValue(member, out var description))
+        {
+            throw new ArgumentException($"The enum {enumName} has no member named '{member}'.", nameof(member));
+        }
+
+        return description;
+    }
+
+    /// <summary>Whether <paramref name="name"/> is a built-in enum, with this exact case.</summary>
+    internal static bool IsEnum(string name) => ByName.ContainsKey(name);
+
+    /// <summary>The built-in enum whose name is <paramref name="name"/> ignoring case, or null.</summary>
+    internal static string? NameIgnoringCase(string name)
+        => Ordered.Select(item => item.Info.Name).FirstOrDefault(known => string.Equals(known, name, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The value Enum.MEMBER, or null when the enum has no such member (case-sensitive).</summary>
+    internal static EnumValue? Value(string enumName, string member)
+        => ByName.TryGetValue(enumName, out var found) && found.MemberDescriptions.ContainsKey(member)
+            ? new EnumValue(enumName, member)
+            : null;
+
+    /// <summary>Every member of the enum as the player writes it, for error messages: "TaxType.HOUSING, TaxType.COMMERCIAL or TaxType.INDUSTRY".</summary>
+    internal static string Options(string enumName)
+    {
+        var members = Find(enumName).Info.Members.Select(member => $"{enumName}.{member}").ToArray();
+        return members.Length == 1 ? members[0] : string.Join(", ", members[..^1]) + " or " + members[^1];
+    }
+
+    private static BuiltinEnum Find(string enumName)
+        => ByName.TryGetValue(enumName, out var found)
+            ? found
+            : throw new ArgumentException($"There is no built-in enum named '{enumName}'.", nameof(enumName));
+
+    private sealed class BuiltinEnum
+    {
+        public BuiltinEnum(string name, string description, (string Member, string Description)[] members)
+        {
+            Info = new EnumInfo(name, Array.AsReadOnly(members.Select(member => member.Member).ToArray()));
+            Description = description;
+            MemberDescriptions = members.ToDictionary(member => member.Member, member => member.Description, StringComparer.Ordinal);
+        }
+
+        public EnumInfo Info { get; }
+
+        public string Description { get; }
+
+        public IReadOnlyDictionary<string, string> MemberDescriptions { get; }
+    }
+}

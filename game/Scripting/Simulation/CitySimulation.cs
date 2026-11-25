@@ -1,0 +1,260 @@
+using ProjectH.Scripting.API;
+
+namespace ProjectH.Scripting.Simulation;
+
+/// <summary>
+/// The month step of docs/modules.md section 3. Spec 016 builds M0, M4 to M8 and the Commercial and Industry part of
+/// M11; spec 018 builds M2 and M3 (the health queue and happiness); spec 019 builds M1, M9, M10 and the Housing part of M11. Spec 023 eases the three building demands toward monthly targets. Every number of the rules comes from <see cref="Tuning"/>.
+/// Counts are worked out in long so large inspector values cannot wrap round.
+/// </summary>
+public sealed class CitySimulation
+{
+    private const double Percent = 100;
+
+    // The only source of randomness of the step (docs/modules.md section 6): drawn from in M2 alone.
+    private readonly IRandomSource _random;
+
+    /// <summary>ArgumentNullException for null.</summary>
+    public CitySimulation(IRandomSource random)
+    {
+        _random = random ?? throw new ArgumentNullException(nameof(random));
+    }
+
+    /// <summary>One month (docs/modules.md section 3). ArgumentNullException for null.</summary>
+    public void Step(CityState city)
+    {
+        ArgumentNullException.ThrowIfNull(city);
+
+        // M0
+        city.Commercial.Capacity = Tuning.Capacity;
+        city.Industry.Capacity = Tuning.Capacity;
+        city.Health.Capacity = Tuning.Capacity;
+
+        // M1: last month's forecast moves in or out; nobody lives above the houses' places.
+        var places = Math.Max(0, (long)city.Housing.BuildingCount * Tuning.PeoplePerHouse);
+
+        // Spec 023 R2, before anyone moves: the share of the newcomers who find no home is the housing target.
+        var newcomers = Math.Max(0, (long)city.Population.Growth);
+        var housed = Math.Min(newcomers, Math.Max(0, places - city.Population.Count));
+        var housingTarget = newcomers > 0 ? Percent * (newcomers - housed) / newcomers : 0;
+
+        var people = Math.Min(Math.Clamp((long)city.Population.Count + city.Population.Growth, 0, places), int.MaxValue);
+        city.Population.Count = (int)people;
+
+        // M2
+        Health(city.Health, people);
+
+        // M3
+        var queueShare = people > 0 ? Percent * city.Health.UnattendedPatients / people : 0;
+        city.Population.Happiness = Math.Clamp(
+            Percent - Tuning.WaitPenalty * city.Health.WaitingTime - Tuning.QueuePenalty * queueShare, 0, Percent);
+
+        // M4
+        Jobs(city, people);
+        var employed = Employed(city);
+
+        // M5
+        var production = (long)Math.Floor(city.Industry.Jobs * city.Industry.Capacity / Percent * Tuning.ItemsPerIndustryWorker);
+        city.Industry.Production = production;
+
+        // M6: stock above storage is exported, production fills the rest of the storage, people buy.
+        var storage = Math.Min((long)city.Commercial.BuildingCount * Tuning.StoragePerCommercialBuilding, int.MaxValue);
+        long stock = city.Commercial.Stock;
+        var exported = Math.Max(0, stock - storage);
+        stock = Math.Min(stock, storage);
+        var fits = Math.Min(production, storage - stock);
+        stock += fits;
+        exported += production - fits;
+        var wanted = (long)Math.Floor(people * Tuning.ItemsBoughtPerPerson);
+        var canSell = (long)Math.Floor((double)city.Commercial.Jobs * Tuning.ItemsSoldPerWorker * city.Commercial.Capacity / Percent);
+        var sold = Math.Min(stock, Math.Min(wanted, canSell));
+        stock -= sold;
+        city.Commercial.Stock = (int)stock;
+
+        // M7
+        var economy = city.Economy;
+        city.Commercial.Revenue = sold * Tuning.ItemPrice;
+        city.Industry.Revenue = city.Industry.Jobs * Tuning.IndustryRevenuePerWorker + exported * Tuning.ExportPrice;
+        economy.TaxRevenue = economy.HousingTaxRate / Percent * (employed * Tuning.Salary)
+            + economy.IndustryTaxRate / Percent * city.Industry.Revenue
+            + economy.CommercialTaxRate / Percent * city.Commercial.Revenue;
+        economy.Income = economy.TaxRevenue;
+        economy.MaintenanceCost = city.Housing.BuildingCount * Tuning.HouseUpkeep
+            + city.Commercial.BuildingCount * Tuning.CommercialUpkeep
+            + city.Industry.BuildingCount * Tuning.IndustryUpkeep
+            + city.Health.BuildingCount * Tuning.HospitalUpkeep;
+        economy.Expenses = economy.MaintenanceCost + city.Health.OperationalCost;
+        economy.Budget += economy.Income - economy.Expenses;
+
+        // M8
+        city.Population.EmploymentRate = people > 0 ? Percent * employed / people : 0;
+
+        // M11, Commercial and Industry (spec 023 R3, R4): goods with nowhere to go or shoppers nobody serves; no
+        // jobs or no goods. Each demand eases toward its target (R5).
+        var exportShare = production > 0 ? Math.Min(Percent, Percent * exported / production) : 0;
+        var unservedShare = wanted > canSell ? Percent * (wanted - canSell) / wanted : 0;
+        city.Commercial.Demand = Eased(city.Commercial.Demand, Math.Max(exportShare, unservedShare));
+        var unemployment = people > 0 ? Percent - city.Population.EmploymentRate : 0;
+        var shortage = stock == 0 && exported == 0 && wanted > 0 ? Percent * (wanted - sold) / wanted : 0;
+        city.Industry.Demand = Eased(city.Industry.Demand, Math.Max(unemployment, shortage));
+
+        // M9
+        city.Housing.Capacity = places > 0 ? Percent * people / places : 0;
+        var lived = (people + Tuning.PeoplePerHouse - 1) / Tuning.PeoplePerHouse;
+        city.Housing.Availability = (int)Math.Clamp(city.Housing.BuildingCount - lived, 0, int.MaxValue);
+
+        // M10: rounded to 9 decimals first so a half that binary fractions miss by a hair still rounds away from zero.
+        var mood = (city.Population.Happiness - Percent / 2) + (city.Population.EmploymentRate - Percent / 2);
+        var change = Math.Round(Math.Round(people * Tuning.MaxGrowthRate * mood / Percent, 9), MidpointRounding.AwayFromZero);
+        var growth = (long)Math.Clamp(change, int.MinValue, int.MaxValue) + Tuning.Settlers;
+        city.Population.Growth = (int)Math.Clamp(growth, int.MinValue, int.MaxValue);
+
+        // M11, Housing (spec 023 R2, R5)
+        city.Housing.Demand = Eased(city.Housing.Demand, housingTarget);
+    }
+
+    /// <summary>
+    /// Spec 023 R5: a demand moves <see cref="Tuning.DemandResponse"/> of the way from its value before the step toward
+    /// its target, at least 1 while they differ. Whole numbers from 0 to 100.
+    /// </summary>
+    private static double Eased(double previous, double target)
+    {
+        var goal = Whole(Math.Clamp(target, 0, Percent));
+        var from = Whole(double.IsNaN(previous) ? 0 : Math.Clamp(previous, 0, Percent));
+        var move = Whole((goal - from) * Tuning.DemandResponse);
+        if (move == 0 && goal != from)
+        {
+            move = Math.Sign(goal - from);
+        }
+
+        return from + move;
+    }
+
+    /// <summary>Rounded to a whole number, halves away from zero; first to 9 decimals so a half that binary fractions miss by a hair still counts.</summary>
+    private static double Whole(double value) => Math.Round(Math.Round(value, 9), MidpointRounding.AwayFromZero);
+
+    /// <summary>M2, the health step of docs/modules.md section 4.6, in its order.</summary>
+    private void Health(HealthState health, long people)
+    {
+        var queue = health.Queue;
+        var inRooms = health.InRooms;
+
+        // 1. Staff above the hospitals' jobs leave.
+        var jobs = (long)health.BuildingCount * Tuning.StaffPerHospital;
+        health.StaffCount = (int)Math.Max(0, Math.Min(health.StaffCount, jobs));
+
+        // 2. No more patients than people: the back of the queue first, then the last admitted.
+        var excess = queue.Count + (long)inRooms.Count - Math.Max(0, people);
+        if (excess > 0)
+        {
+            var fromQueue = (int)Math.Min(excess, queue.Count);
+            queue.RemoveRange(queue.Count - fromQueue, fromQueue);
+            var fromRooms = (int)(excess - fromQueue);
+            inRooms.RemoveRange(inRooms.Count - fromRooms, fromRooms);
+        }
+
+        // 3. Patients above the rooms go back to the front of the queue, in their order.
+        var rooms = (int)Math.Clamp((long)health.BuildingCount * Tuning.RoomsPerHospital, 0, int.MaxValue);
+        health.Rooms = rooms;
+        if (inRooms.Count > rooms)
+        {
+            queue.InsertRange(0, inRooms.GetRange(rooms, inRooms.Count - rooms));
+            inRooms.RemoveRange(rooms, inRooms.Count - rooms);
+        }
+
+        // 4. The demand is drawn every month; then the care of each new patient, in queue order.
+        var demand = _random.Next(Tuning.HealthDemandMin, Tuning.HealthDemandMax);
+        health.Demand = demand;
+        var room = Math.Max(0, people - queue.Count - inRooms.Count);
+        var newPatients = Math.Min(Math.Max(0, RoundHalfAwayFromZero(people * demand, 100)), room);
+        for (long index = 0; index < newPatients; index++)
+        {
+            queue.Add(new Patient(_random.Next(Tuning.CareNeededMin, Tuning.CareNeededMax), 0));
+        }
+
+        // 5. Free rooms are filled from the front of the queue.
+        var admitted = Math.Min(rooms - inRooms.Count, queue.Count);
+        if (admitted > 0)
+        {
+            inRooms.AddRange(queue.GetRange(0, admitted));
+            queue.RemoveRange(0, admitted);
+        }
+
+        // 6. Care points in admission order; the cured leave; leftovers are lost.
+        var rate = Math.Max(0, Math.Floor(health.StaffCount * health.Capacity / Percent * Tuning.CarePerStaff));
+        health.TreatmentRate = rate;
+        var points = rate;
+        for (var index = 0; index < inRooms.Count && points > 0; index++)
+        {
+            var patient = inRooms[index];
+            var given = Math.Min(patient.CareNeeded, points);
+            points -= given;
+            inRooms[index] = patient with { CareNeeded = (int)(patient.CareNeeded - given) };
+        }
+
+        inRooms.RemoveAll(patient => patient.CareNeeded <= 0);
+
+        // 7. and 8. The queue waits one month more; its length and average wait.
+        long waited = 0;
+        for (var index = 0; index < queue.Count; index++)
+        {
+            var patient = queue[index] with { MonthsWaited = queue[index].MonthsWaited + 1 };
+            queue[index] = patient;
+            waited += patient.MonthsWaited;
+        }
+
+        health.UnattendedPatients = queue.Count;
+        health.WaitingTime = queue.Count > 0 ? (double)waited / queue.Count : 0;
+    }
+
+    /// <summary>numerator / denominator rounded to the nearest whole number, halves away from zero (docs/modules.md 1.7).</summary>
+    private static long RoundHalfAwayFromZero(long numerator, long denominator)
+    {
+        var quotient = Math.DivRem(Math.Abs(numerator), denominator, out var remainder);
+        if (remainder * 2 >= denominator)
+        {
+            quotient++;
+        }
+
+        return numerator < 0 ? -quotient : quotient;
+    }
+
+    private static long Employed(CityState city) => (long)city.Commercial.Jobs + city.Industry.Jobs + city.Health.StaffCount;
+
+    /// <summary>M4, as docs/modules.md section 7 gives it.</summary>
+    private static void Jobs(CityState city, long people)
+    {
+        var commercialPositions = (long)city.Commercial.BuildingCount * Tuning.CommercialJobsPerBuilding;
+        var industryPositions = (long)city.Industry.BuildingCount * Tuning.IndustryJobsPerBuilding;
+
+        // 1. Jobs above the positions are let go.
+        city.Commercial.Jobs = (int)Math.Min(city.Commercial.Jobs, commercialPositions);
+        city.Industry.Jobs = (int)Math.Min(city.Industry.Jobs, industryPositions);
+
+        // 2. More workers than people: commercial first, then industry, then health staff.
+        var excess = Employed(city) - people;
+        if (excess > 0)
+        {
+            city.Commercial.Jobs = LetGo(city.Commercial.Jobs, ref excess);
+            city.Industry.Jobs = LetGo(city.Industry.Jobs, ref excess);
+            city.Health.StaffCount = LetGo(city.Health.StaffCount, ref excess);
+        }
+
+        // 3. and 4. Industry hires, then commercial, from the unemployed.
+        var unemployed = Math.Max(0, people - Employed(city));
+        var industryHires = Math.Min(industryPositions - city.Industry.Jobs, (long)city.Industry.BuildingCount * Tuning.IndustryHiresPerBuilding);
+        var industryHired = Math.Min(industryHires, unemployed);
+        city.Industry.Jobs += (int)industryHired;
+        unemployed -= industryHired;
+
+        var commercialHires = Math.Min(commercialPositions - city.Commercial.Jobs, (long)city.Commercial.BuildingCount * Tuning.CommercialHiresPerBuilding);
+        city.Commercial.Jobs += (int)Math.Min(commercialHires, unemployed);
+    }
+
+    private static int LetGo(int workers, ref long excess)
+    {
+        var gone = Math.Min(workers, excess);
+        excess -= gone;
+        return (int)(workers - gone);
+    }
+}

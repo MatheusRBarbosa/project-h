@@ -1,0 +1,178 @@
+using Godot;
+using ProjectH.Scripting.API;
+using ProjectH.Scripting.Simulation;
+
+namespace ProjectH.Entities;
+
+/// <summary>
+/// The city the running program works on (spec 007, spec 031). Every value of <see cref="State"/> is an exported property, so
+/// the user can set it in the inspector before running, or in the remote tree while the game runs. The properties
+/// keep nothing of their own: each one reads and writes <see cref="State"/>, so what a script changes is at once
+/// what the inspector shows, and what the inspector sets is what the program reads next.
+///
+/// Only the main thread touches this node and its state (spec 007 N6): CityState is not thread-safe.
+/// </summary>
+public partial class CityNode : Node
+{
+	// Range hints (spec 007 N2). The slider is hidden: a count or an amount has no useful slider range.
+	// Whole values: 0 up to the largest int, never beyond.
+	private const string WholeRange = "0,2147483647,hide_slider";
+
+	// Amounts that cannot go below 0 but have no upper limit. The 1000000 only bounds a slider, which is hidden.
+	private const string NotBelowZero = "0,1000000,0.001,or_greater,hide_slider";
+
+	private const string Percentage = "0,100";
+
+	/// <summary>The one city the running program uses. Not exported: the properties below are its values.</summary>
+	public CityState State { get; } = new();
+
+	// Spec 022 T2: the game's city starts taxing at Tuning.DefaultTaxRate; a bare CityState keeps 0 (spec 006 AC-2).
+	public CityNode()
+	{
+		State.Economy.HousingTaxRate = Tuning.DefaultTaxRate;
+		State.Economy.CommercialTaxRate = Tuning.DefaultTaxRate;
+		State.Economy.IndustryTaxRate = Tuning.DefaultTaxRate;
+	}
+
+	[ExportGroup("Population")]
+	[Export(PropertyHint.Range, WholeRange)]
+	public int PopulationCount { get => State.Population.Count; set => State.Population.Count = value; }
+
+	[Export(PropertyHint.Range, WholeRange)]
+	public int PopulationGrowth { get => State.Population.Growth; set => State.Population.Growth = value; }
+
+	[Export]
+	public double PopulationHappiness { get => State.Population.Happiness; set => State.Population.Happiness = Plain(value, PopulationHappiness); }
+
+	[Export]
+	public double PopulationEmploymentRate { get => State.Population.EmploymentRate; set => State.Population.EmploymentRate = Plain(value, PopulationEmploymentRate); }
+
+	[ExportGroup("Economy")]
+	[Export]
+	public double EconomyBudget { get => State.Economy.Budget; set => State.Economy.Budget = Plain(value, EconomyBudget); }
+
+	[Export]
+	public double EconomyIncome { get => State.Economy.Income; set => State.Economy.Income = Plain(value, EconomyIncome); }
+
+	[Export]
+	public double EconomyExpenses { get => State.Economy.Expenses; set => State.Economy.Expenses = Plain(value, EconomyExpenses); }
+
+	[Export(PropertyHint.Range, Percentage)]
+	public double EconomyHousingTaxRate { get => State.Economy.HousingTaxRate; set => State.Economy.HousingTaxRate = Plain(value, EconomyHousingTaxRate); }
+
+	[Export(PropertyHint.Range, Percentage)]
+	public double EconomyCommercialTaxRate { get => State.Economy.CommercialTaxRate; set => State.Economy.CommercialTaxRate = Plain(value, EconomyCommercialTaxRate); }
+
+	[Export(PropertyHint.Range, Percentage)]
+	public double EconomyIndustryTaxRate { get => State.Economy.IndustryTaxRate; set => State.Economy.IndustryTaxRate = Plain(value, EconomyIndustryTaxRate); }
+
+	[Export]
+	public double EconomyTaxRevenue { get => State.Economy.TaxRevenue; set => State.Economy.TaxRevenue = Plain(value, EconomyTaxRevenue); }
+
+	[Export]
+	public double EconomyMaintenanceCost { get => State.Economy.MaintenanceCost; set => State.Economy.MaintenanceCost = Plain(value, EconomyMaintenanceCost); }
+
+	[ExportGroup("Housing")]
+	[Export]
+	public double HousingDemand { get => State.Housing.Demand; set => State.Housing.Demand = Plain(value, HousingDemand); }
+
+	[Export]
+	public double HousingCapacity { get => State.Housing.Capacity; set => State.Housing.Capacity = Plain(value, HousingCapacity); }
+
+	[Export(PropertyHint.Range, WholeRange)]
+	public int HousingBuildingCount { get => State.Housing.BuildingCount; set => State.Housing.BuildingCount = value; }
+
+	[Export(PropertyHint.Range, WholeRange)]
+	public int HousingAvailability { get => State.Housing.Availability; set => State.Housing.Availability = value; }
+
+	[ExportGroup("Commercial")]
+	[Export]
+	public double CommercialDemand { get => State.Commercial.Demand; set => State.Commercial.Demand = Plain(value, CommercialDemand); }
+
+	[Export]
+	public double CommercialCapacity { get => State.Commercial.Capacity; set => State.Commercial.Capacity = Plain(value, CommercialCapacity); }
+
+	[Export(PropertyHint.Range, WholeRange)]
+	public int CommercialBuildingCount { get => State.Commercial.BuildingCount; set => State.Commercial.BuildingCount = value; }
+
+	[Export(PropertyHint.Range, WholeRange)]
+	public int CommercialJobs { get => State.Commercial.Jobs; set => State.Commercial.Jobs = value; }
+
+	[Export]
+	public double CommercialRevenue { get => State.Commercial.Revenue; set => State.Commercial.Revenue = Plain(value, CommercialRevenue); }
+
+	[Export(PropertyHint.Range, WholeRange)]
+	public int CommercialStock { get => State.Commercial.Stock; set => State.Commercial.Stock = value; }
+
+	[ExportGroup("Industry")]
+	[Export]
+	public double IndustryDemand { get => State.Industry.Demand; set => State.Industry.Demand = Plain(value, IndustryDemand); }
+
+	[Export]
+	public double IndustryCapacity { get => State.Industry.Capacity; set => State.Industry.Capacity = Plain(value, IndustryCapacity); }
+
+	[Export(PropertyHint.Range, WholeRange)]
+	public int IndustryBuildingCount { get => State.Industry.BuildingCount; set => State.Industry.BuildingCount = value; }
+
+	[Export]
+	public double IndustryProduction { get => State.Industry.Production; set => State.Industry.Production = Plain(value, IndustryProduction); }
+
+	[Export(PropertyHint.Range, WholeRange)]
+	public int IndustryJobs { get => State.Industry.Jobs; set => State.Industry.Jobs = value; }
+
+	[Export]
+	public double IndustryRevenue { get => State.Industry.Revenue; set => State.Industry.Revenue = Plain(value, IndustryRevenue); }
+
+	[ExportGroup("Health")]
+	[Export]
+	public double HealthDemand { get => State.Health.Demand; set => State.Health.Demand = Plain(value, HealthDemand); }
+
+	[Export]
+	public double HealthCapacity { get => State.Health.Capacity; set => State.Health.Capacity = Plain(value, HealthCapacity); }
+
+	[Export(PropertyHint.Range, WholeRange)]
+	public int HealthBuildingCount { get => State.Health.BuildingCount; set => State.Health.BuildingCount = value; }
+
+	[Export(PropertyHint.Range, WholeRange)]
+	public int HealthStaffCount { get => State.Health.StaffCount; set => State.Health.StaffCount = value; }
+
+	[Export]
+	public double HealthWaitingTime { get => State.Health.WaitingTime; set => State.Health.WaitingTime = Plain(value, HealthWaitingTime); }
+
+	[Export(PropertyHint.Range, WholeRange)]
+	public int HealthUnattendedPatients { get => State.Health.UnattendedPatients; set => State.Health.UnattendedPatients = value; }
+
+	[Export(PropertyHint.Range, NotBelowZero)]
+	public double HealthBudget { get => State.Health.Budget; set => State.Health.Budget = Plain(value, HealthBudget); }
+
+	[Export(PropertyHint.Range, NotBelowZero)]
+	public double HealthBaseCost { get => State.Health.BaseCost; set => State.Health.BaseCost = Plain(value, HealthBaseCost); }
+
+	[Export(PropertyHint.Range, NotBelowZero)]
+	public double HealthBaseSalary { get => State.Health.BaseSalary; set => State.Health.BaseSalary = Plain(value, HealthBaseSalary); }
+
+	// Spec 018: computed by the month step; the patients themselves stay hidden in State.Health.
+	[Export(PropertyHint.Range, WholeRange)]
+	public int HealthRooms { get => State.Health.Rooms; set => State.Health.Rooms = value; }
+
+	[Export]
+	public double HealthTreatmentRate { get => State.Health.TreatmentRate; set => State.Health.TreatmentRate = Plain(value, HealthTreatmentRate); }
+
+	// The properties read State, so the script's default value of each is 0 to Godot; the inspector reverts the three tax
+	// rates to the city's starting value instead (spec 022 T2).
+	public override bool _PropertyCanRevert(StringName property) => IsTaxRate(property) || base._PropertyCanRevert(property);
+
+	public override Variant _PropertyGetRevert(StringName property) =>
+		IsTaxRate(property) ? Tuning.DefaultTaxRate : base._PropertyGetRevert(property);
+
+	private static bool IsTaxRate(StringName property) =>
+		property == PropertyName.EconomyHousingTaxRate
+		|| property == PropertyName.EconomyCommercialTaxRate
+		|| property == PropertyName.EconomyIndustryTaxRate;
+
+	/// <summary>
+	/// Only plain numbers reach the city (spec 007 N5): NaN and the infinities are ignored, so the value stays
+	/// <paramref name="current"/>, and -0 is stored as 0.
+	/// </summary>
+	private static double Plain(double value, double current) => !double.IsFinite(value) ? current : value == 0 ? 0 : value;
+}

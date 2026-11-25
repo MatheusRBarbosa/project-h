@@ -1,0 +1,126 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Stages/City/CityStage.cs" id="1_script"]
+[ext_resource type="Script" uid="uid://dh8djq1034y73" path="res://Entities/City/CityNode.cs" id="2_city"]
+[ext_resource type="PackedScene" path="res://UI/EditorWindow/EditorWindow.tscn" id="3_window"]
+[ext_resource type="PackedScene" path="res://UI/ClockBar/ClockBar.tscn" id="4_clock"]
+
+[sub_resource type="Shader" id="Shader_ground"]
+code = "// W4: a soft leaf green ground with faint lines along every cell border of the grid.
+shader_type spatial;
+render_mode specular_disabled;
+
+uniform vec3 ground_colour : source_color = vec3(0.658824, 0.788235, 0.541176);
+uniform vec3 line_colour : source_color = vec3(0.592157, 0.725490, 0.478431);
+uniform float cell_size = 14.0;
+uniform float half_extent = 287.0;
+uniform float line_width = 0.2;
+
+varying vec3 world_position;
+
+void vertex() {
+	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+float line(float coordinate) {
+	// Borders sit half a cell from every centre; the distance to the nearest one, in metres.
+	float distance_to_border = abs(fract(coordinate / cell_size) - 0.5) * cell_size;
+	float pixel = max(fwidth(coordinate), 0.0001);
+	float coverage = clamp(0.5 + (line_width * 0.5 - distance_to_border) / pixel, 0.0, 1.0);
+	// Thinner than a pixel: fade instead of flickering.
+	return coverage * min(1.0, line_width / pixel);
+}
+
+void fragment() {
+	vec2 p = world_position.xz;
+	float inside = step(abs(p.x), half_extent + line_width) * step(abs(p.y), half_extent + line_width);
+	float amount = max(line(p.x), line(p.y)) * inside;
+	ALBEDO = mix(ground_colour, line_colour, amount);
+	ROUGHNESS = 1.0;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ground"]
+render_priority = 0
+shader = SubResource("Shader_ground")
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
+material = SubResource("ShaderMaterial_ground")
+size = Vector2(602, 602)
+
+[sub_resource type="Environment" id="Environment_sky"]
+background_mode = 1
+background_color = Color(0.811765, 0.901961, 0.94902, 1)
+
+[node name="CityStage" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="City" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_city")
+PopulationCount = 100
+PopulationGrowth = 1
+PopulationHappiness = 80.0
+EconomyBudget = 10000.0
+EconomyIncome = 10.0
+EconomyExpenses = 5.0
+EconomyHousingTaxRate = 5.0
+EconomyCommercialTaxRate = 5.0
+EconomyIndustryTaxRate = 5.0
+HousingDemand = 10.0
+HousingBuildingCount = 20
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+unique_name_in_owner = true
+environment = SubResource("Environment_sky")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+unique_name_in_owner = true
+rotation_degrees = Vector3(-50, 45, 0)
+light_color = Color(1, 0.945098, 0.839216, 1)
+shadow_enabled = true
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_ground")
+
+[node name="Buildings" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Camera" type="Camera3D" parent="."]
+unique_name_in_owner = true
+current = true
+fov = 50.0
+
+[node name="Interface" type="CanvasLayer" parent="."]
+
+[node name="Screen" type="Control" parent="Interface"]
+custom_minimum_size = Vector2(1152, 648)
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 1
+grow_vertical = 1
+mouse_filter = 2
+
+[node name="CodeEditorWindow" parent="Interface/Screen" instance=ExtResource("3_window")]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.075
+anchor_top = 0.075
+anchor_right = 0.925
+anchor_bottom = 0.925
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ClockBar" parent="Interface/Screen" instance=ExtResource("4_clock")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_top = 4.0
+offset_bottom = 44.0
+grow_horizontal = 2

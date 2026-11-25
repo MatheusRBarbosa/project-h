@@ -1,0 +1,386 @@
+using System.Collections.ObjectModel;
+using ProjectH.Scripting.Runtime;
+using ProjectH.Scripting.Simulation;
+
+namespace ProjectH.Scripting.API;
+
+/// <summary>
+/// One built-in module as scripts see it: its read-only variables and its methods, each reaching into the
+/// <see cref="CityState"/> of the run. The members are given in the order of spec 006's M1 table, and
+/// <see cref="Info"/> keeps that order; the dictionaries are only for looking a member up by name.
+/// </summary>
+internal sealed class CityModule
+{
+    public CityModule(
+        string name,
+        string description,
+        (string Name, string Description, Func<CityState, double> Read)[] variables,
+        (string Name, string Description, CityMethod Method)[] methods)
+    {
+        Name = name;
+        Description = description;
+        Variables = variables.ToDictionary(variable => variable.Name, variable => variable.Read, StringComparer.Ordinal);
+        Methods = methods.ToDictionary(method => method.Name, method => method.Method, StringComparer.Ordinal);
+        MemberDescriptions = variables.Select(variable => (variable.Name, variable.Description))
+            .Concat(methods.Select(method => (method.Name, method.Description)))
+            .ToDictionary(member => member.Name, member => member.Description, StringComparer.Ordinal);
+        Info = new ModuleInfo(
+            name,
+            Array.AsReadOnly(variables.Select(variable => variable.Name).ToArray()),
+            Array.AsReadOnly(methods.Select(method => new ModuleMethod(method.Name, method.Method.Parameters)).ToArray()));
+    }
+
+    public string Name { get; }
+
+    /// <summary>What the module means, in plain words (spec 009, table D).</summary>
+    public string Description { get; }
+
+    /// <summary>Member name (variable or method) -> what it means, in plain words (spec 009, table D).</summary>
+    public IReadOnlyDictionary<string, string> MemberDescriptions { get; }
+
+    /// <summary>Variable name -> how to read it from the city. Scripts can never assign them.</summary>
+    public IReadOnlyDictionary<string, Func<CityState, double>> Variables { get; }
+
+    public IReadOnlyDictionary<string, CityMethod> Methods { get; }
+
+    /// <summary>The module as a host shows it, members in M1 order.</summary>
+    public ModuleInfo Info { get; }
+}
+
+/// <summary>
+/// A method of a built-in module. <see cref="Run"/> gets the city and as many arguments as there are
+/// <see cref="Parameters"/> (the interpreter checks the number). It returns whether it did its job, or throws a
+/// <see cref="BuiltinException"/> for a typo, before changing anything.
+/// </summary>
+internal sealed record CityMethod
+{
+    public CityMethod(string[] parameters, Func<CityState, IReadOnlyList<object?>, bool> run, string? firstArgumentEnum = null)
+    {
+        Parameters = Array.AsReadOnly(parameters);
+        Run = run;
+        FirstArgumentEnum = firstArgumentEnum;
+    }
+
+    public IReadOnlyList<string> Parameters { get; }
+
+    /// <summary>The built-in enum whose values the first argument takes (spec 020 N6), offered by the editor (spec 021 A4); null for none.</summary>
+    public string? FirstArgumentEnum { get; }
+
+    public Func<CityState, IReadOnlyList<object?>, bool> Run { get; }
+}
+
+/// <summary>The six built-in city modules of spec 006, by name, and their description for hosts (spec 007).</summary>
+public static class CityModules
+{
+    /// <summary>The modules in the order of spec 006 M1. Everything else here is built from this list.</summary>
+    private static readonly CityModule[] Ordered = Create();
+
+    /// <summary>The six built-in modules and their script-visible members, in the order of spec 006 M1. Read-only all the way down.</summary>
+    public static IReadOnlyList<ModuleInfo> All { get; } = Array.AsReadOnly(Ordered.Select(module => module.Info).ToArray());
+
+    /// <summary>
+    /// The value of Module.variable in that city, as print would show it (spec 001 R4).
+    /// ArgumentNullException for a null city, module or variable; ArgumentException for an unknown module or
+    /// variable (names are case-sensitive). Changes nothing in the city.
+    /// </summary>
+    public static string ReadText(CityState city, string module, string variable)
+    {
+        ArgumentNullException.ThrowIfNull(city);
+        ArgumentNullException.ThrowIfNull(module);
+        ArgumentNullException.ThrowIfNull(variable);
+
+        if (!ByName.TryGetValue(module, out var found))
+        {
+            throw new ArgumentException($"There is no built-in module named '{module}'.", nameof(module));
+        }
+
+        if (!found.Variables.TryGetValue(variable, out var read))
+        {
+            throw new ArgumentException($"The module {module} has no variable named '{variable}'.", nameof(variable));
+        }
+
+        return Values.Text(read(city));
+    }
+
+    /// <summary>The description of a built-in module (spec 009, table D). Case-sensitive. ArgumentNullException for null; ArgumentException for an unknown module.</summary>
+    public static string Describe(string module)
+    {
+        ArgumentNullException.ThrowIfNull(module);
+        return Find(module).Description;
+    }
+
+    /// <summary>The description of a script-visible member of a built-in module (spec 009, table D). Case-sensitive. ArgumentNullException for null; ArgumentException for an unknown module or member.</summary>
+    public static string Describe(string module, string member)
+    {
+        ArgumentNullException.ThrowIfNull(module);
+        ArgumentNullException.ThrowIfNull(member);
+        if (!Find(module).MemberDescriptions.TryGetValue(member, out var description))
+        {
+            throw new ArgumentException($"The module {module} has no variable or method named '{member}'.", nameof(member));
+        }
+
+        return description;
+    }
+
+    private static CityModule Find(string module)
+        => ByName.TryGetValue(module, out var found)
+            ? found
+            : throw new ArgumentException($"There is no built-in module named '{module}'.", nameof(module));
+
+    // Internal since spec 007 made the class public: CityModule is internal (spec 006).
+    internal static IReadOnlyDictionary<string, CityModule> ByName { get; } =
+        Ordered.ToDictionary(module => module.Name, StringComparer.Ordinal);
+
+    internal static bool IsModule(string name) => ByName.ContainsKey(name);
+
+    // Each module and member carries its description: spec 009's table D, approved by the user (D-042).
+    private static CityModule[] Create() =>
+    [
+        new CityModule(
+            "Population",
+            "The people who live in the city: how many there are, how fast their number grows and how happy they are.",
+            [
+                ("count", "How many people live in the city. It changes at the start of every month.", city => city.Population.Count),
+                ("growth", "People expected to move in at the start of next month (below 0: to leave). Houses limit how many can come.", city => city.Population.Growth),
+                ("happiness", "How happy people are, from 0 to 100. For now it drops when sick people wait long for a hospital.", city => city.Population.Happiness),
+                ("employment_rate", "The percentage of people who have a job.", city => city.Population.EmploymentRate),
+            ],
+            []),
+        new CityModule(
+            "Economy",
+            "The city's money: what comes in, what goes out, and the tax rates you choose.",
+            [
+                ("budget", "The money the city has available to spend right now.", city => city.Economy.Budget),
+                ("income", "The money that came into the city last month, from taxes.", city => city.Economy.Income),
+                ("expenses", "The money the city spent last month: upkeep of its buildings plus health care.", city => city.Economy.Expenses),
+                ("profit", "Income minus expenses. Below 0 means the city spends more than it earns.", city => city.Economy.Profit),
+                ("housing_tax_rate", "Tax on houses, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.HOUSING, rate).", city => city.Economy.HousingTaxRate),
+                ("commercial_tax_rate", "Tax on commercial buildings, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.COMMERCIAL, rate).", city => city.Economy.CommercialTaxRate),
+                ("industry_tax_rate", "Tax on industry, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.INDUSTRY, rate).", city => city.Economy.IndustryTaxRate),
+                ("tax_revenue", "The money the city collects from taxes.", city => city.Economy.TaxRevenue),
+                ("maintenance_cost", "What the city pays every month to keep its buildings standing.", city => city.Economy.MaintenanceCost),
+            ],
+            [
+                ("set_tax_rate", "Sets a tax rate, 0 to 100, for one TaxType. Example: Economy.set_tax_rate(TaxType.HOUSING, 8)", new CityMethod(["module", "rate"], SetTaxRate, BuiltinEnums.TaxType)),
+                ("set_budget", "Puts extra money, 0 or more, into a service. Example: Economy.set_budget(ServiceType.HEALTH, 250)", new CityMethod(["module", "amount"], SetBudget, BuiltinEnums.ServiceType)),
+            ]),
+        new CityModule(
+            "Housing",
+            "The houses where the people of the city live.",
+            [
+                ("demand", "How much the city needs new houses, 0 to 100. High when newcomers find no home; it eases as houses are built.", city => city.Housing.Demand),
+                ("capacity", "How full the houses are, as a percentage of the people they can hold.", city => city.Housing.Capacity),
+                ("building_count", "How many houses the city has.", city => city.Housing.BuildingCount),
+                ("availability", "How many houses stand empty, with nobody living in them.", city => city.Housing.Availability),
+                BuildCost("What one more house costs. Housing.expand() needs at least this much in Economy.budget.", Tuning.HouseCost),
+            ],
+            Buildings(
+                city => city.Housing.BuildingCount,
+                (city, count) => city.Housing.BuildingCount = count,
+                Tuning.HouseCost,
+                "Builds one more house for its build_cost. Gives back false when the budget is too small.",
+                "Removes one house. Gives back false and changes nothing when there are no houses left.")),
+        new CityModule(
+            "Commercial",
+            "Commercial buildings such as shops and offices, where people work and the city earns money.",
+            [
+                ("demand", "How much the city wants new shops, 0 to 100. High when shops cannot serve everyone or have no room for goods.", city => city.Commercial.Demand),
+                ("capacity", "How hard the shops work, as a percentage. Always 100 for now.", city => city.Commercial.Capacity),
+                ("building_count", "How many commercial buildings the city has.", city => city.Commercial.BuildingCount),
+                ("jobs", "How many people have a job in commercial buildings.", city => city.Commercial.Jobs),
+                ("revenue", "The money the shops made last month from what they sold.", city => city.Commercial.Revenue),
+                ("stock", "How many items the shops have in store, waiting to be sold.", city => city.Commercial.Stock),
+                BuildCost("What one more commercial building costs. Commercial.expand() needs at least this much in Economy.budget.", Tuning.CommercialCost),
+            ],
+            Buildings(
+                city => city.Commercial.BuildingCount,
+                (city, count) => city.Commercial.BuildingCount = count,
+                Tuning.CommercialCost,
+                "Builds one more commercial building for its build_cost. Gives back false when the budget is too small.",
+                "Removes one commercial building. Gives back false and changes nothing when there are none left.")),
+        new CityModule(
+            "Industry",
+            "Industry buildings, which produce goods and give people jobs.",
+            [
+                ("demand", "How much the city wants new industry, 0 to 100. High when people have no job or shops run out of goods.", city => city.Industry.Demand),
+                ("capacity", "How hard industry works, as a percentage. Always 100 for now.", city => city.Industry.Capacity),
+                ("building_count", "How many industry buildings the city has.", city => city.Industry.BuildingCount),
+                ("production", "How many items industry made last month.", city => city.Industry.Production),
+                ("jobs", "How many people have a job in industry.", city => city.Industry.Jobs),
+                ("revenue", "The money industry made last month: its workers' output plus the goods sold to other cities.", city => city.Industry.Revenue),
+                BuildCost("What one more industry building costs. Industry.expand() needs at least this much in Economy.budget.", Tuning.IndustryCost),
+            ],
+            Buildings(
+                city => city.Industry.BuildingCount,
+                (city, count) => city.Industry.BuildingCount = count,
+                Tuning.IndustryCost,
+                "Builds one more industry building for its build_cost. Gives back false when the budget is too small.",
+                "Removes one industry building. Gives back false and changes nothing when there are none left.")),
+        new CityModule(
+            "Health",
+            "Hospitals and the staff who take care of sick people.",
+            [
+                ("demand", "The percentage of people who fell ill this month.", city => city.Health.Demand),
+                ("capacity", "How hard health care works, as a percentage. Always 100 for now.", city => city.Health.Capacity),
+                ("building_count", "How many hospitals the city has.", city => city.Health.BuildingCount),
+                ("staff_count", "How many people work in health care.", city => city.Health.StaffCount),
+                ("waiting_time", "How many months, on average, the people in the queue have been waiting.", city => city.Health.WaitingTime),
+                ("unattended_patients", "How many sick people are waiting for a free hospital room.", city => city.Health.UnattendedPatients),
+                ("budget", "Extra money put into health care. Set it with Economy.set_budget(ServiceType.HEALTH, amount).", city => city.Health.Budget),
+                ("operational_cost", "What health care costs to run: a base cost, plus staff salaries, plus the health budget.", city => city.Health.OperationalCost),
+                ("rooms", "How many hospital rooms there are. A sick person needs a free room to be treated.", city => city.Health.Rooms),
+                ("treatment_rate", "How much care the health staff give each month. More staff treat people faster.", city => city.Health.TreatmentRate),
+                BuildCost("What one more hospital costs. Health.expand() needs at least this much in Economy.budget.", Tuning.HospitalCost),
+            ],
+            [
+                .. Buildings(
+                    city => city.Health.BuildingCount,
+                    (city, count) => city.Health.BuildingCount = count,
+                    Tuning.HospitalCost,
+                    "Builds one more hospital for its build_cost. Gives back false when the budget is too small.",
+                    "Removes one hospital. Gives back false and changes nothing when there are none left."),
+                ("hire_staff", "Hires one more health care worker. Gives back false when no hospital job is free or nobody is out of work.", new CityMethod([], HireStaff)),
+                ("fire_staff", "Lets one health care worker go. Gives back false and changes nothing when there is no staff left.", Shrink(city => city.Health.StaffCount, (city, count) => city.Health.StaffCount = count)),
+            ]),
+    ];
+
+    /// <summary>The read-only build_cost of a module with buildings (spec 017 B5): always the Tuning cost, never a value of the city.</summary>
+    private static (string Name, string Description, Func<CityState, double> Read) BuildCost(string description, double cost)
+        => ("build_cost", description, _ => cost);
+
+    /// <summary>expand() and contract() of a module with buildings, with what each means for that module.</summary>
+    private static (string Name, string Description, CityMethod Method)[] Buildings(
+        Func<CityState, int> get, Action<CityState, int> set, double buildCost, string expandDescription, string contractDescription) =>
+    [
+        ("expand", expandDescription, Build(get, set, buildCost)),
+        ("contract", contractDescription, Shrink(get, set)),
+    ];
+
+    /// <summary>
+    /// One more building, paid from the budget (spec 017 B1). At int.MaxValue (checked first, spec 017 B3 and spec 007 H1)
+    /// or with less than the cost in the budget, nothing changes and the method returns false.
+    /// </summary>
+    private static CityMethod Build(Func<CityState, int> get, Action<CityState, int> set, double cost) => new([], (city, _) =>
+    {
+        var count = get(city);
+        if (count >= int.MaxValue || !(city.Economy.Budget >= cost))
+        {
+            return false;
+        }
+
+        city.Economy.Budget -= cost;
+        set(city, count + 1);
+        return true;
+    });
+
+    /// <summary>
+    /// Health.hire_staff() (spec 018): one more worker only when a hospital job is free and someone is out of work;
+    /// otherwise false and nothing changes. Worked out in long, so the count never wraps round (spec 007 H1).
+    /// </summary>
+    private static bool HireStaff(CityState city, IReadOnlyList<object?> _)
+    {
+        long staff = city.Health.StaffCount;
+        var jobs = (long)city.Health.BuildingCount * Tuning.StaffPerHospital;
+        var unemployed = city.Population.Count - (city.Commercial.Jobs + (long)city.Industry.Jobs + staff);
+        if (staff >= jobs || unemployed <= 0 || staff >= int.MaxValue)
+        {
+            return false;
+        }
+
+        city.Health.StaffCount = (int)(staff + 1);
+        return true;
+    }
+
+    /// <summary>One fewer; at 0 nothing changes and the method returns false.</summary>
+    private static CityMethod Shrink(Func<CityState, int> get, Action<CityState, int> set) => new([], (city, _) =>
+    {
+        var count = get(city);
+        if (count <= 0)
+        {
+            return false;
+        }
+
+        set(city, count - 1);
+        return true;
+    });
+
+    /// <summary>
+    /// Economy.set_tax_rate(module, rate): module a TaxType member, or the old string of the same name in lower case
+    /// (spec 020 N6); rate a finite number from 0 to 100.
+    /// </summary>
+    private static bool SetTaxRate(CityState city, IReadOnlyList<object?> arguments)
+    {
+        var module = Option(arguments[0], BuiltinEnums.TaxType);
+        if (module is null)
+        {
+            throw new BuiltinException(
+                $"'set_tax_rate' needs the kind of tax first: {BuiltinEnums.Options(BuiltinEnums.TaxType)}, but it was given {Given(arguments[0])}.");
+        }
+
+        // NaN and the infinities can only come from a host value; they fail like any number out of range (spec 007 H2).
+        if (arguments[1] is not double rate || !double.IsFinite(rate) || rate < 0 || rate > 100)
+        {
+            throw new BuiltinException($"A tax rate is a number from 0 to 100, but it was given {Given(arguments[1])}.");
+        }
+
+        rate = WithoutNegativeZero(rate);
+        switch (module)
+        {
+            case "HOUSING":
+                city.Economy.HousingTaxRate = rate;
+                break;
+            case "COMMERCIAL":
+                city.Economy.CommercialTaxRate = rate;
+                break;
+            default:
+                city.Economy.IndustryTaxRate = rate;
+                break;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Economy.set_budget(module, amount): module ServiceType.HEALTH or the old string "health" (spec 020 N6); amount a
+    /// finite number of 0 or more. Sets Health.budget.
+    /// </summary>
+    private static bool SetBudget(CityState city, IReadOnlyList<object?> arguments)
+    {
+        if (Option(arguments[0], BuiltinEnums.ServiceType) is null)
+        {
+            throw new BuiltinException(
+                $"'set_budget' needs the service first: {BuiltinEnums.Options(BuiltinEnums.ServiceType)}, but it was given {Given(arguments[0])}.");
+        }
+
+        if (arguments[1] is not double amount || !double.IsFinite(amount) || amount < 0)
+        {
+            throw new BuiltinException($"A budget is a number of 0 or more, but it was given {Given(arguments[1])}.");
+        }
+
+        city.Health.Budget = WithoutNegativeZero(amount);
+        return true;
+    }
+
+    /// <summary>
+    /// The member of <paramref name="enumName"/> a module argument stands for: one of its values, or the old string
+    /// that is the member's name in lower case ("housing" for TaxType.HOUSING). Null for anything else.
+    /// </summary>
+    private static string? Option(object? argument, string enumName) => argument switch
+    {
+        EnumValue value when value.Enum == enumName => value.Member,
+        string text => BuiltinEnums.All.First(info => info.Name == enumName).Members
+            .FirstOrDefault(member => string.Equals(member.ToLowerInvariant(), text, StringComparison.Ordinal)),
+        _ => null,
+    };
+
+    /// <summary>-0 becomes 0 (spec 007 H3); every other number stays as it is.</summary>
+    private static double WithoutNegativeZero(double number) => number == 0 ? 0 : number;
+
+    /// <summary>A value as an error message shows it: strings in quotes, so "10" and 10 read differently; long ones cut.</summary>
+    private static string Given(object? value) => value switch
+    {
+        string { Length: > 30 } text => $"the string \"{text[..30]}...\"",
+        string text => $"the string \"{text}\"",
+        _ => Values.Text(value),
+    };
+}

@@ -1,0 +1,273 @@
+using ProjectH.Scripting.API;
+
+namespace ProjectH.Scripting.Tests;
+
+/// <summary>
+/// Spec 007 (city-state node and modules panel), "Module description (Scripting)": AC-1 to AC-3, on the public
+/// contract <see cref="CityModules.All"/> and <see cref="CityModules.ReadText"/>.
+/// </summary>
+public class ModuleDescriptionTests
+{
+    /// <summary>
+    /// Spec 006 M1, as AC-1 states it: module, variables in order, methods in order with their parameter names.
+    /// Spec 016 AC-18 adds employment_rate last in Population, stock last in Commercial and revenue last in Industry.
+    /// Spec 017 AC-9 adds build_cost last in Housing, Commercial, Industry and Health.
+    /// Spec 018 AC-12 adds rooms then treatment_rate after Health's other variables, before build_cost.
+    /// Spec 019 AC-10 adds availability after building_count, before build_cost, in Housing.
+    /// </summary>
+    private static readonly (string Name, string[] Variables, (string Name, string[] Parameters)[] Methods)[] M1 =
+    [
+        ("Population", ["count", "growth", "happiness", "employment_rate"], []),
+        ("Economy",
+            ["budget", "income", "expenses", "profit", "housing_tax_rate", "commercial_tax_rate", "industry_tax_rate", "tax_revenue", "maintenance_cost"],
+            [("set_tax_rate", ["module", "rate"]), ("set_budget", ["module", "amount"])]),
+        ("Housing", ["demand", "capacity", "building_count", "availability", "build_cost"], [("expand", []), ("contract", [])]),
+        ("Commercial", ["demand", "capacity", "building_count", "jobs", "revenue", "stock", "build_cost"], [("expand", []), ("contract", [])]),
+        ("Industry", ["demand", "capacity", "building_count", "production", "jobs", "revenue", "build_cost"], [("expand", []), ("contract", [])]),
+        ("Health",
+            ["demand", "capacity", "building_count", "staff_count", "waiting_time", "unattended_patients", "budget", "operational_cost",
+                "rooms", "treatment_rate", "build_cost"],
+            [("expand", []), ("contract", []), ("hire_staff", []), ("fire_staff", [])]),
+    ];
+
+    /// <summary>The city of spec 006 AC-1.</summary>
+    private static CityState Spec006Ac1City() => City.Make(city =>
+    {
+        city.Population.Count = 1200;
+        city.Population.Growth = 15;
+        city.Population.Happiness = 72.5;
+
+        city.Economy.Budget = 5000;
+        city.Economy.Income = 900;
+        city.Economy.Expenses = 650;
+        city.Economy.HousingTaxRate = 10;
+        city.Economy.CommercialTaxRate = 12.5;
+        city.Economy.IndustryTaxRate = 8;
+        city.Economy.TaxRevenue = 300;
+        city.Economy.MaintenanceCost = 120;
+
+        city.Housing.Demand = 40;
+        city.Housing.Capacity = 85;
+        city.Housing.BuildingCount = 30;
+
+        city.Commercial.Demand = 25;
+        city.Commercial.Capacity = 60;
+        city.Commercial.BuildingCount = 12;
+        city.Commercial.Jobs = 340;
+        city.Commercial.Revenue = 410.5;
+
+        city.Industry.Demand = 18;
+        city.Industry.Capacity = 70;
+        city.Industry.BuildingCount = 6;
+        city.Industry.Production = 950;
+        city.Industry.Jobs = 210;
+
+        city.Health.Demand = 33;
+        city.Health.Capacity = 90;
+        city.Health.BuildingCount = 2;
+        city.Health.StaffCount = 14;
+        city.Health.WaitingTime = 3.5;
+        city.Health.UnattendedPatients = 7;
+        city.Health.Budget = 200;
+        city.Health.BaseCost = 1000;
+        city.Health.BaseSalary = 50;
+    });
+
+    // ---- AC-1 ----
+
+    [Fact]
+    public void AC1_All_lists_the_six_modules_in_order()
+    {
+        var names = CityModules.All.Select(module => module.Name).ToArray();
+
+        Assert.Equal(M1.Select(module => module.Name), names);
+    }
+
+    [Fact]
+    public void AC1_each_modules_variables_are_those_of_spec006_M1_in_order()
+    {
+        var all = CityModules.All;
+        var problems = new List<string>();
+        foreach (var (name, variables, _) in M1)
+        {
+            var module = all.SingleOrDefault(module => module.Name == name);
+            if (module is null)
+            {
+                problems.Add($"CityModules.All has no module {name}.");
+                continue;
+            }
+
+            if (!module.Variables.SequenceEqual(variables, StringComparer.Ordinal))
+            {
+                problems.Add($"{name}.Variables: expected [{string.Join(", ", variables)}], got [{string.Join(", ", module.Variables)}].");
+            }
+        }
+
+        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+    }
+
+    [Fact]
+    public void AC1_each_modules_methods_are_those_of_spec006_M1_in_order_with_their_parameter_names()
+    {
+        var all = CityModules.All;
+        var problems = new List<string>();
+        foreach (var (name, _, methods) in M1)
+        {
+            var module = all.SingleOrDefault(module => module.Name == name);
+            if (module is null)
+            {
+                problems.Add($"CityModules.All has no module {name}.");
+                continue;
+            }
+
+            var expected = methods.Select(method => $"{method.Name}({string.Join(", ", method.Parameters)})").ToArray();
+            var actual = module.Methods.Select(method => $"{method.Name}({string.Join(", ", method.Parameters)})").ToArray();
+            if (!actual.SequenceEqual(expected, StringComparer.Ordinal))
+            {
+                problems.Add($"{name}.Methods: expected [{string.Join(", ", expected)}], got [{string.Join(", ", actual)}].");
+            }
+        }
+
+        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+    }
+
+    [Fact]
+    public void AC1_no_module_lists_base_cost_or_base_salary()
+    {
+        var hidden = CityModules.All
+            .SelectMany(module => module.Variables.Concat(module.Methods.Select(method => method.Name)).Select(member => $"{module.Name}.{member}"))
+            .Where(member => member.EndsWith(".base_cost", StringComparison.Ordinal) || member.EndsWith(".base_salary", StringComparison.Ordinal))
+            .ToArray();
+
+        Assert.True(hidden.Length == 0, $"CityModules.All lists host-only values: {string.Join(", ", hidden)}.");
+    }
+
+    // ---- AC-2 ----
+
+    [Fact]
+    public void AC2_every_listed_variable_prints_exactly_its_ReadText()
+    {
+        var all = CityModules.All;
+        var problems = new List<string>();
+
+        // So the check cannot pass on a short list: spec 006 M1 has 33 variables, spec 016 adds 3, spec 017 adds 4, spec 018 adds 2
+        // and spec 019 adds 1 (AC-1 checks which).
+        var count = all.Sum(module => module.Variables.Count);
+        if (count != 43)
+        {
+            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019 have 43.");
+        }
+
+        foreach (var module in all)
+        {
+            foreach (var variable in module.Variables)
+            {
+                var city = Spec006Ac1City();
+                var expected = CityModules.ReadText(city, module.Name, variable);
+                var outcome = Script.Run(Script.Listing($"import {module.Name}", $"print({module.Name}.{variable})"), City.Options(city));
+
+                var printed = outcome.Printed.Count == 1 ? outcome.Printed[0] : $"({outcome.Printed.Count} lines)";
+                if (outcome.Result is not { Success: true } || printed != expected)
+                {
+                    problems.Add($"print({module.Name}.{variable}) printed {printed} (success: {outcome.Result?.Success}, error: {outcome.Result?.Error?.Message}); ReadText gives \"{expected}\".");
+                }
+            }
+        }
+
+        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+    }
+
+    [Fact]
+    public void AC2_every_listed_method_can_be_called_with_valid_arguments()
+    {
+        var all = CityModules.All;
+        var problems = new List<string>();
+
+        // Spec 006 M1 has 12 methods (AC-1 checks which).
+        var count = all.Sum(module => module.Methods.Count);
+        if (count != 12)
+        {
+            problems.Add($"CityModules.All lists {count} methods in all; spec 006 M1 has 12.");
+        }
+
+        foreach (var module in all)
+        {
+            foreach (var method in module.Methods)
+            {
+                var arguments = method.Name switch
+                {
+                    "set_tax_rate" => "\"housing\", 5",
+                    "set_budget" => "\"health\", 5",
+                    _ => "",
+                };
+
+                var call = $"{module.Name}.{method.Name}({arguments})";
+                var outcome = Script.Run(Script.Listing($"import {module.Name}", call), City.Options(Spec006Ac1City()));
+                if (outcome.Result is not { Success: true })
+                {
+                    problems.Add($"{call} did not succeed: {outcome.Result?.Error?.Kind} {outcome.Result?.Error?.Message}");
+                }
+            }
+        }
+
+        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+    }
+
+    // ---- AC-3 ----
+
+    [Theory]
+    [InlineData("Population", "count", "1200")]
+    [InlineData("Population", "happiness", "72.5")]
+    [InlineData("Economy", "profit", "250")]
+    [InlineData("Health", "operational_cost", "1900")]
+    public void AC3_ReadText_shows_the_value_as_print_would(string module, string variable, string expected)
+    {
+        Assert.Equal(expected, CityModules.ReadText(Spec006Ac1City(), module, variable));
+    }
+
+    [Fact]
+    public void AC3_ReadText_of_a_negative_profit_is_minus_150()
+    {
+        var city = City.Make(city =>
+        {
+            city.Economy.Income = 100;
+            city.Economy.Expenses = 250;
+        });
+
+        Assert.Equal("-150", CityModules.ReadText(city, "Economy", "profit"));
+    }
+
+    [Fact]
+    public void AC3_ReadText_changes_nothing_in_the_city()
+    {
+        var city = Spec006Ac1City();
+        var before = City.Snapshot(city);
+
+        foreach (var (module, variables, _) in M1)
+        {
+            foreach (var variable in variables)
+            {
+                CityModules.ReadText(city, module, variable);
+            }
+        }
+
+        var problems = City.AfterwardsProblems(before, city);
+        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+    }
+
+    [Theory]
+    [InlineData("Housing", "size")]
+    [InlineData("Health", "base_cost")]
+    [InlineData("housing", "demand")]
+    [InlineData("Housing", "expand")]
+    public void AC3_ReadText_of_an_unknown_module_or_variable_throws_ArgumentException(string module, string variable)
+    {
+        Assert.Throws<ArgumentException>(() => CityModules.ReadText(Spec006Ac1City(), module, variable));
+    }
+
+    [Fact]
+    public void AC3_ReadText_of_a_null_city_throws_ArgumentNullException()
+    {
+        Assert.Throws<ArgumentNullException>(() => CityModules.ReadText(null!, "Population", "count"));
+    }
+}

@@ -1,0 +1,72 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Stages/Sandbox/Sandbox.cs" id="1_script"]
+[ext_resource type="Script" uid="uid://dh8djq1034y73" path="res://Entities/City/CityNode.cs" id="2_city"]
+[ext_resource type="PackedScene" path="res://UI/ModuleBoxes/ModuleBoxes.tscn" id="3_boxes"]
+[ext_resource type="PackedScene" path="res://UI/EditorWindow/EditorWindow.tscn" id="4_window"]
+[ext_resource type="PackedScene" path="res://UI/ClockBar/ClockBar.tscn" id="5_clock"]
+
+[node name="Sandbox" type="Control"]
+custom_minimum_size = Vector2(1152, 648)
+layout_mode = 3
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_script")
+
+[node name="City" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_city")
+PopulationCount = 100
+PopulationGrowth = 1
+PopulationHappiness = 80.0
+EconomyBudget = 10000.0
+EconomyIncome = 10.0
+EconomyExpenses = 5.0
+EconomyHousingTaxRate = 5.0
+EconomyCommercialTaxRate = 5.0
+EconomyIndustryTaxRate = 5.0
+HousingDemand = 10.0
+HousingBuildingCount = 20
+
+[node name="Backdrop" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"ScreenBackground"
+
+[node name="ModuleBoxes" parent="." instance=ExtResource("3_boxes")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 48.0
+offset_right = -8.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="CodeEditorWindow" parent="." instance=ExtResource("4_window")]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.075
+anchor_top = 0.075
+anchor_right = 0.925
+anchor_bottom = 0.925
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ClockBar" parent="." instance=ExtResource("5_clock")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_top = 4.0
+offset_bottom = 44.0
+grow_horizontal = 2
