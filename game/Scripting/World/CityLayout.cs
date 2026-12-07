@@ -17,4 +17,19 @@ public static class CityLayout
     /// <summary>Spec 053 A1: the world point (X, Z) of a grid corner, the corner of its cell toward −x and −z; its y is 0.</summary>
     public static (double X, double Z) CornerPoint(GridCorner corner)
         => (corner.X * CellSize - CellSize / 2, corner.Z * CellSize - CellSize / 2);
+
+    /// <summary>Spec 038 A2: the cell of the 41 x 41 grid holding the ground point (x, z), or null off the grid.</summary>
+    public static GridCell? CellAt(double x, double z) => throw new NotImplementedException();
+
+    /// <summary>Spec 038 A4: the cell's coordinates as the label writes them, <c>x 12, z -3</c>.</summary>
+    public static string CellText(GridCell cell) => throw new NotImplementedException();
+
+    /// <summary>Spec 038 A2b: the grid corner nearest the ground point (x, z), or null off the grid.</summary>
+    public static GridCorner? CornerAt(double x, double z) => throw new NotImplementedException();
+
+    /// <summary>Spec 038 A4: the corner's coordinates as the label writes them, <c>x 13, z -3</c>.</summary>
+    public static string CornerText(GridCorner corner) => throw new NotImplementedException();
+
+    /// <summary>Spec 038 A4: the label's two lines, the cell above the corner.</summary>
+    public static string LabelText(GridCell cell, GridCorner corner) => throw new NotImplementedException();
 }
