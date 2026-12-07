@@ -7,14 +7,18 @@ namespace ProjectH.Scripting.Tests.World;
 /// <see cref="CityLayout"/> and <see cref="CameraRig"/>. The [Scriptable] criteria are in Game/CityStageAndCameraTests.cs.
 ///
 /// As the spec says: positions are compared within 0.01 m and angles within 0.01° unless said otherwise (AC-2's start
-/// position: within 1e-9). "From the start" is a <c>new CameraRig(287)</c>.
+/// position: within 1e-9). "From the start" is a <c>new CameraRig(410)</c>.
+///
+/// Changed by spec 053 (Streets: 20 m cells): the cell is 20 m (was 14), the grid's half extent 410 (was 287), the
+/// camera's start distance 170 (was 120) and its largest distance 700 (was 500). Every number below that follows from
+/// those was recomputed; the rules of spec 027 are unchanged. Spec 053's own AC-1 and AC-2 are in World/StreetsTests.cs.
 /// Tests named AC&lt;n&gt;_C&lt;k&gt;_… check a sentence of rule C&lt;k&gt; (or W&lt;k&gt;) with numbers the criterion does not use.
 /// </summary>
 public class CityLayoutAndCameraRigTests
 {
     private const double Metres = 0.01;
     private const double Degrees = 0.01;
-    private const double Stage = 287;
+    private const double Stage = 410;
 
     private static CameraRig Start() => new(Stage);
 
@@ -57,40 +61,40 @@ public class CityLayoutAndCameraRigTests
     // ---- AC-1 Layout ----
 
     [Fact]
-    public void AC1_CellSize_is_14_and_is_the_step_from_one_cell_centre_to_the_next()
+    public void AC1_CellSize_is_20_and_is_the_step_from_one_cell_centre_to_the_next()
     {
-        Assert.Equal(14, CityLayout.CellSize);
+        Assert.Equal(20, CityLayout.CellSize);
         Near(CityLayout.CellSize, CityLayout.CellCentre(new GridCell(1, 0)).X, Metres, "CellCentre(1, 0).X");
     }
 
     [Fact]
-    public void AC1_cell_centres_are_the_cell_times_14()
+    public void AC1_cell_centres_are_the_cell_times_20()
     {
         var centre = CityLayout.CellCentre(new GridCell(0, 0));
         Near(0, centre.X, Metres, "CellCentre(0, 0).X");
         Near(0, centre.Z, Metres, "CellCentre(0, 0).Z");
 
         var other = CityLayout.CellCentre(new GridCell(3, -2));
-        Near(42, other.X, Metres, "CellCentre(3, -2).X");
-        Near(-28, other.Z, Metres, "CellCentre(3, -2).Z");
+        Near(60, other.X, Metres, "CellCentre(3, -2).X");
+        Near(-40, other.Z, Metres, "CellCentre(3, -2).Z");
     }
 
     [Fact]
-    public void AC1_half_extent_of_41_is_287_and_of_1_is_7()
+    public void AC1_half_extent_of_41_is_410_and_of_1_is_10()
     {
-        Near(287, CityLayout.HalfExtent(41), Metres, "HalfExtent(41)");
-        Near(7, CityLayout.HalfExtent(1), Metres, "HalfExtent(1)");
+        Near(410, CityLayout.HalfExtent(41), Metres, "HalfExtent(41)");
+        Near(10, CityLayout.HalfExtent(1), Metres, "HalfExtent(1)");
     }
 
     [Fact]
-    public void AC1_W1_every_cell_of_the_default_grid_has_its_centre_at_the_cell_times_14_inside_the_half_extent()
+    public void AC1_W1_every_cell_of_the_default_grid_has_its_centre_at_the_cell_times_20_inside_the_half_extent()
     {
         var half = CityLayout.HalfExtent(CityGrid.DefaultSize);
         foreach (var cell in CityGrid.FillOrder(CityGrid.DefaultSize))
         {
             var centre = CityLayout.CellCentre(cell);
-            Near(cell.X * 14.0, centre.X, Metres, $"CellCentre({cell.X}, {cell.Z}).X");
-            Near(cell.Z * 14.0, centre.Z, Metres, $"CellCentre({cell.X}, {cell.Z}).Z");
+            Near(cell.X * 20.0, centre.X, Metres, $"CellCentre({cell.X}, {cell.Z}).X");
+            Near(cell.Z * 20.0, centre.Z, Metres, $"CellCentre({cell.X}, {cell.Z}).Z");
             Assert.InRange(centre.X, -half, half);
             Assert.InRange(centre.Z, -half, half);
         }
@@ -99,15 +103,15 @@ public class CityLayoutAndCameraRigTests
     // ---- AC-2 Start ----
 
     [Fact]
-    public void AC2_a_new_rig_starts_at_focus_0_0_yaw_45_pitch_50_distance_120()
+    public void AC2_a_new_rig_starts_at_focus_0_0_yaw_45_pitch_50_distance_170()
     {
         var rig = Start();
 
-        Near(287, rig.HalfExtent, Metres, "HalfExtent");
+        Near(410, rig.HalfExtent, Metres, "HalfExtent");
         FocusAt(rig, 0, 0, "at the start");
         Near(45, rig.Yaw, Degrees, "Yaw");
         Near(50, rig.Pitch, Degrees, "Pitch");
-        Near(120, rig.Distance, Metres, "Distance");
+        Near(170, rig.Distance, Metres, "Distance");
     }
 
     [Fact]
@@ -115,9 +119,9 @@ public class CityLayoutAndCameraRigTests
     {
         var position = Start().CameraPosition;
 
-        Near(120 * Cos(50) * Sin(45), position.X, 1e-9, "CameraPosition.X");
-        Near(120 * Sin(50), position.Y, 1e-9, "CameraPosition.Y");
-        Near(120 * Cos(50) * Cos(45), position.Z, 1e-9, "CameraPosition.Z");
+        Near(170 * Cos(50) * Sin(45), position.X, 1e-9, "CameraPosition.X");
+        Near(170 * Sin(50), position.Y, 1e-9, "CameraPosition.Y");
+        Near(170 * Cos(50) * Cos(45), position.Z, 1e-9, "CameraPosition.Z");
     }
 
     [Fact]
@@ -125,11 +129,11 @@ public class CityLayoutAndCameraRigTests
     {
         Assert.Equal(45, CameraRig.StartYaw);
         Assert.Equal(50, CameraRig.StartPitch);
-        Assert.Equal(120, CameraRig.StartDistance);
+        Assert.Equal(170, CameraRig.StartDistance);
         Assert.Equal(20, CameraRig.MinPitch);
         Assert.Equal(80, CameraRig.MaxPitch);
         Assert.Equal(25, CameraRig.MinDistance);
-        Assert.Equal(500, CameraRig.MaxDistance);
+        Assert.Equal(700, CameraRig.MaxDistance);
         Assert.Equal(0.85, CameraRig.ZoomStep);
         Assert.Equal(0.75, CameraRig.PanSpeedPerDistance);
         Assert.Equal(90, CameraRig.RotateSpeed);
@@ -146,8 +150,8 @@ public class CityLayoutAndCameraRigTests
         var position = rig.CameraPosition;
 
         Near(10, position.X, Metres, "CameraPosition.X at Yaw 0, focus (10, 20)");
-        Near(120 * Sin(50), position.Y, Metres, "CameraPosition.Y at Yaw 0");
-        Near(20 + 120 * Cos(50), position.Z, Metres, "CameraPosition.Z at Yaw 0, focus (10, 20)");
+        Near(170 * Sin(50), position.Y, Metres, "CameraPosition.Y at Yaw 0");
+        Near(20 + 170 * Cos(50), position.Z, Metres, "CameraPosition.Z at Yaw 0, focus (10, 20)");
     }
 
     [Fact]
@@ -170,57 +174,57 @@ public class CityLayoutAndCameraRigTests
     // ---- AC-3 Keys pan ----
 
     [Fact]
-    public void AC3_at_yaw_0_forward_for_half_a_second_moves_the_focus_to_0_minus_45()
+    public void AC3_at_yaw_0_forward_for_half_a_second_moves_the_focus_to_0_minus_63_75()
     {
         var rig = AtYaw0();
 
         rig.MoveByKeys(0, 1, 0.5);
 
-        FocusAt(rig, 0, -45, "after MoveByKeys(0, 1, 0.5) at Yaw 0");
+        FocusAt(rig, 0, -63.75, "after MoveByKeys(0, 1, 0.5) at Yaw 0");
     }
 
     [Fact]
-    public void AC3_at_yaw_0_then_right_for_half_a_second_moves_the_focus_to_45_minus_45()
+    public void AC3_at_yaw_0_then_right_for_half_a_second_moves_the_focus_to_63_75_minus_63_75()
     {
         var rig = AtYaw0();
         rig.MoveByKeys(0, 1, 0.5);
 
         rig.MoveByKeys(1, 0, 0.5);
 
-        FocusAt(rig, 45, -45, "after MoveByKeys(0, 1, 0.5) then MoveByKeys(1, 0, 0.5) at Yaw 0");
+        FocusAt(rig, 63.75, -63.75, "after MoveByKeys(0, 1, 0.5) then MoveByKeys(1, 0, 0.5) at Yaw 0");
     }
 
     [Fact]
-    public void AC3_a_diagonal_is_not_faster_90_metres_in_total()
+    public void AC3_a_diagonal_is_not_faster_127_5_metres_in_total()
     {
         var rig = AtYaw0();
 
         rig.MoveByKeys(1, 1, 1);
 
-        FocusAt(rig, 90 / Math.Sqrt(2), -90 / Math.Sqrt(2), "after MoveByKeys(1, 1, 1) at Yaw 0");
+        FocusAt(rig, 127.5 / Math.Sqrt(2), -127.5 / Math.Sqrt(2), "after MoveByKeys(1, 1, 1) at Yaw 0");
     }
 
     [Fact]
-    public void AC3_at_yaw_45_forward_moves_90_metres_along_minus_sin_minus_cos()
+    public void AC3_at_yaw_45_forward_moves_127_5_metres_along_minus_sin_minus_cos()
     {
         var rig = Start();
 
         rig.MoveByKeys(0, 1, 1);
 
-        FocusAt(rig, -90 * Sin(45), -90 * Cos(45), "after MoveByKeys(0, 1, 1) at Yaw 45");
+        FocusAt(rig, -127.5 * Sin(45), -127.5 * Cos(45), "after MoveByKeys(0, 1, 1) at Yaw 45");
     }
 
     [Fact]
-    public void AC3_zoomed_in_to_102_forward_for_a_second_moves_76_5_metres()
+    public void AC3_zoomed_in_to_144_5_forward_for_a_second_moves_108_375_metres()
     {
         var rig = Start();
         rig.Zoom(1, 0, 0);
-        Near(102, rig.Distance, Metres, "Setup: Distance after Zoom(1, 0, 0)");
+        Near(144.5, rig.Distance, Metres, "Setup: Distance after Zoom(1, 0, 0)");
         var before = StateOf(rig);
 
         rig.MoveByKeys(0, 1, 1);
 
-        Near(76.5, Moved(rig, before), Metres, "Metres the focus moved after MoveByKeys(0, 1, 1) at Distance 102");
+        Near(108.375, Moved(rig, before), Metres, "Metres the focus moved after MoveByKeys(0, 1, 1) at Distance 144.5");
     }
 
     [Theory]
@@ -242,11 +246,11 @@ public class CityLayoutAndCameraRigTests
     {
         var rig = AtYaw0();
         rig.MoveByKeys(-1, 0, 0.5);
-        FocusAt(rig, -45, 0, "after MoveByKeys(-1, 0, 0.5) at Yaw 0");
+        FocusAt(rig, -63.75, 0, "after MoveByKeys(-1, 0, 0.5) at Yaw 0");
 
         rig = AtYaw0();
         rig.MoveByKeys(0, -1, 0.5);
-        FocusAt(rig, 0, 45, "after MoveByKeys(0, -1, 0.5) at Yaw 0");
+        FocusAt(rig, 0, 63.75, "after MoveByKeys(0, -1, 0.5) at Yaw 0");
     }
 
     [Fact]
@@ -256,7 +260,7 @@ public class CityLayoutAndCameraRigTests
 
         rig.MoveByKeys(0.5, 0, 1);
 
-        FocusAt(rig, 90, 0, "after MoveByKeys(0.5, 0, 1) at Yaw 0");
+        FocusAt(rig, 127.5, 0, "after MoveByKeys(0.5, 0, 1) at Yaw 0");
     }
 
     [Fact]
@@ -268,36 +272,36 @@ public class CityLayoutAndCameraRigTests
 
         Near(45, rig.Yaw, Degrees, "Yaw after MoveByKeys");
         Near(50, rig.Pitch, Degrees, "Pitch after MoveByKeys");
-        Near(120, rig.Distance, Metres, "Distance after MoveByKeys");
+        Near(170, rig.Distance, Metres, "Distance after MoveByKeys");
     }
 
     // ---- AC-4 Zoom ----
 
     [Fact]
-    public void AC4_one_notch_in_gives_102_and_keeps_the_focus()
+    public void AC4_one_notch_in_gives_144_5_and_keeps_the_focus()
     {
         var rig = Start();
 
         rig.Zoom(1, 0, 0);
 
-        Near(102, rig.Distance, Metres, "Distance after Zoom(1, 0, 0)");
+        Near(144.5, rig.Distance, Metres, "Distance after Zoom(1, 0, 0)");
         FocusAt(rig, 0, 0, "after Zoom(1, 0, 0)");
     }
 
     [Fact]
-    public void AC4_one_notch_out_gives_120_over_0_85_and_two_in_give_86_7()
+    public void AC4_one_notch_out_gives_170_over_0_85_and_two_in_give_122_825()
     {
         var outward = Start();
         outward.Zoom(-1, 0, 0);
-        Near(120 / 0.85, outward.Distance, Metres, "Distance after Zoom(-1, 0, 0)");
+        Near(170 / 0.85, outward.Distance, Metres, "Distance after Zoom(-1, 0, 0)");
 
         var inward = Start();
         inward.Zoom(2, 0, 0);
-        Near(86.7, inward.Distance, Metres, "Distance after Zoom(2, 0, 0)");
+        Near(122.825, inward.Distance, Metres, "Distance after Zoom(2, 0, 0)");
     }
 
     [Fact]
-    public void AC4_zoom_stops_at_25_and_500()
+    public void AC4_zoom_stops_at_25_and_700()
     {
         var inward = Start();
         inward.Zoom(100, 0, 0);
@@ -305,7 +309,7 @@ public class CityLayoutAndCameraRigTests
 
         var outward = Start();
         outward.Zoom(-100, 0, 0);
-        Near(500, outward.Distance, Metres, "Distance after Zoom(-100, 0, 0)");
+        Near(700, outward.Distance, Metres, "Distance after Zoom(-100, 0, 0)");
     }
 
     [Fact]
@@ -339,7 +343,7 @@ public class CityLayoutAndCameraRigTests
 
         rig.Zoom(1, 100, 0);
 
-        Near(102, rig.Distance, Metres, "Distance after Zoom(1, 100, 0)");
+        Near(144.5, rig.Distance, Metres, "Distance after Zoom(1, 100, 0)");
         FocusAt(rig, 15, 0, "after Zoom(1, 100, 0)");
     }
 
@@ -357,7 +361,7 @@ public class CityLayoutAndCameraRigTests
     }
 
     [Fact]
-    public void AC5_C4_at_distance_500_zooming_out_toward_a_point_changes_nothing()
+    public void AC5_C4_at_distance_700_zooming_out_toward_a_point_changes_nothing()
     {
         var rig = Start();
         rig.Zoom(-100, 0, 0);
@@ -365,7 +369,7 @@ public class CityLayoutAndCameraRigTests
 
         rig.Zoom(-1, 100, 0);
 
-        Unchanged(rig, before, "Zoom(-1, 100, 0) at Distance 500");
+        Unchanged(rig, before, "Zoom(-1, 100, 0) at Distance 700");
     }
 
     [Fact]
@@ -383,13 +387,13 @@ public class CityLayoutAndCameraRigTests
     }
 
     [Fact]
-    public void AC5_when_the_clamp_cuts_the_step_short_ten_notches_out_give_500()
+    public void AC5_when_the_clamp_cuts_the_step_short_ten_notches_out_give_700()
     {
         var rig = Start();
 
         rig.Zoom(-10, 0, 0);
 
-        Near(500, rig.Distance, Metres, "Distance after Zoom(-10, 0, 0) from 120");
+        Near(700, rig.Distance, Metres, "Distance after Zoom(-10, 0, 0) from 170");
     }
 
     [Fact]
@@ -397,13 +401,13 @@ public class CityLayoutAndCameraRigTests
     {
         var outward = Start();
         outward.Zoom(-10, 10, 0);
-        Near(500, outward.Distance, Metres, "Distance after Zoom(-10, 10, 0) from 120");
-        FocusAt(outward, 10 + (0 - 10) * (500.0 / 120), 0, "after Zoom(-10, 10, 0) from 120 (k = 500 / 120)");
+        Near(700, outward.Distance, Metres, "Distance after Zoom(-10, 10, 0) from 170");
+        FocusAt(outward, 10 + (0 - 10) * (700.0 / 170), 0, "after Zoom(-10, 10, 0) from 170 (k = 700 / 170)");
 
         var inward = Start();
         inward.Zoom(100, 10, 0);
-        Near(25, inward.Distance, Metres, "Distance after Zoom(100, 10, 0) from 120");
-        FocusAt(inward, 10 + (0 - 10) * (25.0 / 120), 0, "after Zoom(100, 10, 0) from 120 (k = 25 / 120)");
+        Near(25, inward.Distance, Metres, "Distance after Zoom(100, 10, 0) from 170");
+        FocusAt(inward, 10 + (0 - 10) * (25.0 / 170), 0, "after Zoom(100, 10, 0) from 170 (k = 25 / 170)");
     }
 
     [Fact]
@@ -472,7 +476,7 @@ public class CityLayoutAndCameraRigTests
         rig.Tilt(-7);
 
         FocusAt(rig, 30, -40, "after Rotate(123) and Tilt(-7)");
-        Near(120, rig.Distance, Metres, "Distance after Rotate and Tilt");
+        Near(170, rig.Distance, Metres, "Distance after Rotate and Tilt");
         Near(43, rig.Pitch, Degrees, "Pitch after Tilt(-7)");
     }
 
@@ -500,7 +504,7 @@ public class CityLayoutAndCameraRigTests
 
         rig.PanWorld(1000, -1000);
 
-        FocusAt(rig, 287, -287, "after PanWorld(1000, -1000)");
+        FocusAt(rig, 410, -410, "after PanWorld(1000, -1000)");
     }
 
     [Fact]
@@ -510,18 +514,18 @@ public class CityLayoutAndCameraRigTests
 
         rig.MoveByKeys(0, 1, 100);
 
-        Assert.InRange(rig.FocusX, -287, 287);
-        Assert.InRange(rig.FocusZ, -287, 287);
+        Assert.InRange(rig.FocusX, -410, 410);
+        Assert.InRange(rig.FocusZ, -410, 410);
     }
 
     [Fact]
-    public void AC7_zooming_toward_a_far_point_leaves_FocusX_at_287()
+    public void AC7_zooming_toward_a_far_point_leaves_FocusX_at_410()
     {
         var rig = Start();
 
         rig.Zoom(1, 10000, 0);
 
-        Near(287, rig.FocusX, Metres, "FocusX after Zoom(1, 10000, 0)");
+        Near(410, rig.FocusX, Metres, "FocusX after Zoom(1, 10000, 0)");
     }
 
     [Fact]

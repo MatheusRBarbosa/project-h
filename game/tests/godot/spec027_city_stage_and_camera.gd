@@ -12,6 +12,10 @@ extends "res://tests/godot/checks.gd"
 ## - "a month begins" is %ClockBar.Advance(10) (spec 015's checks), which raises MonthBegan once with a date text;
 ##   since spec 031, the applied code plays as time passes, so AC-12, AC-13 and S3 advance enough for its lines instead;
 ## - positions are compared within 0.01 m and angles within 0.01 degrees unless said otherwise.
+## - Spec 053 (Streets: 20 m cells) changed the numbers of this spec: cells of 20 m (were 14), the grid's half extent 410
+##   (was 287), the ground -430 to 430 (was -301 to 301), the camera's start distance 170 (was 120, so one wheel step in
+##   gives 144.5, was 102) and its largest distance 700 (was 500). AC17 and AC23 are renamed for their new numbers; the
+##   rules are unchanged. Spec 053's own checks are in spec053_streets.gd.
 ## - Spec 029 ("Changes to earlier specs", spec 027): the copy is still laid out in a 1152 x 648 window, which now holds a
 ##   screen of 1920 x 1080 game units drawn at 0.6. Points given for mouse events, such as CITY_POINT (40, 324), are window
 ##   pixels; points read from a control (its centre) are turned into window pixels (_screen_rect) before they are sent,
@@ -38,9 +42,9 @@ const WORKSHOP := "res://assets/models/buildings/building_workshop_small.glb"
 const HOSPITAL := "res://assets/models/buildings/building_hospital_small.glb"
 const MODELS: Array[String] = [HOUSE, SHOP, WORKSHOP, HOSPITAL]
 
-const CELL := 14.0
+const CELL := 20.0
 const GRID_SIZE := 41
-const HALF_EXTENT := 287.0
+const HALF_EXTENT := 410.0
 const METRES := 0.01
 const DEGREES := 0.01
 const ONE_FRAME := 1.0 / 60.0
@@ -70,8 +74,8 @@ class Rig:
 	var z := 0.0
 	var yaw := 45.0
 	var pitch := 50.0
-	var distance := 120.0
-	var half := 287.0
+	var distance := 170.0
+	var half := 410.0
 
 	func position() -> Vector3:
 		var y := deg_to_rad(yaw)
@@ -402,7 +406,7 @@ func AC16_each_model_is_at_most_13_m_wide_on_X_and_Z_and_its_bottom_is_at_y_0() 
 
 # --- AC-17: ground (W4) ------------------------------------------------------------------------------
 
-func AC17_the_ground_covers_minus_301_to_301_on_X_and_Z_with_its_top_at_y_0() -> void:
+func AC17_the_ground_covers_minus_430_to_430_on_X_and_Z_with_its_top_at_y_0() -> void:
 	var ground := _unique(_open(), "Ground") as MeshInstance3D
 	if ground == null:
 		return
@@ -410,8 +414,8 @@ func AC17_the_ground_covers_minus_301_to_301_on_X_and_Z_with_its_top_at_y_0() ->
 		problem("%Ground has no mesh.")
 		return
 	var box := ground.global_transform * ground.get_aabb()
-	expect(box.position.x <= -301.0 and box.end.x >= 301.0, "%%Ground spans %.2f to %.2f on X; it must cover -301 to 301." % [box.position.x, box.end.x])
-	expect(box.position.z <= -301.0 and box.end.z >= 301.0, "%%Ground spans %.2f to %.2f on Z; it must cover -301 to 301." % [box.position.z, box.end.z])
+	expect(box.position.x <= -430.0 and box.end.x >= 430.0, "%%Ground spans %.2f to %.2f on X; it must cover -430 to 430." % [box.position.x, box.end.x])
+	expect(box.position.z <= -430.0 and box.end.z >= 430.0, "%%Ground spans %.2f to %.2f on Z; it must cover -430 to 430." % [box.position.z, box.end.z])
 	expect(absf(box.end.y) <= METRES, "%%Ground's top is at y = %.3f; expected 0 within 0.01." % box.end.y)
 
 
@@ -628,7 +632,7 @@ func AC22_K3_a_right_or_middle_click_on_the_city_also_takes_the_focus_from_the_e
 
 # --- AC-23: wheel (K4) ------------------------------------------------------------------------------
 
-func AC23_a_wheel_step_up_over_the_city_zooms_to_102_toward_the_ground_point_under_the_mouse() -> void:
+func AC23_a_wheel_step_up_over_the_city_zooms_to_144_5_toward_the_ground_point_under_the_mouse() -> void:
 	var stage := _open()
 	var camera := _camera(stage)
 	if camera == null:
@@ -640,7 +644,7 @@ func AC23_a_wheel_step_up_over_the_city_zooms_to_102_toward_the_ground_point_und
 		return
 	_wheel(CITY_POINT, true)
 	_frame(stage, ONE_FRAME)
-	_expect_near(_rig_of(camera).distance, 102.0, METRES, "Distance after one wheel step up at %s" % CITY_POINT)
+	_expect_near(_rig_of(camera).distance, 144.5, METRES, "Distance after one wheel step up at %s" % CITY_POINT)
 	var now: Variant = _ground_under(camera, CITY_POINT)
 	if now == null:
 		problem("After the wheel step, no ground point is under %s." % CITY_POINT)
@@ -685,7 +689,7 @@ func AC23_K4_a_wheel_step_where_the_mouse_is_above_the_horizon_zooms_toward_the_
 	_wheel(sky, true)
 	_frame(stage, ONE_FRAME)
 	var state := _rig_of(camera)
-	_expect_near(state.distance, 102.0, METRES, "Distance after a wheel step up at %s" % sky)
+	_expect_near(state.distance, 144.5, METRES, "Distance after a wheel step up at %s" % sky)
 	_expect_near(state.x, 0.0, METRES, "Focus X after a wheel step up at %s (the toward point is the focus)" % sky)
 	_expect_near(state.z, 0.0, METRES, "Focus Z after a wheel step up at %s (the toward point is the focus)" % sky)
 
@@ -924,7 +928,7 @@ func AC31_a_wheel_step_over_the_city_zooms_as_in_AC23_and_the_code_area_keeps_th
 		return
 	_wheel(CITY_POINT, true)
 	_frame(stage, ONE_FRAME)
-	_expect_near(_rig_of(camera).distance, 102.0, METRES, "Distance after one wheel step up at %s" % CITY_POINT)
+	_expect_near(_rig_of(camera).distance, 144.5, METRES, "Distance after one wheel step up at %s" % CITY_POINT)
 	var now: Variant = _ground_under(camera, CITY_POINT)
 	expect(now != null and (now as Vector3).distance_to(grabbed) <= 0.5,
 			"The ground point that was under %s is not under it after the wheel step (now %s, was %s)." % [CITY_POINT, now, grabbed])

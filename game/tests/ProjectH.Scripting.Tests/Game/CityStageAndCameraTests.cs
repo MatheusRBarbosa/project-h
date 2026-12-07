@@ -60,7 +60,7 @@ public class CityStageAndCameraTests
     [Fact] public void AC14_one_house_fewer_frees_the_most_recently_placed_house_and_nothing_else() => Check();
     [Fact] public void AC14_a_frame_with_no_change_adds_and_frees_no_node() => Check();
     [Fact] public void AC16_each_model_is_at_most_13_m_wide_on_X_and_Z_and_its_bottom_is_at_y_0() => Check();
-    [Fact] public void AC17_the_ground_covers_minus_301_to_301_on_X_and_Z_with_its_top_at_y_0() => Check();
+    [Fact] public void AC17_the_ground_covers_minus_430_to_430_on_X_and_Z_with_its_top_at_y_0() => Check();
     [Fact] public void AC18_Camera_is_the_current_perspective_camera_with_a_vertical_field_of_view_of_50() => Check();
     [Fact] public void AC18_the_camera_starts_at_the_start_camera_position() => Check();
     [Fact] public void AC18_the_camera_looks_at_the_centre_within_0_1_degrees() => Check();
@@ -77,7 +77,7 @@ public class CityStageAndCameraTests
     [Fact] public void AC22_a_left_click_on_the_city_takes_the_focus_from_the_editor_and_keeps_it_shown() => Check();
     [Fact] public void AC22_after_clicking_the_city_W_moves_the_camera() => Check();
     [Fact] public void AC22_K3_a_right_or_middle_click_on_the_city_also_takes_the_focus_from_the_editor() => Check();
-    [Fact] public void AC23_a_wheel_step_up_over_the_city_zooms_to_102_toward_the_ground_point_under_the_mouse() => Check();
+    [Fact] public void AC23_a_wheel_step_up_over_the_city_zooms_to_144_5_toward_the_ground_point_under_the_mouse() => Check();
     [Fact] public void AC23_a_wheel_step_over_the_editor_window_or_the_clock_bar_leaves_the_camera() => Check();
     [Fact] public void AC23_K4_a_wheel_step_where_the_mouse_is_above_the_horizon_zooms_toward_the_focus() => Check();
     [Fact] public void AC24_a_right_drag_over_the_city_keeps_the_grabbed_ground_point_under_the_mouse() => Check();

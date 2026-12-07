@@ -10,4 +10,10 @@ public static class CityLayout
 
     /// <summary>gridSize x CellSize / 2.</summary>
     public static double HalfExtent(int gridSize) => gridSize * CellSize / 2;
+
+    /// <summary>Spec 053: the width of a street, in metres. Stub: the qa-agent's, for the tests to compile.</summary>
+    public static double StreetWidth => throw new NotImplementedException();
+
+    /// <summary>Spec 053 A1: the world point (X, Z) of a grid corner; its y is 0. Stub: the qa-agent's.</summary>
+    public static (double X, double Z) CornerPoint(GridCorner corner) => throw new NotImplementedException();
 }
