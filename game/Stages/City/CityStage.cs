@@ -42,13 +42,14 @@ public partial class CityStage : Node3D
     private readonly Dictionary<PlacedBuilding, Node3D> _buildingNodes = new();
     private readonly Dictionary<BuildingType, PackedScene> _models = new();
 
-    // Spec 053 E1: one node per street segment and per crossing; a piece that stays keeps its node (E2).
-    private const float StreetTop = 0.02f;
-    private readonly Dictionary<StreetSegment, MeshInstance3D> _stripNodes = new();
-    private readonly Dictionary<GridCorner, MeshInstance3D> _squareNodes = new();
-    private PlaneMesh _stripAlongX = null!;
-    private PlaneMesh _stripAlongZ = null!;
-    private PlaneMesh _square = null!;
+    // Spec 053 E1, spec 062 A1: one instance of a street model per segment and per crossing; a piece that stays keeps
+    // its node (spec 053 E2).
+    private const string SegmentModelPath = "res://assets/models/streets/street_segment.glb";
+    private const string CrossingModelPath = "res://assets/models/streets/street_crossing.glb";
+    private readonly Dictionary<StreetSegment, Node3D> _segmentNodes = new();
+    private readonly Dictionary<GridCorner, Node3D> _crossingNodes = new();
+    private PackedScene _segmentModel = null!;
+    private PackedScene _crossingModel = null!;
 
     private CityNode _city = null!;
     private Node3D _buildings = null!;
@@ -81,7 +82,8 @@ public partial class CityStage : Node3D
         _city = GetNode<CityNode>("%City");
         _buildings = GetNode<Node3D>("%Buildings");
         _streets = GetNode<Node3D>("%Streets");
-        MakeStreetMeshes();
+        _segmentModel = GD.Load<PackedScene>(SegmentModelPath);
+        _crossingModel = GD.Load<PackedScene>(CrossingModelPath);
         _camera = GetNode<Camera3D>("%Camera");
         _window = GetNode<EditorWindow>("%CodeEditorWindow");
         _clockBar = GetNode<ClockBar>("%ClockBar");
@@ -308,19 +310,21 @@ public partial class CityStage : Node3D
     }
 
     /// <summary>
-    /// Spec 053 E1, E2: makes %Streets match the grid's streets (worked out in Scripting by <see cref="CityStreets"/>):
-    /// a 20 x 7 m strip per segment and a 7 x 7 m square per crossing, flat, top at y = 0.02.
+    /// Spec 053 E1, E2 and spec 062 A: makes %Streets match the grid's streets (worked out in Scripting by
+    /// <see cref="CityStreets"/>). Each segment is a street_segment model at its midpoint, turned 90 degrees when it
+    /// runs along Z; each crossing a street_crossing model on its corner. Pieces stand at y = 0: the models carry their
+    /// own height and colours.
     /// </summary>
     private void UpdateStreets()
     {
         var segments = new HashSet<StreetSegment>(CityStreets.Segments(_grid));
         var crossings = new HashSet<GridCorner>(CityStreets.Crossings(_grid));
-        RemoveGone(_stripNodes, segments);
-        RemoveGone(_squareNodes, crossings);
+        RemoveGone(_segmentNodes, segments);
+        RemoveGone(_crossingNodes, crossings);
 
         foreach (var segment in segments)
         {
-            if (_stripNodes.ContainsKey(segment))
+            if (_segmentNodes.ContainsKey(segment))
             {
                 continue;
             }
@@ -328,23 +332,25 @@ public partial class CityStage : Node3D
             var (fromX, fromZ) = CityLayout.CornerPoint(segment.From);
             var (toX, toZ) = CityLayout.CornerPoint(segment.To);
             var alongX = segment.From.Z == segment.To.Z;
-            var middle = new Vector3((float)((fromX + toX) / 2), StreetTop, (float)((fromZ + toZ) / 2));
-            _stripNodes[segment] = AddStreetPiece(alongX ? _stripAlongX : _stripAlongZ, middle);
+            var middle = new Vector3((float)((fromX + toX) / 2), 0, (float)((fromZ + toZ) / 2));
+            var basis = alongX ? Basis.Identity : new Basis(Vector3.Up, Mathf.Pi / 2);
+            _segmentNodes[segment] = AddStreetPiece(_segmentModel, new Transform3D(basis, middle));
         }
 
         foreach (var crossing in crossings)
         {
-            if (_squareNodes.ContainsKey(crossing))
+            if (_crossingNodes.ContainsKey(crossing))
             {
                 continue;
             }
 
             var (x, z) = CityLayout.CornerPoint(crossing);
-            _squareNodes[crossing] = AddStreetPiece(_square, new Vector3((float)x, StreetTop, (float)z));
+            _crossingNodes[crossing] = AddStreetPiece(
+                _crossingModel, new Transform3D(Basis.Identity, new Vector3((float)x, 0, (float)z)));
         }
     }
 
-    private void RemoveGone<TKey>(Dictionary<TKey, MeshInstance3D> nodes, HashSet<TKey> standing) where TKey : notnull
+    private void RemoveGone<TKey>(Dictionary<TKey, Node3D> nodes, HashSet<TKey> standing) where TKey : notnull
     {
         var gone = new List<TKey>();
         foreach (var (key, node) in nodes)
@@ -363,27 +369,12 @@ public partial class CityStage : Node3D
         }
     }
 
-    private MeshInstance3D AddStreetPiece(Mesh mesh, Vector3 at)
+    private Node3D AddStreetPiece(PackedScene model, Transform3D at)
     {
-        var piece = new MeshInstance3D { Mesh = mesh, Position = at };
+        var piece = model.Instantiate<Node3D>();
+        piece.Transform = at;
         _streets.AddChild(piece);
         return piece;
-    }
-
-    /// <summary>E1: flat pieces in a soft warm grey, no markings; one shared material.</summary>
-    private void MakeStreetMeshes()
-    {
-        var material = new StandardMaterial3D
-        {
-            AlbedoColor = Color.FromHtml("#9C9C96"),
-            Roughness = 1,
-            MetallicSpecular = 0.2f,
-        };
-        var length = (float)CityLayout.CellSize;
-        var width = (float)CityLayout.StreetWidth;
-        _stripAlongX = new PlaneMesh { Size = new Vector2(length, width), Material = material };
-        _stripAlongZ = new PlaneMesh { Size = new Vector2(width, length), Material = material };
-        _square = new PlaneMesh { Size = new Vector2(width, width), Material = material };
     }
 
     /// <summary>
