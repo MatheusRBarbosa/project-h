@@ -48,6 +48,10 @@ public partial class CityStage : Node3D
     private const string CrossingModelPath = "res://assets/models/streets/street_crossing.glb";
     private readonly Dictionary<StreetSegment, Node3D> _segmentNodes = new();
     private readonly Dictionary<GridCorner, Node3D> _crossingNodes = new();
+    // Spec 063 A1: the terrain around the grid, 2 cm under %Ground so the two never flicker. Decoration only (A3).
+    private const string TerrainModelPath = "res://assets/models/terrain/terrain_world.glb";
+    private static readonly Vector3 TerrainPosition = new(0, -0.02f, 0);
+
     private PackedScene _segmentModel = null!;
     private PackedScene _crossingModel = null!;
 
@@ -78,6 +82,8 @@ public partial class CityStage : Node3D
         {
             LaunchWindow.Open(GetWindow());
         }
+
+        AddTerrain();
 
         _city = GetNode<CityNode>("%City");
         _buildings = GetNode<Node3D>("%Buildings");
@@ -112,6 +118,26 @@ public partial class CityStage : Node3D
 
         UpdateBuildings();
         PlaceCamera();
+    }
+
+    /// <summary>
+    /// Spec 063 A1: adds %Terrain, one instance of the terrain model, not turned, scale 1, with the model's own
+    /// materials. It is added here rather than in the scene file so the stage still loads while the model is missing.
+    /// </summary>
+    private void AddTerrain()
+    {
+        if (!ResourceLoader.Exists(TerrainModelPath) || GD.Load<PackedScene>(TerrainModelPath) is not { } model)
+        {
+            GD.PushWarning($"{TerrainModelPath} is missing: the City stage has no terrain around the grid.");
+            return;
+        }
+
+        var terrain = model.Instantiate<Node3D>();
+        terrain.Name = "Terrain";
+        terrain.Position = TerrainPosition;
+        AddChild(terrain);
+        terrain.Owner = this;
+        terrain.UniqueNameInOwner = true;
     }
 
     /// <summary>
