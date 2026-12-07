@@ -725,9 +725,10 @@ func AC24_all_texts_on_screen_are_unchanged() -> void:
 	if editor != null:
 		# `main.ai` is there twice: the file entry (spec 008: the row of %FileList) and the tab. Spec 007: `Functions` is now `Modules`, the
 		# empty state is gone, and the card shows the titles of its six folded sections. Spec 031 B1, B2, B9: the Files card
-		# has Run and Apply, and at launch the sample is applied, so Apply reads Stop.
+		# has Run and Apply, and at launch the sample is applied, so Apply reads Stop. Spec 033 D1: a seventh section,
+		# Administration.
 		expect_eq(_texts_shown(editor),
-				["Commercial", "Console", "Economy", "Files", "Health", "Housing", "Industry", "Modules", "Population", "Run",
+				["Administration", "Commercial", "Console", "Economy", "Files", "Health", "Housing", "Industry", "Modules", "Population", "Run",
 				"Stop", "main.ai", "main.ai"] as Array[String],
 				"Texts on the code editor screen (sorted; the code and the console output left out)")
 

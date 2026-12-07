@@ -20,6 +20,9 @@ public sealed class CityState
     public IndustryState Industry { get; } = new();
 
     public HealthState Health { get; } = new();
+
+    /// <summary>Spec 033: the city's districts. new CityState() has none.</summary>
+    public AdministrationState Administration => throw new NotImplementedException();
 }
 
 public sealed class PopulationState

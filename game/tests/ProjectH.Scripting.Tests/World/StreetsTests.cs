@@ -515,10 +515,11 @@ public class StreetsTests
 
     // ---- AC-15 Internal ----
 
+    /// <summary>Restated by spec 033 (A1): the six modules as before, then Administration, and no streets module.</summary>
     [Fact]
-    public void AC15_CityModules_All_lists_the_same_six_modules_as_before()
+    public void AC15_CityModules_All_lists_the_same_six_modules_as_before_then_Administration()
         => Assert.Equal(
-            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health"],
+            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration"],
             CityModules.All.Select(module => module.Name).ToArray());
 
     [Fact]

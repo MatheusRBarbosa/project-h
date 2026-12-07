@@ -28,6 +28,9 @@ const CITY_SCRIPT := "res://Entities/City/CityNode.cs"
 ## PopulationEmploymentRate, CommercialStock and IndustryRevenue, each in its module's group; spec 018 AC-15 adds
 ## HealthRooms and HealthTreatmentRate to the Health group; spec 019 adds HousingAvailability to the Housing group.
 const MODULES: Array[String] = ["Population", "Economy", "Housing", "Commercial", "Industry", "Health"]
+## Spec 033 D1: the Modules panel's sections, the modules of CityModules.All in order: the six inspector groups and then
+## Administration, which has no inspector property (A6).
+const SECTIONS: Array[String] = ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration"]
 const PROPERTIES := {
 	"Population": ["PopulationCount", "PopulationGrowth", "PopulationHappiness", "PopulationEmploymentRate"],
 	"Economy": ["EconomyBudget", "EconomyIncome", "EconomyExpenses", "EconomyHousingTaxRate", "EconomyCommercialTaxRate",
@@ -73,13 +76,15 @@ const SECTION_TEXTS := {
 			"unattended_patients", "0", "budget", "0", "operational_cost", "0", "rooms", "0", "treatment_rate", "0",
 			"build_cost", "3000",
 			"expand()", "contract()", "hire_staff()", "fire_staff()"],
+	# Spec 033 D1, AC-22.
+	"Administration": ["district_count", "0", "create_district(name, x1, z1, x2, z2, ...zones)", "set_zones(name, ...zones)"],
 }
 
 ## How many variables each module has (spec 006 M1, plus one each for Population, Commercial and Industry from
 ## spec 016, plus build_cost for Housing, Commercial, Industry and Health from spec 017, plus rooms and treatment_rate
 ## for Health from spec 018, plus availability for Housing from spec 019): the first 2 x that many labels of a section are name, value, name, value ...; the labels
 ## after them are methods.
-const VARIABLE_COUNT := {"Population": 4, "Economy": 9, "Housing": 5, "Commercial": 7, "Industry": 7, "Health": 11}
+const VARIABLE_COUNT := {"Population": 4, "Economy": 9, "Housing": 5, "Commercial": 7, "Industry": 7, "Health": 11, "Administration": 1}
 
 ## The city of spec 006 AC-1, as the node's properties.
 const SPEC006_AC1_CITY := {
@@ -438,7 +443,8 @@ func AC12_the_other_scene_unique_names_keep_their_node_types() -> void:
 	expect(_unique(editor, "Console") is RichTextLabel, "%Console is not a RichTextLabel.")
 
 
-func AC13_six_folded_sections_titled_like_the_modules_in_order() -> void:
+## Restated by spec 033 (D1, AC-22): seven sections, Administration after Health.
+func AC13_seven_folded_sections_titled_like_the_modules_in_order() -> void:
 	var panel := _unique(_open_editor(), "ModulesPanel")
 	if panel == null:
 		return
@@ -448,7 +454,7 @@ func AC13_six_folded_sections_titled_like_the_modules_in_order() -> void:
 		titles.append(section.title)
 		if not section.folded:
 			unfolded.append(section.title)
-	expect_eq(titles, MODULES, "Titles of the FoldableContainers under %ModulesPanel, in tree order")
+	expect_eq(titles, SECTIONS, "Titles of the FoldableContainers under %ModulesPanel, in tree order")
 	expect(unfolded.is_empty(), "At launch these sections are not folded: %s." % ", ".join(PackedStringArray(unfolded)))
 
 
@@ -457,7 +463,7 @@ func AC14_each_unfolded_section_lists_its_variables_with_values_then_its_methods
 	var panel := _panel_at_zero(_open_sandbox())
 	if panel == null:
 		return
-	for module: String in MODULES:
+	for module: String in SECTIONS:
 		var section := _section(panel, module)
 		if section == null:
 			continue
@@ -613,7 +619,7 @@ func AC20_names_and_methods_are_jetbrains_mono_regular_13_in_the_text_colour() -
 	var panel := _panel_at_zero(_open_sandbox())
 	if panel == null:
 		return
-	for module: String in MODULES:
+	for module: String in SECTIONS:
 		var rows := _rows(panel, module)
 		for label: Label in rows["names"] + rows["methods"]:
 			var what := "%s: the label \"%s\"" % [module, label.text]
@@ -627,7 +633,7 @@ func AC20_values_are_jetbrains_mono_regular_13_secondary_right_aligned_and_cut_o
 	var panel := _panel_at_zero(_open_sandbox())
 	if panel == null:
 		return
-	for module: String in MODULES:
+	for module: String in SECTIONS:
 		var rows := _rows(panel, module)
 		for label: Label in rows["values"]:
 			var what := "%s: the value label of %s" % [module, rows["names"][(rows["values"] as Array).find(label)].text]

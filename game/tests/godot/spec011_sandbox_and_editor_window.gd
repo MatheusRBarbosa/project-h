@@ -31,8 +31,9 @@ const TOGGLE_ACTION := "toggle_code_editor"
 
 ## Spec 006 M1 / CityModules.All: the modules in order, and the script-visible variables of each, in order (spec 016
 ## adds employment_rate, stock and Industry's revenue, each last in its module; spec 017 adds build_cost last in Housing,
-## Commercial, Industry and Health; spec 019 adds availability before Housing's build_cost).
-const MODULES: Array[String] = ["Population", "Economy", "Housing", "Commercial", "Industry", "Health"]
+## Commercial, Industry and Health; spec 019 adds availability before Housing's build_cost). Spec 033 A1, D2 adds
+## Administration seventh, with district_count; it has no inspector property (A6), so PROPERTIES has no group for it.
+const MODULES: Array[String] = ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration"]
 const VARIABLES := {
 	"Population": ["count", "growth", "happiness", "employment_rate"],
 	"Economy": ["budget", "income", "expenses", "profit", "housing_tax_rate", "commercial_tax_rate", "industry_tax_rate",
@@ -42,6 +43,7 @@ const VARIABLES := {
 	"Industry": ["demand", "capacity", "building_count", "production", "jobs", "revenue", "build_cost"],
 	"Health": ["demand", "capacity", "building_count", "staff_count", "waiting_time", "unattended_patients", "budget",
 			"operational_cost", "rooms", "treatment_rate", "build_cost"],
+	"Administration": ["district_count"],
 }
 
 ## Spec 017 B2, B5: build_cost is not a value of the city, so it shows the module's build cost even when every value of
@@ -94,6 +96,8 @@ const SPEC006_AC1_TEXTS := {
 	"Commercial": ["25", "60", "12", "340", "410.5", "0", "1000"],
 	"Industry": ["18", "70", "6", "950", "210", "0", "1500"],
 	"Health": ["33", "90", "2", "14", "3.5", "7", "200", "1900", "0", "0", "3000"],
+	# Spec 033: the sandbox's city has no districts.
+	"Administration": ["0"],
 }
 
 ## AC-12: a value too long for its row, and its print form.
@@ -291,7 +295,8 @@ func AC5_after_the_run_the_housing_box_and_the_modules_panel_show_5_at_their_nex
 
 # --- Module boxes (AC-7 to AC-12) ------------------------------------------------------------------
 
-func AC7_ModuleBoxes_has_exactly_six_direct_children_each_a_PanelContainer() -> void:
+## Restated by spec 033 (D2): seven boxes.
+func AC7_ModuleBoxes_has_exactly_seven_direct_children_each_a_PanelContainer() -> void:
 	var holder := _in_sandbox(open_sandbox(), "ModuleBoxes")
 	if holder == null:
 		return
@@ -300,10 +305,10 @@ func AC7_ModuleBoxes_has_exactly_six_direct_children_each_a_PanelContainer() -> 
 		kinds.append("%s (%s)" % [child.name, child.get_class()])
 		if not child is PanelContainer:
 			problem("%%ModuleBoxes has the direct child %s, a %s: every direct child is a box, a PanelContainer." % [child.name, child.get_class()])
-	expect_eq(holder.get_child_count(), 6, "Number of direct children of %%ModuleBoxes (%s)" % [kinds])
+	expect_eq(holder.get_child_count(), 7, "Number of direct children of %%ModuleBoxes (%s)" % [kinds])
 
 
-func AC7_six_boxes_titled_like_the_modules_in_order() -> void:
+func AC7_seven_boxes_titled_like_the_modules_in_order() -> void:
 	var sandbox := open_sandbox()
 	if _in_sandbox(sandbox, "ModuleBoxes") == null:
 		return
@@ -511,15 +516,17 @@ func AC14_values_are_jetbrains_mono_regular_13_secondary_and_right_aligned() -> 
 
 # --- Module boxes: layout at the default window size (AC-15, as B5 states it) ----------------------
 
-func AC15_B5_six_equal_boxes_in_three_columns_and_two_rows_8px_apart_below_the_top_band() -> void:
+## Restated by spec 033 (D2): seven boxes in three rows; Administration alone at the left of the third row, which ends
+## 8 units above the bottom edge.
+func AC15_B5_seven_equal_boxes_in_three_columns_and_three_rows_8px_apart_below_the_top_band() -> void:
 	var sandbox := open_sandbox()
 	if sandbox == null or _in_sandbox(sandbox, "ModuleBoxes") == null:
 		return
 	if not _laid_out_at_default_size(sandbox):
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 6:
-		problem("Expected six boxes under %%ModuleBoxes, found %d." % boxes.size())
+	if boxes.size() != 7:
+		problem("Expected seven boxes under %%ModuleBoxes, found %d." % boxes.size())
 		return
 	var area := sandbox.get_global_rect()
 	var rects: Array[Rect2] = []
@@ -528,7 +535,10 @@ func AC15_B5_six_equal_boxes_in_three_columns_and_two_rows_8px_apart_below_the_t
 		rect.position -= area.position
 		rects.append(rect)
 	var size := rects[0].size
-	for index in 6:
+	_expect_near(size.x, (area.size.x - 4 * GAP) / 3.0, "Box 1's width (a third of what the 8 px edges and gaps leave)")
+	_expect_near(size.y, (area.size.y - TOP_BAND - 3 * GAP) / 3.0,
+			"Box 1's height (a third of what the top band, the gaps and the bottom edge leave)")
+	for index in 7:
 		var rect := rects[index]
 		var what := "Box %d (%s)" % [index + 1, MODULES[index]]
 		_expect_near(rect.size.x, size.x, "%s, width (the same as the first box's)" % what)
@@ -546,6 +556,7 @@ func AC15_B5_six_equal_boxes_in_three_columns_and_two_rows_8px_apart_below_the_t
 			_expect_near(rect.position.y, TOP_BAND, "%s, top edge (right below the 48 px top band)" % what)
 		else:
 			_expect_near(rect.position.y - rects[index - 3].end.y, GAP, "%s, gap to the box above it" % what)
+		if row == 2:
 			_expect_near(area.size.y - rect.end.y, GAP, "%s, bottom edge (8 px from the sandbox's bottom edge)" % what)
 
 
@@ -1325,7 +1336,7 @@ func _expect_near(actual: float, expected: float, what: String, tolerance: float
 
 func _all_property_names() -> Array[String]:
 	var names: Array[String] = []
-	for module: String in MODULES:
+	for module: String in PROPERTIES:
 		for name: String in PROPERTIES[module]:
 			names.append(name)
 	return names

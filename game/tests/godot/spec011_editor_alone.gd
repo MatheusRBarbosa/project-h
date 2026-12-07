@@ -28,6 +28,8 @@ const VARIABLES := {
 	"Industry": ["demand", "capacity", "building_count", "production", "jobs", "revenue", "build_cost"],
 	"Health": ["demand", "capacity", "building_count", "staff_count", "waiting_time", "unattended_patients", "budget",
 			"operational_cost", "rooms", "treatment_rate", "build_cost"],
+	# Spec 033 D1: the seventh section; the editor alone has no city, so no districts.
+	"Administration": ["district_count"],
 }
 
 ## Spec 017 B2, B5: build_cost is not a value of the city; it is always the module's build cost, with or without a city.

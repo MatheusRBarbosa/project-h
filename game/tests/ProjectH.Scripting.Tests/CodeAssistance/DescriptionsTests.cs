@@ -25,6 +25,7 @@ public class DescriptionsTests
     /// Spec 023 (R8): the texts of Housing's, Commercial's and Industry's demand are replaced.
     /// Spec 020 (N7 "Changed"): the texts of set_tax_rate, set_budget, the three tax rates and Health.budget are replaced
     /// by ones that show the enum form (TaxType.HOUSING, ServiceType.HEALTH).
+    /// Spec 033 (table D4): Administration, district_count, create_district and set_zones are added.
     /// </summary>
     public static readonly (string Module, string Member, string Text)[] TableD =
     [
@@ -89,6 +90,10 @@ public class DescriptionsTests
         ("Health", "contract", "Removes one hospital. Gives back false and changes nothing when there are none left."),
         ("Health", "hire_staff", "Hires one more health care worker. Gives back false when no hospital job is free or nobody is out of work."),
         ("Health", "fire_staff", "Lets one health care worker go. Gives back false and changes nothing when there is no staff left."),
+        ("Administration", "", "The city's administration. For now it divides the city into districts and sets which buildings each one allows."),
+        ("Administration", "district_count", "How many districts the city has."),
+        ("Administration", "create_district", "Creates a district called name on cells (x1, z1) to (x2, z2) for the zones given. False if the name or area is taken."),
+        ("Administration", "set_zones", "Changes the building types the district called name allows. Buildings already there stay. False if no such district."),
     ];
 
     public static TheoryData<string, string, string> TableDRows()

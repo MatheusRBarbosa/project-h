@@ -36,7 +36,7 @@ const FIT_CHECKS: Array[String] = [
 	"AC3_at_1920_by_1080_the_sandbox_fills_the_window",
 	"AC3_at_1920_by_1080_the_editor_window_is_85_percent_and_centred",
 	"AC3_at_1920_by_1080_the_title_bar_is_28px_high_and_the_dots_12px",
-	"AC3_at_1920_by_1080_six_equal_boxes_8px_apart_below_the_top_band",
+	"AC3_at_1920_by_1080_seven_equal_boxes_8px_apart_below_the_top_band",
 	"AC4_R6_at_2560_by_1080_Files_Modules_and_the_Console_keep_their_1920_by_1080_size_in_game_units",
 	"AC4_R6_at_2560_by_1080_the_code_area_is_544_game_units_wider_and_as_tall_as_at_1920_by_1080",
 	"AC6_R1_at_1920_by_1080_no_part_of_the_sandbox_is_scaled",
@@ -137,24 +137,25 @@ func AC3_at_1920_by_1080_the_title_bar_is_28px_high_and_the_dots_12px() -> void:
 			_expect_near(size.y, DOT_SIZE, "%%%s's height on screen" % dot)
 
 
-func AC3_at_1920_by_1080_six_equal_boxes_8px_apart_below_the_top_band() -> void:
+## Restated by spec 033 (D2, AC-23): seven boxes in three rows, each a third of the height below the top band.
+func AC3_at_1920_by_1080_seven_equal_boxes_8px_apart_below_the_top_band() -> void:
 	var sandbox: Control = await _fit_sandbox(BIG)
 	if sandbox == null or _in_sandbox(sandbox, "ModuleBoxes") == null:
 		return
 	if not _is_laid_out_at(sandbox, BIG):
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 6:
-		problem("Expected six boxes under %%ModuleBoxes, found %d." % boxes.size())
+	if boxes.size() != 7:
+		problem("Expected seven boxes under %%ModuleBoxes, found %d." % boxes.size())
 		return
 	var rects: Array[Rect2] = []
 	for box in boxes:
 		rects.append(box.get_global_rect())
 	var size := rects[0].size
-	var expected := Vector2((BIG.x - 4 * GAP) / 3.0, (BIG.y - TOP_BAND - 2 * GAP) / 2.0)
+	var expected := Vector2((BIG.x - 4 * GAP) / 3.0, (BIG.y - TOP_BAND - 3 * GAP) / 3.0)
 	_expect_near(size.x, expected.x, "Box 1's width (a third of what the 8 px gaps leave of 1920)")
-	_expect_near(size.y, expected.y, "Box 1's height (half of what the top band and the 8 px gaps leave of 1080)")
-	for index in 6:
+	_expect_near(size.y, expected.y, "Box 1's height (a third of what the top band and the 8 px gaps leave of 1080)")
+	for index in 7:
 		var rect := rects[index]
 		var what := "Box %d (%s)" % [index + 1, MODULES[index]]
 		_expect_near(rect.size.x, size.x, "%s, width (the same as the first box's)" % what)
@@ -168,8 +169,9 @@ func AC3_at_1920_by_1080_six_equal_boxes_8px_apart_below_the_top_band() -> void:
 			_expect_near(rect.position.x - rects[index - 1].end.x, GAP, "%s, gap to the box on its left" % what)
 		if column == 2:
 			_expect_near(BIG.x - rect.end.x, GAP, "%s, right edge (8 px from the sandbox's right edge)" % what)
-		if row == 1:
+		if row >= 1:
 			_expect_near(rect.position.y - rects[index - 3].end.y, GAP, "%s, gap to the box above it" % what)
+		if row == 2:
 			_expect_near(BIG.y - rect.end.y, GAP, "%s, bottom edge (8 px from the sandbox's bottom edge)" % what)
 
 

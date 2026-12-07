@@ -656,6 +656,11 @@ public class BuiltinEnumsListTests
         ("TaxType", "INDUSTRY", "The tax on industry, paid from what industry makes."),
         ("ServiceType", "", "The city services that can get extra money. Use one with Economy.set_budget."),
         ("ServiceType", "HEALTH", "Health care: hospitals and the staff who treat sick people."),
+        // Spec 033 D4: the third built-in enum, ZoneType (B1).
+        ("ZoneType", "", "The kinds of building a district can allow. Use them with Administration.create_district and Administration.set_zones."),
+        ("ZoneType", "HOUSING", "Houses, where people live."),
+        ("ZoneType", "COMMERCIAL", "Commercial buildings: the shops."),
+        ("ZoneType", "INDUSTRY", "Industry buildings: workshops that make goods."),
     ];
 
     /// <summary>N7 "Changed" (CityModules.Describe). The same texts are in DescriptionsTests.TableD.</summary>
@@ -691,15 +696,17 @@ public class BuiltinEnumsListTests
         return data;
     }
 
+    /// <summary>Restated by spec 033 (B1, AC-2): ZoneType comes third.</summary>
     [Fact]
-    public void AC12_All_is_TaxType_then_ServiceType_with_members_in_order()
+    public void AC12_All_is_TaxType_then_ServiceType_then_ZoneType_with_members_in_order()
     {
         var all = BuiltinEnums.All;
 
         Assert.NotNull(all);
-        Assert.Equal(["TaxType", "ServiceType"], all.Select(info => info.Name).ToArray());
+        Assert.Equal(["TaxType", "ServiceType", "ZoneType"], all.Select(info => info.Name).ToArray());
         Assert.Equal(["HOUSING", "COMMERCIAL", "INDUSTRY"], all[0].Members.ToArray());
         Assert.Equal(["HEALTH"], all[1].Members.ToArray());
+        Assert.Equal(["HOUSING", "COMMERCIAL", "INDUSTRY"], all[2].Members.ToArray());
     }
 
     [Fact]

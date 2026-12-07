@@ -14,6 +14,8 @@ public class ModuleDescriptionTests
     /// Spec 017 AC-9 adds build_cost last in Housing, Commercial, Industry and Health.
     /// Spec 018 AC-12 adds rooms then treatment_rate after Health's other variables, before build_cost.
     /// Spec 019 AC-10 adds availability after building_count, before build_cost, in Housing.
+    /// Spec 033 AC-1 adds Administration seventh: district_count; create_district(name, x1, z1, x2, z2, ...zones) and
+    /// set_zones(name, ...zones).
     /// </summary>
     private static readonly (string Name, string[] Variables, (string Name, string[] Parameters)[] Methods)[] M1 =
     [
@@ -28,6 +30,8 @@ public class ModuleDescriptionTests
             ["demand", "capacity", "building_count", "staff_count", "waiting_time", "unattended_patients", "budget", "operational_cost",
                 "rooms", "treatment_rate", "build_cost"],
             [("expand", []), ("contract", []), ("hire_staff", []), ("fire_staff", [])]),
+        ("Administration", ["district_count"],
+            [("create_district", ["name", "x1", "z1", "x2", "z2", "...zones"]), ("set_zones", ["name", "...zones"])]),
     ];
 
     /// <summary>The city of spec 006 AC-1.</summary>
@@ -76,7 +80,7 @@ public class ModuleDescriptionTests
     // ---- AC-1 ----
 
     [Fact]
-    public void AC1_All_lists_the_six_modules_in_order()
+    public void AC1_All_lists_the_seven_modules_in_order()
     {
         var names = CityModules.All.Select(module => module.Name).ToArray();
 
@@ -150,12 +154,12 @@ public class ModuleDescriptionTests
         var all = CityModules.All;
         var problems = new List<string>();
 
-        // So the check cannot pass on a short list: spec 006 M1 has 33 variables, spec 016 adds 3, spec 017 adds 4, spec 018 adds 2
-        // and spec 019 adds 1 (AC-1 checks which).
+        // So the check cannot pass on a short list: spec 006 M1 has 33 variables, spec 016 adds 3, spec 017 adds 4, spec 018 adds 2,
+        // spec 019 adds 1 and spec 033 adds 1 (AC-1 checks which).
         var count = all.Sum(module => module.Variables.Count);
-        if (count != 43)
+        if (count != 44)
         {
-            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019 have 43.");
+            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019 and 033 have 44.");
         }
 
         foreach (var module in all)
@@ -183,11 +187,11 @@ public class ModuleDescriptionTests
         var all = CityModules.All;
         var problems = new List<string>();
 
-        // Spec 006 M1 has 12 methods (AC-1 checks which).
+        // Spec 006 M1 has 12 methods; spec 033 adds create_district and set_zones (AC-1 checks which).
         var count = all.Sum(module => module.Methods.Count);
-        if (count != 12)
+        if (count != 14)
         {
-            problems.Add($"CityModules.All lists {count} methods in all; spec 006 M1 has 12.");
+            problems.Add($"CityModules.All lists {count} methods in all; spec 006 M1 and spec 033 have 14.");
         }
 
         foreach (var module in all)
@@ -198,6 +202,9 @@ public class ModuleDescriptionTests
                 {
                     "set_tax_rate" => "\"housing\", 5",
                     "set_budget" => "\"health\", 5",
+                    // Spec 033: valid arguments; set_zones of an unknown district gives back false, which is a success.
+                    "create_district" => "\"A\", 0, 0, 0, 0, ZoneType.HOUSING",
+                    "set_zones" => "\"A\", ZoneType.HOUSING",
                     _ => "",
                 };
 

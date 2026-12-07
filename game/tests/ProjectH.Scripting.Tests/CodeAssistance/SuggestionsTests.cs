@@ -12,7 +12,8 @@ namespace ProjectH.Scripting.Tests;
 /// </summary>
 public class SuggestionsTests
 {
-    private const string Modules = "Population Economy Housing Commercial Industry Health";
+    // Spec 033 D3 ("Changes to earlier specs"): Administration is offered on import lines like the other modules.
+    private const string Modules = "Population Economy Housing Commercial Industry Health Administration";
     // Spec 017 AC-9 adds build_cost; spec 019 AC-10 adds availability.
     private const string HousingMembers = "Attribute: demand capacity building_count availability build_cost; Method: expand contract";
     // Spec 025 K1 ("Changes to earlier specs"): wherever Function print is expected, Function wait_month is too.
@@ -22,7 +23,8 @@ public class SuggestionsTests
     /// Spec 021 A2 ("Changes to earlier specs": S11 / S12, AC-10, AC-12, AC-14, AC-15): every position where S11 suggests
     /// names also suggests the two built-in enums, in every file, imported or not. Appended to every S11 set below.
     /// </summary>
-    private const string EnumNames = "; Enum: TaxType ServiceType";
+    // Spec 033 D3: ZoneType is offered wherever the enum names are.
+    private const string EnumNames = "; Enum: TaxType ServiceType ZoneType";
 
     private static readonly (string Name, string Text)[] BankFile = [("Bank.ai", Assist.Bank)];
     private static readonly (string Name, string Text)[] BankAndTraffic = [("Bank.ai", Assist.Bank), ("Traffic.ai", Assist.Traffic)];
@@ -151,7 +153,7 @@ public class SuggestionsTests
 
     [Fact]
     public void AC5_a_name_already_imported_is_not_suggested_again()
-        => Suggests("Module: Population Economy Commercial Industry Health; Class: Bank Traffic", "import Housing\nimport |", BankAndTraffic);
+        => Suggests("Module: Population Economy Commercial Industry Health Administration; Class: Bank Traffic", "import Housing\nimport |", BankAndTraffic);
 
     [Fact]
     public void AC5_in_a_class_file_its_own_class_and_main_are_not_suggested()
@@ -172,7 +174,7 @@ public class SuggestionsTests
     /// <summary>S4: blank lines and comment-only lines are ignored, so they do not stop "every line above is an import line".</summary>
     [Fact]
     public void AC5_S4_blank_and_comment_lines_above_do_not_count()
-        => Suggests("Module: Population Economy Commercial Industry Health; Class: Bank Traffic", "# what this city uses\n\nimport Housing\n# more\nimport |", BankAndTraffic);
+        => Suggests("Module: Population Economy Commercial Industry Health Administration; Class: Bank Traffic", "# what this city uses\n\nimport Housing\n# more\nimport |", BankAndTraffic);
 
     /// <summary>S5: an imported class is taken off the list like a module.</summary>
     [Fact]
