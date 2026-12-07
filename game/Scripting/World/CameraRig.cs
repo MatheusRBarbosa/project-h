@@ -6,8 +6,8 @@ namespace ProjectH.Scripting.World;
 /// </summary>
 public sealed class CameraRig
 {
-    public const double StartYaw = 45, StartPitch = 50, StartDistance = 120;
-    public const double MinPitch = 20, MaxPitch = 80, MinDistance = 25, MaxDistance = 500;
+    public const double StartYaw = 45, StartPitch = 50, StartDistance = 170;
+    public const double MinPitch = 20, MaxPitch = 80, MinDistance = 25, MaxDistance = 700;
     public const double ZoomStep = 0.85, PanSpeedPerDistance = 0.75, RotateSpeed = 90, DragDegreesPerPixel = 0.25;
 
     public CameraRig(double halfExtent)

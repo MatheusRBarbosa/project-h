@@ -12,8 +12,8 @@ render_mode specular_disabled;
 
 uniform vec3 ground_colour : source_color = vec3(0.658824, 0.788235, 0.541176);
 uniform vec3 line_colour : source_color = vec3(0.592157, 0.725490, 0.478431);
-uniform float cell_size = 14.0;
-uniform float half_extent = 287.0;
+uniform float cell_size = 20.0;
+uniform float half_extent = 410.0;
 uniform float line_width = 0.2;
 
 varying vec3 world_position;
@@ -46,7 +46,7 @@ shader = SubResource("Shader_ground")
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
 material = SubResource("ShaderMaterial_ground")
-size = Vector2(602, 602)
+size = Vector2(860, 860)
 
 [sub_resource type="Environment" id="Environment_sky"]
 background_mode = 1
@@ -84,6 +84,9 @@ shadow_enabled = true
 unique_name_in_owner = true
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_ground")
+
+[node name="Streets" type="Node3D" parent="."]
+unique_name_in_owner = true
 
 [node name="Buildings" type="Node3D" parent="."]
 unique_name_in_owner = true
