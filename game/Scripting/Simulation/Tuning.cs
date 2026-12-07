@@ -256,4 +256,31 @@ public static class Tuning
 
     /// <summary>The most happiness points fires can take away.</summary>
     public const double FirePenaltyMax = 20;
+
+    /// <summary>Clock seconds of one emergency tick (spec 042 A2): incidents move in these steps, a whole number of them a month.</summary>
+    public const double EmergencyTick = 0.5;
+
+    /// <summary>Clock seconds a fire nobody fights takes to grow one stage, or to burn its house down at the last stage.</summary>
+    public const double FireStageSeconds = 4;
+
+    /// <summary>The highest stage of a fire.</summary>
+    public const int FireMaxStage = 3;
+
+    /// <summary>Chance in % that a fire spreads to each neighbouring house each time it grows.</summary>
+    public const int FireSpreadChance = 20;
+
+    /// <summary>Clock seconds before a sent fire truck leaves.</summary>
+    public const double FireTurnoutSeconds = 0.5;
+
+    /// <summary>Clock seconds a fire truck drives per cell of distance (straight line).</summary>
+    public const double FireTruckSecondsPerCell = 0.25;
+
+    /// <summary>Clock seconds of fighting per stage of a fire, at full capacity.</summary>
+    public const double FireFightSeconds = 2;
+
+    /// <summary>Happiness points lost per house burnt down in the last HouseLossMonths months.</summary>
+    public const double HouseLostPenalty = 5;
+
+    /// <summary>Month steps a burnt house weighs on happiness.</summary>
+    public const int HouseLossMonths = 3;
 }

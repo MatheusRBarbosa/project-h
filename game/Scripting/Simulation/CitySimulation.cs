@@ -11,7 +11,7 @@ public sealed class CitySimulation
 {
     private const double Percent = 100;
 
-    // The only source of randomness of the step (docs/modules.md section 6): drawn from in M2 alone.
+    // The only source of randomness (docs/modules.md section 6): drawn from in M2 and, spec 042 C1, when fires spread.
     private readonly IRandomSource _random;
 
     /// <summary>ArgumentNullException for null.</summary>
@@ -43,7 +43,14 @@ public sealed class CitySimulation
     /// the crewed ones are recalled, free crewed trucks are sent.
     /// </summary>
     internal static void Dispatch(CityState city)
-        => city.Emergency.Check(incident => city.Grid.HasHouseOn(incident.X, incident.Z));
+    {
+        EndGoneAndRecall(city);
+        city.Emergency.Send(city.Grid.FireStationCells());
+    }
+
+    /// <summary>Spec 041 C1 steps 1 and 2: incidents whose house is gone from the grid as last synced end; extra trucks go back.</summary>
+    private static void EndGoneAndRecall(CityState city)
+        => city.Emergency.EndGoneAndRecall(incident => city.Grid.HasHouseOn(incident.X, incident.Z));
 
     /// <summary>Spec 041 E1: the active fires whose house still stands on its cell in the grid as last synced.</summary>
     private static int BurningFires(CityState city)
@@ -51,14 +58,139 @@ public sealed class CitySimulation
 
     /// <summary>
     /// Spec 042 A2: adds <paramref name="clockSeconds"/> of game time to the city's hidden store and runs one emergency tick
-    /// for every whole EmergencyTick in it, at most 20 in one month. ArgumentNullException for a null city.
+    /// for every whole EmergencyTick in it, at most TicksPerMonth in one month. ArgumentNullException for a null city.
+    /// Time that is negative, NaN or infinite is ignored.
     /// </summary>
-    public void Advance(CityState city, double clockSeconds) => throw new NotImplementedException();
+    public void Advance(CityState city, double clockSeconds)
+    {
+        ArgumentNullException.ThrowIfNull(city);
+        if (!double.IsFinite(clockSeconds) || clockSeconds <= 0)
+        {
+            return;
+        }
+
+        var emergency = city.Emergency;
+        emergency.ClockStore += clockSeconds;
+        while (emergency.MonthTicks < TicksPerMonth && emergency.ClockStore >= Tuning.EmergencyTick - TimeTolerance)
+        {
+            RunTick(city);
+        }
+    }
+
+    /// <summary>Spec 042 A2: emergency ticks in a month.</summary>
+    private static readonly int TicksPerMonth = (int)Math.Round(GameClock.SecondsPerMonth / Tuning.EmergencyTick);
+
+    /// <summary>Spec 042 A6: every time threshold is decided with this tolerance, in clock seconds.</summary>
+    private const double TimeTolerance = 1e-9;
+
+    /// <summary>Spec 042 A2: one tick of the month, its time taken out of the store (never below 0).</summary>
+    private void RunTick(CityState city)
+    {
+        var emergency = city.Emergency;
+        emergency.ClockStore = Math.Max(0, emergency.ClockStore - Tuning.EmergencyTick);
+        emergency.MonthTicks++;
+        Tick(city);
+    }
+
+    /// <summary>Spec 042 B, one emergency tick, in its order. With no incident it does nothing and draws nothing.</summary>
+    private void Tick(CityState city)
+    {
+        var emergency = city.Emergency;
+        if (emergency.Incidents == 0)
+        {
+            return;
+        }
+
+        // 1. Gone and recall.
+        EndGoneAndRecall(city);
+
+        // 2. Fight: arrived trucks add to their progress; the fire is out when it reaches FireFightSeconds x stage.
+        var fighting = emergency.Capacity > 0;
+        foreach (var incident in emergency.ActiveIncidents.ToArray())
+        {
+            if (!incident.Arrived || !fighting) continue;
+            incident.Progress += Tuning.EmergencyTick * emergency.Capacity / Percent;
+            if (incident.Progress >= Tuning.FireFightSeconds * incident.Stage - TimeTolerance)
+            {
+                emergency.End(incident);
+                emergency.FiresPutOut++;
+            }
+        }
+
+        // 3. Travel: a truck that arrives fights from the next tick.
+        foreach (var incident in emergency.ActiveIncidents)
+        {
+            if (!incident.HasTruck || incident.Arrived) continue;
+            incident.TripLeft -= Tuning.EmergencyTick;
+            if (incident.TripLeft <= TimeTolerance) incident.Arrived = true;
+        }
+
+        // 4. Burn, in id order; fires started during this tick begin at the next.
+        foreach (var incident in emergency.ActiveIncidents.OrderBy(incident => incident.Id).ToArray())
+        {
+            if (incident.Arrived && fighting) continue;
+            incident.BurnTimer += Tuning.EmergencyTick;
+            if (incident.BurnTimer < Tuning.FireStageSeconds - TimeTolerance) continue;
+            incident.BurnTimer = 0;
+            if (incident.Stage < Tuning.FireMaxStage)
+            {
+                incident.Stage++;
+                Spread(city, incident);
+            }
+            else
+            {
+                BurnDown(city, incident);
+            }
+        }
+
+        // 5. Send.
+        city.Emergency.Send(city.Grid.FireStationCells());
+    }
+
+    /// <summary>
+    /// Spec 042 C1: each neighbouring cell, in the order (x+1, z), (x-1, z), (x, z+1), (x, z-1), that holds a house not
+    /// already on fire draws once from 1 to 100; at FireSpreadChance or less that house catches fire with the next id.
+    /// </summary>
+    private void Spread(CityState city, Incident fire)
+    {
+        foreach (var (dx, dz) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+        {
+            int x = fire.X + dx, z = fire.Z + dz;
+            if (!city.Grid.HasHouseOn(x, z) || city.Emergency.HasIncidentOn(x, z)) continue;
+            if (_random.Next(1, 100) <= Tuning.FireSpreadChance)
+            {
+                city.Emergency.Start(IncidentKind.Fire, x, z);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Spec 042 C2: the house leaves the grid and Housing.building_count drops by 1 at the same moment; the incident ends
+    /// and houses_lost rises by 1. Residents, money and upkeep wait for the next month step.
+    /// </summary>
+    private static void BurnDown(CityState city, Incident fire)
+    {
+        if (city.Grid.RemoveHouseOn(fire.X, fire.Z) && city.Housing.BuildingCount > 0)
+        {
+            city.Housing.BuildingCount--;
+        }
+
+        city.Emergency.End(fire);
+        city.Emergency.HousesLost++;
+    }
 
     /// <summary>One month (docs/modules.md section 3). ArgumentNullException for null.</summary>
     public void Step(CityState city)
     {
         ArgumentNullException.ThrowIfNull(city);
+
+        // Spec 042 A2: the ticks the month still lacks come first, their draws before the health draws.
+        while (city.Emergency.MonthTicks < TicksPerMonth)
+        {
+            RunTick(city);
+        }
+
+        city.Emergency.MonthTicks = 0;
 
         // E (spec 035): the month's utility; what was bought by itself is paid at M7.
         var coverCost = Utility(city);
@@ -91,14 +223,16 @@ public sealed class CitySimulation
         Telecom(city);
 
         // M3 (spec 037 C2): a city with no signal tops out at 100 - TelecomMaxBonus. Spec 040 E1: the crime of the previous
-        // month step lowers it. Spec 041 E1: so do the fires whose house still stands on the grid item T has just synced.
+        // month step lowers it. Spec 041 E1: so do the fires whose house still stands on the grid item T has just synced;
+        // spec 042 D1: and the houses burnt down in the last HouseLossMonths months.
         var crimeBefore = CrimeIndex(city.Security.Crime);
         var queueShare = people > 0 ? Percent * city.Health.UnattendedPatients / people : 0;
         city.Population.Happiness = Math.Clamp(
             Percent - Tuning.TelecomMaxBonus + city.Telecom.HappinessBonus
                 - Tuning.WaitPenalty * city.Health.WaitingTime - Tuning.QueuePenalty * queueShare
                 - Tuning.CrimePenalty * crimeBefore
-                - Math.Min(Tuning.FirePenaltyMax, Tuning.FireBurningPenalty * BurningFires(city)),
+                - Math.Min(Tuning.FirePenaltyMax,
+                    Tuning.FireBurningPenalty * BurningFires(city) + Tuning.HouseLostPenalty * city.Emergency.RecentLosses()),
             0,
             Percent);
 
@@ -108,10 +242,12 @@ public sealed class CitySimulation
         // S (spec 040 D): released prisoners who find no house place leave, so every later item reads the lowered count.
         Security(city, places, crimeBefore);
 
-        // F (spec 041 F1): the dispatch check; the month's counts of fires start again. Incidents carry on.
-        Dispatch(city);
+        // F (spec 041 F1, spec 042 D3): the month's losses go into the history, the month's counts of fires start again,
+        // then the dispatch check. Incidents, their timers and trips carry on.
+        city.Emergency.RecordLosses();
         city.Emergency.FiresPutOut = 0;
         city.Emergency.HousesLost = 0;
+        Dispatch(city);
 
         people = city.Population.Count;
         var employed = Employed(city);

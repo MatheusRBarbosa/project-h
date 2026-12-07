@@ -46,7 +46,12 @@ public partial class Sandbox : Control
         // (spec 016), then tells the runner. The boxes show the month step at once and a running program's changes at
         // their next timed refresh (B8).
         var clockBar = GetNode<ClockBar>("%ClockBar");
-        clockBar.Ticked += _window.Editor.Advance;
+        clockBar.Ticked += clockSeconds =>
+        {
+            // Spec 042 F1: incidents live on the clock, before any MonthBegan the bar raises after this time.
+            _simulation.Advance(city.State, clockSeconds);
+            _window.Editor.Advance(clockSeconds);
+        };
         clockBar.MonthBegan += _ =>
         {
             _simulation.Step(city.State);

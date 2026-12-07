@@ -1,4 +1,5 @@
 using ProjectH.Scripting.Simulation;
+using ProjectH.Scripting.World;
 
 namespace ProjectH.Scripting.API;
 
@@ -25,10 +26,10 @@ public sealed class EmergencyState
     /// <summary>Firefighters.</summary>
     public int StaffCount { get; set; }
 
-    /// <summary>Fires put out since the month began; 0 at each month step (item F). Always 0 until spec 042.</summary>
+    /// <summary>Fires put out since the month began; 0 at each month step (item F). Spec 042: rises during the month.</summary>
     public int FiresPutOut { get; set; }
 
-    /// <summary>Houses burnt down since the month began; 0 at each month step (item F). Always 0 until spec 042.</summary>
+    /// <summary>Houses burnt down since the month began; 0 at each month step (item F). Spec 042: rises during the month.</summary>
     public int HousesLost { get; set; }
 
     /// <summary>BuildingCount x TrucksPerStation.</summary>
@@ -85,11 +86,10 @@ public sealed class EmergencyState
     }
 
     /// <summary>
-    /// C1, the dispatch check: 1. incidents whose house is gone (<paramref name="standing"/> false) end and free their truck;
-    /// 2. while more trucks are busy than on duty, the most recently sent goes back; 3. at a capacity above 0, every free
-    /// crewed truck goes to the first incident in the order that has none.
+    /// C1 steps 1 and 2: incidents whose house is gone (<paramref name="standing"/> false) end and free their truck; while
+    /// more trucks are busy than on duty, the most recently sent goes back.
     /// </summary>
-    internal void Check(Func<Incident, bool> standing)
+    internal void EndGoneAndRecall(Func<Incident, bool> standing)
     {
         _incidents.RemoveAll(incident => !standing(incident));
 
@@ -105,23 +105,108 @@ public sealed class EmergencyState
 
             last!.Recall();
         }
+    }
 
+    /// <summary>
+    /// C1 step 3 with spec 042 B "Which truck goes": at a capacity above 0, every free crewed truck goes to the first
+    /// incident in the order that has none. Station i (in placement order) has clamp(trucks_on_duty - i x TrucksPerStation,
+    /// 0, TrucksPerStation) crewed trucks; the truck comes from the nearest station with a free one (straight line, ties to
+    /// the first placed). Stations counted but not in <paramref name="placed"/> come after every placed one, with a trip of
+    /// FireTurnoutSeconds alone.
+    /// </summary>
+    internal void Send(IReadOnlyList<GridCell> placed)
+    {
         if (!(Capacity > 0))
         {
             return;
+        }
+
+        var onDuty = TrucksOnDuty;
+        var busy = TrucksBusy;
+        if (busy >= onDuty)
+        {
+            return;
+        }
+
+        var busyAt = new Dictionary<int, int>();
+        foreach (var incident in _incidents)
+        {
+            if (incident.HasTruck) busyAt[incident.Station] = busyAt.GetValueOrDefault(incident.Station) + 1;
         }
 
         foreach (var incident in _incidents)
         {
             if (busy >= onDuty) break;
             if (incident.HasTruck) continue;
-            incident.Send(++_sendCount);
+
+            var station = -1;
+            var nearest = double.PositiveInfinity;
+            for (var i = 0; i < placed.Count && (long)i * Tuning.TrucksPerStation < onDuty; i++)
+            {
+                if (busyAt.GetValueOrDefault(i) >= Crewed(i, onDuty)) continue;
+                double dx = placed[i].X - incident.X, dz = placed[i].Z - incident.Z;
+                var distance = Math.Sqrt(dx * dx + dz * dz);
+                if (station < 0 || distance < nearest)
+                {
+                    station = i;
+                    nearest = distance;
+                }
+            }
+
+            if (station < 0)
+            {
+                // Not on the grid: the first such station with a free crewed truck.
+                for (var i = placed.Count; (long)i * Tuning.TrucksPerStation < onDuty; i++)
+                {
+                    if (busyAt.GetValueOrDefault(i) < Crewed(i, onDuty))
+                    {
+                        station = i;
+                        break;
+                    }
+                }
+
+                if (station < 0) break;
+            }
+
+            var trip = Tuning.FireTurnoutSeconds + (station < placed.Count ? Tuning.FireTruckSecondsPerCell * nearest : 0);
+            incident.Send(++_sendCount, station, trip);
+            busyAt[station] = busyAt.GetValueOrDefault(station) + 1;
             busy++;
         }
     }
+
+    /// <summary>Crewed trucks of station <paramref name="index"/> (placement order) with <paramref name="onDuty"/> trucks on duty.</summary>
+    private static long Crewed(int index, int onDuty)
+        => Math.Clamp(onDuty - (long)index * Tuning.TrucksPerStation, 0, Tuning.TrucksPerStation);
+
+    /// <summary>The incident ends: it leaves the list and frees its truck.</summary>
+    internal void End(Incident incident) => _incidents.Remove(incident);
+
+    /// <summary>Spec 042 A2: clock seconds waiting in the hidden store.</summary>
+    internal double ClockStore { get; set; }
+
+    /// <summary>Spec 042 A2: emergency ticks run since the month began.</summary>
+    internal int MonthTicks { get; set; }
+
+    // Spec 042 D3: houses lost in each of the last HouseLossMonths months, oldest first.
+    private readonly List<int> _lossHistory = [];
+
+    /// <summary>Spec 042 D3 (item F): the month's houses_lost goes into the history, which keeps the last HouseLossMonths months.</summary>
+    internal void RecordLosses()
+    {
+        _lossHistory.Add(Math.Max(0, HousesLost));
+        if (_lossHistory.Count > Tuning.HouseLossMonths)
+        {
+            _lossHistory.RemoveRange(0, _lossHistory.Count - Tuning.HouseLossMonths);
+        }
+    }
+
+    /// <summary>Spec 042 D1: houses lost this month and in the HouseLossMonths - 1 months before it.</summary>
+    internal long RecentLosses()
+        => Math.Max(0, HousesLost) + _lossHistory.Skip(Math.Max(0, _lossHistory.Count - (Tuning.HouseLossMonths - 1))).Sum(lost => (long)lost);
 }
 
-/// <summary>Spec 041 B1: one incident of the hidden list.</summary>
+/// <summary>Spec 041 B1: one incident of the hidden list. Spec 042: its stage, burn timer, truck's trip and fight.</summary>
 public sealed class Incident
 {
     internal Incident(int id, IncidentKind kind, int x, int z)
@@ -142,8 +227,8 @@ public sealed class Incident
 
     public int Z { get; }
 
-    /// <summary>Always 1 in spec 041.</summary>
-    public int Stage => 1;
+    /// <summary>From 1 to FireMaxStage (spec 042 B4).</summary>
+    public int Stage { get; internal set; } = 1;
 
     /// <summary>Whether a truck has been sent to it (C1).</summary>
     public bool HasTruck => SentAt > 0;
@@ -151,9 +236,39 @@ public sealed class Incident
     /// <summary>When its truck was sent, counted in trucks sent by the city; 0 without a truck.</summary>
     internal long SentAt { get; private set; }
 
-    internal void Send(long sentAt) => SentAt = sentAt;
+    /// <summary>The station its truck came from (placement order); -1 without a truck.</summary>
+    internal int Station { get; private set; } = -1;
 
-    internal void Recall() => SentAt = 0;
+    /// <summary>Clock seconds its truck still has to drive.</summary>
+    internal double TripLeft { get; set; }
+
+    /// <summary>Whether its truck has arrived (and fights from the next tick).</summary>
+    internal bool Arrived { get; set; }
+
+    /// <summary>Clock seconds of fighting done, at full capacity.</summary>
+    internal double Progress { get; set; }
+
+    /// <summary>Clock seconds it has burnt unfought since its last stage.</summary>
+    internal double BurnTimer { get; set; }
+
+    internal void Send(long sentAt, int station, double trip)
+    {
+        SentAt = sentAt;
+        Station = station;
+        TripLeft = trip;
+        Arrived = false;
+        Progress = 0;
+    }
+
+    /// <summary>B1: the truck goes back; the fight's progress is lost, the stage and burn timer stay.</summary>
+    internal void Recall()
+    {
+        SentAt = 0;
+        Station = -1;
+        TripLeft = 0;
+        Arrived = false;
+        Progress = 0;
+    }
 }
 
 /// <summary>Spec 041 B1: the kinds of incident. Only fires for now.</summary>

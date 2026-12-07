@@ -379,7 +379,7 @@ public static class CityModules
             ]),
         new CityModule(
             "Emergency",
-            "The city's fire service: fire stations with fire trucks crewed by firefighters. Crews go to fires by themselves.",
+            "The city's fire service: fire stations with crewed fire trucks. A fire left to burn grows and destroys its house.",
             [
                 ("capacity", "How hard the fire service works, as a percentage. It follows the utility supply of essential buildings, served first.", city => city.Emergency.Capacity),
                 ("building_count", "Number of fire stations.", city => city.Emergency.BuildingCount),
@@ -407,7 +407,7 @@ public static class CityModules
                     Incident("prioritize", "id", (emergency, id) => emergency.Prioritize(id))),
                 ("incident_id", "The id of the emergency at this place in the order fire trucks are sent (0 is the first). Returns 0 if none.",
                     Incident("incident_id", "index", (emergency, index) => (double)(emergency.At(index)?.Id ?? 0))),
-                ("incident_stage", "How big a fire is: always 1 for now. Returns 0 if the emergency is over.",
+                ("incident_stage", "How big a fire is, from 1 to 3. Returns 0 if the emergency is over.",
                     Incident("incident_stage", "id", (emergency, id) => (double)(emergency.Find(id)?.Stage ?? 0))),
                 ("incident_has_truck", "Whether a fire truck is on its way to this emergency or fighting it.",
                     Incident("incident_has_truck", "id", (emergency, id) => emergency.Find(id)?.HasTruck ?? false)),

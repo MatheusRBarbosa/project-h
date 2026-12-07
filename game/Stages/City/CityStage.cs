@@ -43,7 +43,7 @@ public partial class CityStage : Node3D
         [BuildingType.FireStation] = "res://assets/models/buildings/building_fire_station.glb",
     };
 
-    // Spec 041 G2: a flame marker on the roof of the house of every active fire, at scale 1, under %Fires. Look only.
+    // Spec 041 G2: a flame marker on the roof of the house of every active fire, under %Fires; spec 042 F2 scales it by stage. Look only.
     private const string FlameModelPath = "res://assets/models/effects/effect_fire.glb";
     private static readonly StringName FlameAnimation = "Scene";
     private readonly Dictionary<int, Node3D> _flameNodes = new(); // by incident id
@@ -147,6 +147,8 @@ public partial class CityStage : Node3D
         // (spec 016), then tells the runner. The buildings follow before each returns (W3).
         _clockBar.Ticked += clockSeconds =>
         {
+            // Spec 042 F1: incidents live on the clock; the bar raises Ticked before the MonthBegan it reaches.
+            _simulation.Advance(_city.State, clockSeconds);
             _window.Editor.Advance(clockSeconds);
             UpdateBuildings();
         };
@@ -490,14 +492,17 @@ public partial class CityStage : Node3D
             }
 
             active.Add(incident.Id);
-            if (_flameNodes.ContainsKey(incident.Id))
+            var (x, z) = CityLayout.CellCentre(new GridCell(incident.X, incident.Z));
+            // Spec 042 F2: scale 1, 1.5 and 2 for stages 1, 2 and 3.
+            var transform = new Transform3D(Basis.Identity.Scaled(Vector3.One * FlameScale(incident.Stage)), new Vector3((float)x, _roofHeight, (float)z));
+            if (_flameNodes.TryGetValue(incident.Id, out var shown))
             {
+                shown.Transform = transform;
                 continue;
             }
 
             var flame = _flameModel.Instantiate<Node3D>();
-            var (x, z) = CityLayout.CellCentre(new GridCell(incident.X, incident.Z));
-            flame.Transform = new Transform3D(Basis.Identity, new Vector3((float)x, _roofHeight, (float)z));
+            flame.Transform = transform;
             _fires.AddChild(flame);
             _flameNodes[incident.Id] = flame;
             PlayLooping(flame, FlameAnimation);
@@ -515,6 +520,9 @@ public partial class CityStage : Node3D
             _flameNodes.Remove(id);
         }
     }
+
+    /// <summary>Spec 042 F2: the flame marker's scale for a fire's stage: 1 at stage 1, half a unit more per stage.</summary>
+    private static float FlameScale(int stage) => 1f + 0.5f * (Mathf.Max(1, stage) - 1);
 
     /// <summary>
     /// Spec 041 G2: the roof height of a building model, the highest point where the vertical line through its origin (the

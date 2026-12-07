@@ -186,6 +186,31 @@ public sealed class CityGrid
         return false;
     }
 
+    /// <summary>
+    /// Spec 042 C2: the house on the cell (x, z) burns down and leaves the grid, so its cell is free for later buildings.
+    /// The caller lowers Housing.building_count by 1 at the same moment, so the next Sync removes no other house. False
+    /// (nothing changes) when no house stands there.
+    /// </summary>
+    internal bool RemoveHouseOn(int x, int z)
+    {
+        var index = IndexOf(new GridCell(x, z));
+        if (index < 0 || !_occupied[index]) return false;
+        var at = _placed.FindIndex(placed => placed.Index == index);
+        if (at < 0 || _placed[at].Type != BuildingType.Housing) return false;
+
+        _occupied[index] = false;
+        if (index < _searchFrom) _searchFrom = index;
+        Mark(BuildingType.Housing, index, -1);
+        _placed.RemoveAt(at);
+        _placedCount[(int)BuildingType.Housing]--;
+        _snapshot = null;
+        return true;
+    }
+
+    /// <summary>Spec 042 B: the cells of the fire stations on this grid, in the order they were placed.</summary>
+    internal IReadOnlyList<GridCell> FireStationCells()
+        => _placed.Where(placed => placed.Type == BuildingType.FireStation).Select(placed => _order[placed.Index]).ToArray();
+
     /// <summary>The number of cells; fill-order indices run from 0 to CellCount - 1.</summary>
     internal int CellCount => _order.Count;
 
