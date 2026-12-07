@@ -154,4 +154,25 @@ public static class Tuning
 
     /// <summary>Utility one telecom tower uses a month.</summary>
     public const double UtilityPerTower = 2;
+
+    /// <summary>Office jobs in one office building (spec 039), open only to educated people.</summary>
+    public const int OfficeJobsPerBuilding = 15;
+
+    /// <summary>Educated people one office building hires at most a month.</summary>
+    public const int OfficeHiresPerBuilding = 5;
+
+    /// <summary>Money an office worker makes a month.</summary>
+    public const double OfficeRevenuePerWorker = 250;
+
+    /// <summary>Money an office worker earns a month: their part of the housing tax base.</summary>
+    public const double OfficeSalary = 200;
+
+    /// <summary>What one office building costs to build.</summary>
+    public const double OfficeCost = 2500;
+
+    /// <summary>Monthly upkeep of one office building.</summary>
+    public const double OfficeUpkeep = 40;
+
+    /// <summary>Utility one office building uses a month.</summary>
+    public const double UtilityPerOffice = 4;
 }

@@ -21,11 +21,12 @@ public static class BuiltinEnums
     [
         new(
             TaxType,
-            "The kinds of building that pay tax: houses, commercial and industry. Use one with Economy.set_tax_rate.",
+            "The kinds of building that pay tax: houses, commercial, industry and offices. Use one with Economy.set_tax_rate.",
             [
                 ("HOUSING", "The tax on houses, paid from the salaries of the people who have a job."),
                 ("COMMERCIAL", "The tax on commercial buildings, paid from what the shops sell."),
                 ("INDUSTRY", "The tax on industry, paid from what industry makes."),
+                ("OFFICE", "The tax on offices."),
             ]),
         new(
             ServiceType,
@@ -40,6 +41,7 @@ public static class BuiltinEnums
                 ("HOUSING", "Houses, where people live."),
                 ("COMMERCIAL", "Commercial buildings: the shops."),
                 ("INDUSTRY", "Industry buildings: workshops that make goods."),
+                ("OFFICE", "Office buildings, where educated people work."),
             ]),
         new(
             SurplusMode,

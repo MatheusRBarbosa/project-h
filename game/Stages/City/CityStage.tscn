@@ -84,6 +84,7 @@ EconomyExpenses = 5.0
 EconomyHousingTaxRate = 5.0
 EconomyCommercialTaxRate = 5.0
 EconomyIndustryTaxRate = 5.0
+EconomyOfficeTaxRate = 5.0
 EconomyUtilityImportPrice = 15.0
 EconomyUtilityExportPrice = 5.0
 HousingDemand = 10.0

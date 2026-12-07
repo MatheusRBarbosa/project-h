@@ -32,6 +32,7 @@ public sealed class CitySimulation
         city.Commercial.Capacity = Tuning.Capacity * city.Utilities.Supply / Percent;
         city.Industry.Capacity = Tuning.Capacity * city.Utilities.Supply / Percent;
         city.Health.Capacity = Tuning.Capacity * city.Utilities.EssentialSupply / Percent;
+        city.Offices.Capacity = Tuning.Capacity * city.Utilities.Supply / Percent;
 
         // M1: last month's forecast moves in or out; nobody lives above the houses' places.
         var places = Math.Max(0, (long)city.Housing.BuildingCount * Tuning.PeoplePerHouse);
@@ -83,18 +84,23 @@ public sealed class CitySimulation
         // M7
         var economy = city.Economy;
         city.Commercial.Revenue = sold * Tuning.ItemPrice;
+        city.Offices.Revenue = city.Offices.Jobs * Tuning.OfficeRevenuePerWorker * city.Offices.Capacity / Percent;
         city.Industry.Revenue = city.Industry.Jobs * Tuning.IndustryRevenuePerWorker * city.Industry.Capacity / Percent
             + exported * Tuning.ExportPrice;
-        economy.TaxRevenue = economy.HousingTaxRate / Percent * (employed * Tuning.Salary)
+        // Spec 039 C5: office workers earn OfficeSalary, everyone else employed Salary.
+        var salaries = (employed - city.Offices.Jobs) * Tuning.Salary + city.Offices.Jobs * Tuning.OfficeSalary;
+        economy.TaxRevenue = economy.HousingTaxRate / Percent * salaries
             + economy.IndustryTaxRate / Percent * city.Industry.Revenue
-            + economy.CommercialTaxRate / Percent * city.Commercial.Revenue;
+            + economy.CommercialTaxRate / Percent * city.Commercial.Revenue
+            + economy.OfficeTaxRate / Percent * city.Offices.Revenue;
         economy.Income = economy.TaxRevenue + city.Utilities.ExportRevenue;
         economy.MaintenanceCost = city.Housing.BuildingCount * Tuning.HouseUpkeep
             + city.Commercial.BuildingCount * Tuning.CommercialUpkeep
             + city.Industry.BuildingCount * Tuning.IndustryUpkeep
             + city.Health.BuildingCount * Tuning.HospitalUpkeep
             + Math.Max(0, city.Utilities.PlantCount) * Tuning.UtilityPlantUpkeep
-            + city.Telecom.TowerCount * Tuning.TelecomTowerUpkeep;
+            + city.Telecom.TowerCount * Tuning.TelecomTowerUpkeep
+            + city.Offices.BuildingCount * Tuning.OfficeUpkeep;
         economy.Expenses = economy.MaintenanceCost + city.Health.OperationalCost + coverCost;
         economy.Budget += economy.Income - economy.Expenses;
 
@@ -109,6 +115,9 @@ public sealed class CitySimulation
         var unemployment = people > 0 ? Percent - city.Population.EmploymentRate : 0;
         var shortage = stock == 0 && exported == 0 && wanted > 0 ? Percent * (wanted - sold) / wanted : 0;
         city.Industry.Demand = Eased(city.Industry.Demand, Math.Max(unemployment, shortage));
+
+        // M11, Offices (spec 039 C6): the target is 0 until Education exists (D-089).
+        city.Offices.Demand = Eased(city.Offices.Demand, 0);
 
         // M9
         city.Housing.Capacity = places > 0 ? Percent * people / places : 0;
@@ -145,7 +154,8 @@ public sealed class CitySimulation
             + Math.Max(0, city.Commercial.BuildingCount) * Tuning.UtilityPerShop
             + Math.Max(0, city.Industry.BuildingCount) * Tuning.UtilityPerWorkshop
             + essentialNeed
-            + city.Telecom.TowerCount * Tuning.UtilityPerTower;
+            + city.Telecom.TowerCount * Tuning.UtilityPerTower
+            + Math.Max(0, city.Offices.BuildingCount) * Tuning.UtilityPerOffice;
         utilities.Consumption = consumption;
         utilities.Production = plants * Tuning.UtilityPlantOutput;
         utilities.Imported = utilities.Ordered;
@@ -304,31 +314,57 @@ public sealed class CitySimulation
         return numerator < 0 ? -quotient : quotient;
     }
 
-    private static long Employed(CityState city) => (long)city.Commercial.Jobs + city.Industry.Jobs + city.Health.StaffCount;
+    /// <summary>Spec 039 C1: everyone with a job, office workers included.</summary>
+    internal static long Employed(CityState city)
+        => (long)city.Commercial.Jobs + city.Industry.Jobs + city.Health.StaffCount + city.Offices.Jobs;
 
-    /// <summary>M4, as docs/modules.md section 7 gives it.</summary>
+    /// <summary>
+    /// Spec 039 B1: the people who may work in offices. The Education module will provide them; until it exists nobody
+    /// is educated (D-089).
+    /// </summary>
+    private static long Educated(CityState city) => 0;
+
+    /// <summary>M4, as docs/modules.md section 7 gives it, in the five steps of spec 039 C4.</summary>
     private static void Jobs(CityState city, long people)
     {
         var commercialPositions = (long)city.Commercial.BuildingCount * Tuning.CommercialJobsPerBuilding;
         var industryPositions = (long)city.Industry.BuildingCount * Tuning.IndustryJobsPerBuilding;
+        var educated = Educated(city);
+        var officePositions = Math.Max(0, Math.Min((long)city.Offices.BuildingCount * Tuning.OfficeJobsPerBuilding, educated));
 
-        // 1. Jobs above the positions are let go.
+        // 1. Jobs above the positions are let go; office jobs also above the educated people.
         city.Commercial.Jobs = (int)Math.Min(city.Commercial.Jobs, commercialPositions);
         city.Industry.Jobs = (int)Math.Min(city.Industry.Jobs, industryPositions);
+        city.Offices.Jobs = (int)Math.Max(0, Math.Min(city.Offices.Jobs, officePositions));
 
-        // 2. More workers than people: commercial first, then industry, then health staff.
+        // 2. More workers than people: commercial first, then industry, then health staff, then offices last.
         var excess = Employed(city) - people;
         if (excess > 0)
         {
             city.Commercial.Jobs = LetGo(city.Commercial.Jobs, ref excess);
             city.Industry.Jobs = LetGo(city.Industry.Jobs, ref excess);
             city.Health.StaffCount = LetGo(city.Health.StaffCount, ref excess);
+            city.Offices.Jobs = LetGo(city.Offices.Jobs, ref excess);
         }
 
-        // 3. and 4. Industry hires, then commercial, from the unemployed.
+        // 3. Offices hire first: from the unemployed, then from the shops, then from industry (D-125).
         var unemployed = Math.Max(0, people - Employed(city));
+        var officeHires = Math.Min(
+            Math.Min(officePositions - city.Offices.Jobs, Math.Max(0, (long)city.Offices.BuildingCount) * Tuning.OfficeHiresPerBuilding),
+            Math.Min(educated - city.Offices.Jobs, unemployed + city.Commercial.Jobs + city.Industry.Jobs));
+        if (officeHires > 0)
+        {
+            city.Offices.Jobs += (int)officeHires;
+            var fromUnemployed = Math.Min(officeHires, unemployed);
+            unemployed -= fromUnemployed;
+            var rest = officeHires - fromUnemployed;
+            city.Commercial.Jobs = LetGo(city.Commercial.Jobs, ref rest);
+            city.Industry.Jobs = LetGo(city.Industry.Jobs, ref rest);
+        }
+
+        // 4. and 5. Industry hires, then commercial, from the unemployed left.
         var industryHires = Math.Min(industryPositions - city.Industry.Jobs, (long)city.Industry.BuildingCount * Tuning.IndustryHiresPerBuilding);
-        var industryHired = Math.Min(industryHires, unemployed);
+        var industryHired = Math.Max(0, Math.Min(industryHires, unemployed));
         city.Industry.Jobs += (int)industryHired;
         unemployed -= industryHired;
 

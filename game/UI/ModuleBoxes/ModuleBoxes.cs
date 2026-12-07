@@ -10,7 +10,7 @@ namespace ProjectH.UI;
 /// <see cref="CityModules"/>; nothing here knows them by name. The boxes only read the city, never change it.
 ///
 /// Values refresh when <see cref="Refresh"/> is called (the sandbox calls it after every month step) and on their own every
-/// <see cref="RefreshInterval"/> seconds. A refresh changes value texts only. The boxes are the only children of this
+/// <see cref="RefreshInterval"/> seconds. A refresh changes value texts only, so each box keeps its scroll position. The boxes are the only children of this
 /// container, so it lays them out. Everything runs on the main thread (spec 007 N6).
 /// </summary>
 public partial class ModuleBoxes : GridContainer
@@ -65,7 +65,11 @@ public partial class ModuleBoxes : GridContainer
         }
     }
 
-    /// <summary>A card: the module name over a hairline, then one row per variable (name left, value right).</summary>
+    /// <summary>
+    /// A card (spec 039 G3, D-167): the module name over a hairline, fixed at the top, then one row per variable (name
+    /// left, value right) in a vertical scroll area that fills the rest of the box. The box's size never depends on its
+    /// rows: the grid shares the space equally and the scroll area takes what is left.
+    /// </summary>
     private PanelContainer CreateBox(ModuleInfo module)
     {
         var box = new PanelContainer
@@ -74,11 +78,21 @@ public partial class ModuleBoxes : GridContainer
             SizeFlagsVertical = SizeFlags.ExpandFill,
         };
 
-        // Spec 035 F3: rows 2 px apart, so the 14 rows of Utilities fit a third of the sandbox at 1152 x 648.
-        var rows = new VBoxContainer { ThemeTypeVariation = "BoxRows" };
-        box.AddChild(rows);
-        rows.AddChild(new Label { Text = module.Name, ThemeTypeVariation = "BoxTitle" });
-        rows.AddChild(new HSeparator());
+        var content = new VBoxContainer { ThemeTypeVariation = "TightList" };
+        box.AddChild(content);
+        content.AddChild(new Label { Text = module.Name, ThemeTypeVariation = "BoxTitle" });
+        content.AddChild(new HSeparator());
+
+        var scroll = new ScrollContainer
+        {
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            SizeFlagsVertical = SizeFlags.ExpandFill,
+        };
+        content.AddChild(scroll);
+
+        // G3d: rows 4 units apart, like the Modules panel.
+        var rows = new VBoxContainer { ThemeTypeVariation = "TightList", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        scroll.AddChild(rows);
 
         foreach (var variable in module.Variables)
         {

@@ -17,7 +17,7 @@ public sealed class CityGrid
     public const int DefaultSize = 41;
 
     private static readonly BuildingType[] ModuleOrder =
-        [BuildingType.Housing, BuildingType.Commercial, BuildingType.Industry, BuildingType.Health, BuildingType.UtilityPlant];
+        [BuildingType.Housing, BuildingType.Commercial, BuildingType.Industry, BuildingType.Health, BuildingType.UtilityPlant, BuildingType.Office];
 
     private static readonly Dictionary<int, IReadOnlyList<GridCell>> FillOrders = new();
 
@@ -66,14 +66,14 @@ public sealed class CityGrid
     {
         ArgumentNullException.ThrowIfNull(state);
 
-        int[] targets =
-        [
-            Math.Max(0, state.Housing.BuildingCount),
-            Math.Max(0, state.Commercial.BuildingCount),
-            Math.Max(0, state.Industry.BuildingCount),
-            Math.Max(0, state.Health.BuildingCount),
-            Math.Max(0, state.Utilities.PlantCount),
-        ];
+        // By BuildingType; towers follow their own cells (spec 037 A4), not a count.
+        var targets = new int[TypeCount];
+        targets[(int)BuildingType.Housing] = Math.Max(0, state.Housing.BuildingCount);
+        targets[(int)BuildingType.Commercial] = Math.Max(0, state.Commercial.BuildingCount);
+        targets[(int)BuildingType.Industry] = Math.Max(0, state.Industry.BuildingCount);
+        targets[(int)BuildingType.Health] = Math.Max(0, state.Health.BuildingCount);
+        targets[(int)BuildingType.UtilityPlant] = Math.Max(0, state.Utilities.PlantCount);
+        targets[(int)BuildingType.Office] = Math.Max(0, state.Offices.BuildingCount);
 
         var changed = RemoveTowers(state.Telecom);
 
@@ -269,6 +269,7 @@ public sealed class CityGrid
         {
             BuildingType.Housing => ZoneMask.Housing,
             BuildingType.Commercial => ZoneMask.Commercial,
+            BuildingType.Office => ZoneMask.Office,
             _ => ZoneMask.Industry,
         };
 
@@ -306,6 +307,7 @@ public sealed class CityGrid
                     {
                         ZoneType.Housing => ZoneMask.Housing,
                         ZoneType.Commercial => ZoneMask.Commercial,
+                        ZoneType.Office => ZoneMask.Office,
                         _ => ZoneMask.Industry,
                     };
                 }
@@ -326,6 +328,7 @@ public sealed class CityGrid
         Housing = 2,
         Commercial = 4,
         Industry = 8,
+        Office = 16,
     }
 
     /// <summary>The fill order of a grid of that size, worked out once per size.</summary>

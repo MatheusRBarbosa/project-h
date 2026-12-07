@@ -36,6 +36,7 @@ public partial class CityStage : Node3D
         [BuildingType.Health] = "res://assets/models/buildings/building_hospital_small.glb",
         [BuildingType.UtilityPlant] = "res://assets/models/buildings/building_utility_plant.glb",
         [BuildingType.TelecomTower] = "res://assets/models/buildings/building_telecom_tower.glb",
+        [BuildingType.Office] = "res://assets/models/buildings/building_office.glb",
     };
 
     // Spec 016: the one simulation of the stage, seeded at launch.

@@ -32,6 +32,7 @@ public partial class CityNode : Node
 		State.Economy.HousingTaxRate = Tuning.DefaultTaxRate;
 		State.Economy.CommercialTaxRate = Tuning.DefaultTaxRate;
 		State.Economy.IndustryTaxRate = Tuning.DefaultTaxRate;
+		State.Economy.OfficeTaxRate = Tuning.DefaultTaxRate;
 
 		// Spec 035 C2: the game's city starts at the utility prices of table G; a bare CityState keeps 0.
 		State.Economy.UseStartingUtilityPrices();
@@ -68,6 +69,10 @@ public partial class CityNode : Node
 
 	[Export(PropertyHint.Range, Percentage)]
 	public double EconomyIndustryTaxRate { get => State.Economy.IndustryTaxRate; set => State.Economy.IndustryTaxRate = Plain(value, EconomyIndustryTaxRate); }
+
+	// Spec 039 D2, G1.
+	[Export(PropertyHint.Range, Percentage)]
+	public double EconomyOfficeTaxRate { get => State.Economy.OfficeTaxRate; set => State.Economy.OfficeTaxRate = Plain(value, EconomyOfficeTaxRate); }
 
 	[Export]
 	public double EconomyTaxRevenue { get => State.Economy.TaxRevenue; set => State.Economy.TaxRevenue = Plain(value, EconomyTaxRevenue); }
@@ -173,6 +178,23 @@ public partial class CityNode : Node
 	[Export(PropertyHint.Range, WholeRange)]
 	public int UtilitiesPlantCount { get => State.Utilities.PlantCount; set => State.Utilities.PlantCount = value; }
 
+	// Spec 039 G1: the hints of their Commercial counterparts.
+	[ExportGroup("Offices")]
+	[Export]
+	public double OfficesDemand { get => State.Offices.Demand; set => State.Offices.Demand = Plain(value, OfficesDemand); }
+
+	[Export]
+	public double OfficesCapacity { get => State.Offices.Capacity; set => State.Offices.Capacity = Plain(value, OfficesCapacity); }
+
+	[Export(PropertyHint.Range, WholeRange)]
+	public int OfficesBuildingCount { get => State.Offices.BuildingCount; set => State.Offices.BuildingCount = value; }
+
+	[Export(PropertyHint.Range, WholeRange)]
+	public int OfficesJobs { get => State.Offices.Jobs; set => State.Offices.Jobs = value; }
+
+	[Export]
+	public double OfficesRevenue { get => State.Offices.Revenue; set => State.Offices.Revenue = Plain(value, OfficesRevenue); }
+
 	// The properties read State, so the script's default value of each is 0 to Godot; the inspector reverts the three tax
 	// rates to the city's starting value instead (spec 022 T2).
 	public override bool _PropertyCanRevert(StringName property) => IsTaxRate(property) || base._PropertyCanRevert(property);
@@ -183,7 +205,8 @@ public partial class CityNode : Node
 	private static bool IsTaxRate(StringName property) =>
 		property == PropertyName.EconomyHousingTaxRate
 		|| property == PropertyName.EconomyCommercialTaxRate
-		|| property == PropertyName.EconomyIndustryTaxRate;
+		|| property == PropertyName.EconomyIndustryTaxRate
+		|| property == PropertyName.EconomyOfficeTaxRate;
 
 	/// <summary>
 	/// Only plain numbers reach the city (spec 007 N5): NaN and the infinities are ignored, so the value stays

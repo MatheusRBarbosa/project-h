@@ -93,7 +93,7 @@ public sealed class AdministrationState
 
         if (zones.Any(zone => !Enum.IsDefined(zone)))
         {
-            throw new ArgumentException("A zone must be ZoneType.Housing, ZoneType.Commercial or ZoneType.Industry.", nameof(zones));
+            throw new ArgumentException("A zone must be ZoneType.Housing, ZoneType.Commercial, ZoneType.Industry or ZoneType.Office.", nameof(zones));
         }
 
         return Array.AsReadOnly(zones.Distinct().Order().ToArray());

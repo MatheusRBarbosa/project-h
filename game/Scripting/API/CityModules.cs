@@ -90,7 +90,7 @@ internal sealed record CityMethod
     public Func<CityState, IReadOnlyList<object?>, bool> Run { get; }
 }
 
-/// <summary>The built-in city modules of spec 006 (Administration, spec 033, Utilities, spec 035, and Telecom, spec 037), by name, and their description for hosts (spec 007).</summary>
+/// <summary>The built-in city modules of spec 006 (Administration, spec 033, Utilities, spec 035, Telecom, spec 037, and Offices, spec 039), by name, and their description for hosts (spec 007).</summary>
 public static class CityModules
 {
     /// <summary>The modules in the order of spec 006 M1. Everything else here is built from this list.</summary>
@@ -178,6 +178,7 @@ public static class CityModules
                 ("housing_tax_rate", "Tax on houses, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.HOUSING, rate).", city => city.Economy.HousingTaxRate),
                 ("commercial_tax_rate", "Tax on commercial buildings, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.COMMERCIAL, rate).", city => city.Economy.CommercialTaxRate),
                 ("industry_tax_rate", "Tax on industry, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.INDUSTRY, rate).", city => city.Economy.IndustryTaxRate),
+                ("office_tax_rate", "Tax on offices, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.OFFICE, rate).", city => city.Economy.OfficeTaxRate),
                 ("tax_revenue", "The money the city collects from taxes.", city => city.Economy.TaxRevenue),
                 ("maintenance_cost", "What the city pays every month to keep its buildings standing.", city => city.Economy.MaintenanceCost),
                 ("utility_import_price", "Money paid for each unit of utility bought from outside.", city => city.Economy.UtilityImportPrice),
@@ -205,7 +206,7 @@ public static class CityModules
                 "Removes one house. Gives back false and changes nothing when there are no houses left.")),
         new CityModule(
             "Commercial",
-            "Commercial buildings such as shops and offices, where people work and the city earns money.",
+            "Commercial buildings such as shops, where people work and the city earns money.",
             [
                 ("demand", "How much the city wants new shops, 0 to 100. High when shops cannot serve everyone or have no room for goods.", city => city.Commercial.Demand),
                 ("capacity", "How hard the shops work, as a percentage. Always 100 for now.", city => city.Commercial.Capacity),
@@ -317,6 +318,23 @@ public static class CityModules
                 ("build_tower", "Builds a tower on grid cell (x, z), each from -20 to 20. Returns false if the cell is taken or money is short.", new CityMethod(["x", "z"], BuildTower)),
                 ("remove_tower", "Removes the tower on the grid cell (x, z). Returns false if there is no tower there.", new CityMethod(["x", "z"], RemoveTower)),
             ]),
+        new CityModule(
+            "Offices",
+            "Office buildings: the highest revenue per worker, from educated people only. Empty until the city has education.",
+            [
+                ("demand", "Demand for office buildings, from 0 to 100. It will grow with the city's education level; for now it is 0.", city => city.Offices.Demand),
+                ("capacity", "How hard the offices work, as a percentage. It follows the utility supply.", city => city.Offices.Capacity),
+                ("building_count", "Number of office buildings.", city => city.Offices.BuildingCount),
+                ("jobs", "Educated people working in offices.", city => city.Offices.Jobs),
+                ("revenue", "Money all office buildings made this month.", city => city.Offices.Revenue),
+                BuildCost("What one office building costs to build.", Tuning.OfficeCost),
+            ],
+            Buildings(
+                city => city.Offices.BuildingCount,
+                (city, count) => city.Offices.BuildingCount = count,
+                Tuning.OfficeCost,
+                "Builds one office building for its build cost. Returns false if the budget is too small.",
+                "Removes one office building. Returns false if there is none.")),
     ];
 
     /// <summary>The read-only build_cost of a module with buildings (spec 017 B5): always the Tuning cost, never a value of the city.</summary>
@@ -356,7 +374,7 @@ public static class CityModules
     {
         long staff = city.Health.StaffCount;
         var jobs = (long)city.Health.BuildingCount * Tuning.StaffPerHospital;
-        var unemployed = city.Population.Count - (city.Commercial.Jobs + (long)city.Industry.Jobs + staff);
+        var unemployed = city.Population.Count - CitySimulation.Employed(city);
         if (staff >= jobs || unemployed <= 0 || staff >= int.MaxValue)
         {
             return false;
@@ -563,8 +581,9 @@ public static class CityModules
     /// </summary>
     private static bool SetTaxRate(CityState city, IReadOnlyList<object?> arguments)
     {
+        // Spec 039 D1: TaxType.OFFICE has no string form; "office" is a wrong option like any unknown string.
         var module = Option(arguments[0], BuiltinEnums.TaxType);
-        if (module is null)
+        if (module is null || (module == "OFFICE" && arguments[0] is string))
         {
             throw new BuiltinException(
                 $"'set_tax_rate' needs the kind of tax first: {BuiltinEnums.Options(BuiltinEnums.TaxType)}, but it was given {Given(arguments[0])}.");
@@ -584,6 +603,9 @@ public static class CityModules
                 break;
             case "COMMERCIAL":
                 city.Economy.CommercialTaxRate = rate;
+                break;
+            case "OFFICE":
+                city.Economy.OfficeTaxRate = rate;
                 break;
             default:
                 city.Economy.IndustryTaxRate = rate;
@@ -671,6 +693,7 @@ public static class CityModules
             {
                 "HOUSING" => ZoneType.Housing,
                 "COMMERCIAL" => ZoneType.Commercial,
+                "OFFICE" => ZoneType.Office,
                 _ => ZoneType.Industry,
             };
         }

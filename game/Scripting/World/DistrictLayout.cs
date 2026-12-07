@@ -51,6 +51,7 @@ public static class DistrictLayout
             ZoneType.Housing => "#F2C14E",
             ZoneType.Commercial => "#5B8DEF",
             ZoneType.Industry => "#A47CC9",
+            ZoneType.Office => "#3FB6A8",
             _ => "#E68FAC",
         };
     }
