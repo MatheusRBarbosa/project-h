@@ -70,6 +70,10 @@ public partial class CityStage : Node3D
     private Camera3D _camera = null!;
     private EditorWindow _window = null!;
     private ClockBar _clockBar = null!;
+    private CellLabel _cellLabel = null!;
+
+    // Spec 038 A3: the mouse counts as outside the game window until the window has seen a mouse event, and while it is out.
+    private bool _mouseInWindow;
     private Vector2I _windowMinSizeBefore;
 
     // The mouse button of the drag in progress (K5, K6), or None.
@@ -103,6 +107,7 @@ public partial class CityStage : Node3D
         _camera = GetNode<Camera3D>("%Camera");
         _window = GetNode<EditorWindow>("%CodeEditorWindow");
         _clockBar = GetNode<ClockBar>("%ClockBar");
+        _cellLabel = GetNode<CellLabel>("%CellLabel");
 
         foreach (var (type, path) in ModelPaths)
         {
@@ -179,6 +184,68 @@ public partial class CityStage : Node3D
         }
 
         PlaceCamera();
+        UpdateCellLabel();
+    }
+
+    /// <summary>
+    /// Spec 038 A3: the window has seen the mouse once it gets a mouse event, and loses it when the mouse leaves.
+    /// </summary>
+    public override void _Notification(int what)
+    {
+        if (what == NotificationWMMouseExit)
+        {
+            _mouseInWindow = false;
+        }
+        else if (what == NotificationWMMouseEnter)
+        {
+            _mouseInWindow = true;
+        }
+    }
+
+    /// <summary>
+    /// Spec 038 A2 to A5: after the camera has moved this frame, the label shows the cell and the nearest corner of the
+    /// ground point under the mouse, or hides when the mouse is not over the city on the grid. The rules are
+    /// <see cref="CityLayout.CellAt"/>, <see cref="CityLayout.CornerAt"/> and <see cref="CityLayout.LabelText"/>.
+    /// </summary>
+    private void UpdateCellLabel()
+    {
+        var mouse = GetViewport().GetMousePosition();
+        if (_mouseInWindow
+            && GetViewport().GetVisibleRect().HasPoint(mouse)
+            && !Covers(_window, mouse)
+            && !Covers(_clockBar, mouse)
+            && !CoveredByPopup(mouse)
+            && GroundUnder(mouse) is { } ground
+            && CityLayout.CellAt(ground.X, ground.Z) is { } cell
+            && CityLayout.CornerAt(ground.X, ground.Z) is { } corner)
+        {
+            _cellLabel.ShowText(CityLayout.LabelText(cell, corner));
+        }
+        else
+        {
+            _cellLabel.Hide();
+        }
+    }
+
+    /// <summary>Spec 038 A3: whether an open menu or dialog covers this point, title bar included.</summary>
+    private bool CoveredByPopup(Vector2 screenPoint)
+    {
+        foreach (var window in GetViewport().GetEmbeddedSubwindows())
+        {
+            if (!window.Visible)
+            {
+                continue;
+            }
+
+            var title = window.Borderless ? 0 : window.GetThemeConstant("title_height");
+            var rect = new Rect2(window.Position.X, window.Position.Y - title, window.Size.X, window.Size.Y + title);
+            if (rect.HasPoint(screenPoint))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -187,6 +254,11 @@ public partial class CityStage : Node3D
     /// </summary>
     public override void _Input(InputEvent @event)
     {
+        if (@event is InputEventMouse)
+        {
+            _mouseInWindow = true;
+        }
+
         if (@event.IsActionPressed(ToggleAction, allowEcho: false, exactMatch: true))
         {
             GetViewport().SetInputAsHandled();

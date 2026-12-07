@@ -444,6 +444,20 @@ corner_radius_top_right = 2
 corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cell_card"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0, 0, 0, 0.12)
+shadow_size = 3
+shadow_offset = Vector2(0, 1)
+
 [resource]
 default_font = ExtResource("1_inter_regular")
 default_font_size = 14
@@ -467,6 +481,12 @@ CardTitle/base_type = &"Label"
 CardTitle/colors/font_color = Color(0.431373, 0.431373, 0.45098, 1)
 CardTitle/font_sizes/font_size = 13
 CardTitle/fonts/font = ExtResource("2_inter_semibold")
+CellCard/base_type = &"PanelContainer"
+CellCard/styles/panel = SubResource("StyleBoxFlat_cell_card")
+CellText/base_type = &"Label"
+CellText/colors/font_color = Color(0.113725, 0.113725, 0.121569, 1)
+CellText/font_sizes/font_size = 13
+CellText/fonts/font = ExtResource("3_jetbrains_mono")
 CodeEdit/colors/caret_color = Color(0.113725, 0.113725, 0.121569, 1)
 CodeEdit/colors/comment_color = Color(0.364706, 0.423529, 0.47451, 1)
 CodeEdit/colors/completion_background_color = Color(1, 1, 1, 0)
