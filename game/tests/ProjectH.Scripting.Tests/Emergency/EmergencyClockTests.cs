@@ -609,6 +609,28 @@ public class EmergencyClockSpreadingTests
 
         Assert.Equal("1@(0, 0) stage 2 truck 2@(1, 0) stage 1 truck", FireClock.Incidents(city));
     }
+
+    /// <summary>
+    /// Verify pass: B4 "Fires are handled in id order", not in the order trucks are sent. The fires of
+    /// AC6_C1_fires_grow_in_id_order... with fire 2 prioritized: fire 1 still grows first, so (1, 0) catches from it (draw
+    /// 20) and fire 2 then finds (1, 0) on fire. In dispatch order, fire 2 would grow first and set (2, 1) on fire instead.
+    /// </summary>
+    [Fact]
+    public void B4_fires_grow_in_id_order_even_when_the_dispatch_order_differs()
+    {
+        var city = FireClock.CityT();
+        var draws = new FireClock.Draws(20);
+        var simulation = FireClock.Simulation(draws);
+        FireClock.Fire(city, 0, 0, 1);
+        FireClock.Fire(city, 1, 1, 2);
+        EmergencyScript.Run(city, "042 B4 prioritize", "Emergency.prioritize(2)", "print(Emergency.incident_id(0))")
+            .ShouldSucceedPrinting("2");
+
+        simulation.Advance(city, 4.0);
+
+        Assert.Equal("2@(1, 1) stage 2 1@(0, 0) stage 2 3@(1, 0) stage 1", FireClock.Incidents(city));
+        Assert.Equal(6, draws.Asked.Count);
+    }
 }
 
 /// <summary>Spec 042 "Trucks" (AC-8 to AC-14) and section B.</summary>
@@ -872,6 +894,26 @@ public class EmergencyClockTruckTests
 
         simulation.Advance(city, 0.5);
         Assert.Equal("incidents 0 fires 0 fires_put_out 0 houses_lost 1 trucks_busy 0", FireClock.Counts(city));
+    }
+
+    /// <summary>
+    /// Verify pass: B "straight-line distance in cells". From (1, 2) to (-1, 0) is sqrt(8) = 2.83 cells, a trip of
+    /// 0.5 + 0.25 x 2.83 = 1.21 s: the truck arrives at the third tick (1.5 s) and the fire is out after 4 ticks of fighting,
+    /// at 3.5 s. (The largest of the two axis distances, 2, would give a 1-second trip and put the fire out at 3.0 s; the
+    /// sum of the two, 4, is ruled out by AC-12.)
+    /// </summary>
+    [Fact]
+    public void B_the_trip_is_measured_in_a_straight_line()
+    {
+        var city = FireClock.CityTCrewed();
+        var simulation = FireClock.Simulation();
+        FireClock.Fire(city, -1, 0, 1);
+
+        simulation.Advance(city, 3.0);
+        Assert.Equal("1@(-1, 0) stage 1 truck", FireClock.Incidents(city));
+
+        simulation.Advance(city, 0.5);
+        Assert.Equal("incidents 0 fires 0 fires_put_out 1 houses_lost 0 trucks_busy 0", FireClock.Counts(city));
     }
 }
 
