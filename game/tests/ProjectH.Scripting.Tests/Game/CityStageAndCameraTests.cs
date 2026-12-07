@@ -27,7 +27,8 @@ namespace ProjectH.Scripting.Tests.Game;
 //   dragging feel like a city builder (Q/E and the middle drag may feel inverted: a sign change).
 // - AC-30 [Look]: apply a routine that calls Housing.expand() and Commercial.expand() every month (with wait_month()) and
 //   watch a house and a shop appear at the edge of the patch at the start of every month while the budget allows.
-// - W4's and W5's colours, the cell lines' width, the sun's angle and the sky (part of AC-29's look).
+// - W4's and W5's colours, the cell lines' width, the sun's angle and the sky (part of AC-29's look). Spec 063 replaces
+//   these values (F2) and checks its own from the settings: MiddayLightAndTerrainTests (spec063_midday_light_and_terrain.gd).
 
 /// <summary>
 /// Spec 027. Every test that is a single <c>Check()</c> is one check of
