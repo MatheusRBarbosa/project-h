@@ -687,4 +687,40 @@ public class SecurityMonthStepTests
             .Number("Housing.Capacity (D step 1: later items read the lowered count, 10 in 10 places)", city.Housing.Capacity, 100)
             .Check();
     }
+
+    // ---- Added at VERIFY ----
+
+    /// <summary>
+    /// C1 and C2 steps 3 to 5: the jobs step hires only from the unemployed, and prisoners are not unemployed. 10 people,
+    /// 2 houses, 1 shop (10 jobs, 4 hires a month), 1 prison holding 8: only 2 people are free to work, so the shop hires 2.
+    /// </summary>
+    [Fact]
+    public void AC6_C2_the_jobs_step_does_not_hire_prisoners()
+    {
+        var city = SecurityScript.City(people: 10, houses: 2, prisons: 1, prisoners: 8, monthsLeft: 6, more: city => city.Commercial.BuildingCount = 1);
+
+        StepWithEnoughUtility(city);
+
+        new Expect("10 people, 8 prisoners, 1 shop, after a Step")
+            .Number("Security.Inmates.Count", city.Security.Inmates.Count, 8)
+            .Number("Commercial.Jobs", city.Commercial.Jobs, 2)
+            .Check();
+    }
+
+    /// <summary>
+    /// D step 2 (D-130): prisoners released for want of room go home while free places last; the others leave. 12 people,
+    /// 2 houses (10 places), no prison, 3 prisoners with 6 months left: free = 10 − (12 − 3) = 1, so 1 goes home and 2 leave.
+    /// </summary>
+    [Fact]
+    public void AC18_D2_prisoners_released_for_want_of_room_leave_when_no_place_is_free()
+    {
+        var city = SecurityScript.City(people: 12, houses: 2, prisoners: 3, monthsLeft: 6);
+
+        StepWithEnoughUtility(city);
+
+        new Expect("12 people, 2 houses, no prison, 3 prisoners, after a Step")
+            .Number("Security.Inmates.Count", city.Security.Inmates.Count, 0)
+            .Number("Population.Count (1 went home, 2 left)", city.Population.Count, 10)
+            .Check();
+    }
 }
