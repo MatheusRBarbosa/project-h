@@ -93,8 +93,8 @@ internal static class Districts
         return city;
     }
 
-    /// <summary>The message lists of A5.</summary>
-    public const string ZoneList = "ZoneType.HOUSING, ZoneType.COMMERCIAL or ZoneType.INDUSTRY";
+    /// <summary>The message lists of A5. Restated by spec 039 (E2): ZoneType.OFFICE is the fourth.</summary>
+    public const string ZoneList = "ZoneType.HOUSING, ZoneType.COMMERCIAL, ZoneType.INDUSTRY or ZoneType.OFFICE";
 }
 
 /// <summary>Spec 033 AC-1 to AC-3: the module and the enum.</summary>
@@ -102,11 +102,11 @@ public class AdministrationModuleAndEnumTests
 {
     // ---- AC-1 ----
 
-    /// <summary>Restated by spec 035 (A1): Utilities comes eighth, after Administration. Restated by spec 037 (B1): Telecom ninth.</summary>
+    /// <summary>Restated by spec 035 (A1): Utilities comes eighth, after Administration. Restated by spec 037 (B1): Telecom ninth. Restated by spec 039 (A1): Offices tenth.</summary>
     [Fact]
     public void AC1_CityModules_All_lists_the_six_modules_as_before_then_Administration()
         => Assert.Equal(
-            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom"],
+            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices"],
             CityModules.All.Select(module => module.Name).ToArray());
 
     [Fact]
@@ -134,7 +134,8 @@ public class AdministrationModuleAndEnumTests
 
         // Restated by spec 035 (B1): SurplusMode comes after ZoneType.
         Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode"], all.Select(info => info.Name).ToArray());
-        Assert.Equal(["HOUSING", "COMMERCIAL", "INDUSTRY"], all[2].Members.ToArray());
+        // Restated by spec 039 (E2): OFFICE is the fourth member.
+        Assert.Equal(["HOUSING", "COMMERCIAL", "INDUSTRY", "OFFICE"], all[2].Members.ToArray());
     }
 
     [Fact]
@@ -176,7 +177,7 @@ public class AdministrationModuleAndEnumTests
         Assert.False(tax.Result?.Success ?? true, "Setup: print(TaxType.HOUSE) succeeded.");
 
         var outcome = Script.Run(Script.Listing("print(ZoneType.OFFICE)"), label: "033 AC-2 ZoneType.OFFICE")
-            .ShouldFail(tax.Result!.Error!.Kind, line: 1, column: 16, ["ZoneType.HOUSING", "ZoneType.COMMERCIAL", "ZoneType.INDUSTRY"], prints: []);
+            .ShouldFail(tax.Result!.Error!.Kind, line: 1, column: 16, ["ZoneType.HOUSING", "ZoneType.COMMERCIAL", "ZoneType.INDUSTRY", "ZoneType.OFFICE"], prints: []); // spec 039 E2: OFFICE too
         outcome.Verify(Project.ErrorFieldProblems(outcome));
     }
 
@@ -241,7 +242,7 @@ public class AdministrationModuleAndEnumTests
     [InlineData("print(ZoneType.HEALTH)", 16)]
     public void AC2_B2_B3_other_members_are_errors_listing_the_three(string line, int column)
         => Script.Run(Script.Listing(line), label: $"033 B3 {line}")
-            .ShouldFail(ScriptErrorKind.Runtime, line: 1, column, ["ZoneType.HOUSING", "ZoneType.COMMERCIAL", "ZoneType.INDUSTRY"], prints: []);
+            .ShouldFail(ScriptErrorKind.Runtime, line: 1, column, ["ZoneType.HOUSING", "ZoneType.COMMERCIAL", "ZoneType.INDUSTRY", "ZoneType.OFFICE"], prints: []); // spec 039 E2: OFFICE too
 
     // ---- AC-3 ----
 

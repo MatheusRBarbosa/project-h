@@ -13,9 +13,10 @@ namespace ProjectH.Scripting.Tests;
 /// </summary>
 public class EnumCodeAssistTests
 {
-    private const string TaxOptions = "EnumMember: TaxType.HOUSING TaxType.COMMERCIAL TaxType.INDUSTRY";
+    // Restated by spec 039 (E1, G4): TaxType gains OFFICE, fourth.
+    private const string TaxOptions = "EnumMember: TaxType.HOUSING TaxType.COMMERCIAL TaxType.INDUSTRY TaxType.OFFICE";
     private const string BudgetOptions = "EnumMember: ServiceType.HEALTH";
-    private const string TaxMembers = "EnumMember: HOUSING COMMERCIAL INDUSTRY";
+    private const string TaxMembers = "EnumMember: HOUSING COMMERCIAL INDUSTRY OFFICE";
     // Spec 033 D3: ZoneType is offered wherever TaxType and ServiceType are.
     // Spec 035 F4: and SurplusMode.
     private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode";
@@ -249,7 +250,7 @@ public class EnumCodeAssistTests
 
     [Fact]
     public void AC6_a_TaxType_ai_file_is_not_offered_on_an_import_line()
-        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom", "import |", ("TaxType.ai", "class TaxType:"));
+        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices", "import |", ("TaxType.ai", "class TaxType:"));
 
     /// <summary>A5: "gives no Class suggestion", also where names are suggested; the ServiceType.ai file the same way.</summary>
     [Fact]
@@ -257,7 +258,7 @@ public class EnumCodeAssistTests
     {
         (string Name, string Text)[] files = [("TaxType.ai", "class TaxType:"), ("ServiceType.ai", "class ServiceType:\n    var HEALTH = 1")];
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom", "import |", files);
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices", "import |", files);
         Suggests($"{ValueStart}; {EnumNames}", "print(|", files);
         Suggests("Keyword: var if while for function import; Function: print wait_month", "|", files);
         Suggests("EnumMember: HEALTH", "print(ServiceType.|", files);

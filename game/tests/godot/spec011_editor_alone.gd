@@ -22,7 +22,7 @@ const PROGRAM := "import Housing\nHousing.expand()\nprint(Housing.building_count
 const VARIABLES := {
 	"Population": ["count", "growth", "happiness", "employment_rate"],
 	"Economy": ["budget", "income", "expenses", "profit", "housing_tax_rate", "commercial_tax_rate", "industry_tax_rate",
-			"tax_revenue", "maintenance_cost", "utility_import_price", "utility_export_price"],
+			"office_tax_rate", "tax_revenue", "maintenance_cost", "utility_import_price", "utility_export_price"],
 	"Housing": ["demand", "capacity", "building_count", "availability", "build_cost"],
 	"Commercial": ["demand", "capacity", "building_count", "jobs", "revenue", "stock", "build_cost"],
 	"Industry": ["demand", "capacity", "building_count", "production", "jobs", "revenue", "build_cost"],
@@ -35,6 +35,8 @@ const VARIABLES := {
 			"self_supplied", "ordered", "plant_count", "plant_cost", "surplus_mode", "export_revenue"],
 	# Spec 037 B1, E1: the ninth section, as a new CityState has it.
 	"Telecom": ["tower_count", "tower_cost", "tower_radius", "covered_houses", "coverage", "happiness_bonus"],
+	# Spec 039 A1, G2: the tenth section, as a new CityState has it (and office_tax_rate 0 in Economy above, D2).
+	"Offices": ["demand", "capacity", "building_count", "jobs", "revenue", "build_cost"],
 }
 
 ## Spec 035 A2: the Utilities values of a new CityState that are not 0 (plant_cost is the constant UtilityPlantCost).
@@ -43,7 +45,8 @@ const NOT_ZERO_TEXTS := {"plant_cost": "2000", "surplus_mode": "SurplusMode.WAST
 		"tower_cost": "800", "tower_radius": "5"}
 
 ## Spec 017 B2, B5: build_cost is not a value of the city; it is always the module's build cost, with or without a city.
-const BUILD_COST_TEXTS := {"Housing": "500", "Commercial": "1000", "Industry": "1500", "Health": "3000"}
+## Spec 039 A2: and Offices' OfficeCost.
+const BUILD_COST_TEXTS := {"Housing": "500", "Commercial": "1000", "Industry": "1500", "Health": "3000", "Offices": "2500"}
 
 
 func AC6_the_editor_alone_applies_without_a_city() -> void:

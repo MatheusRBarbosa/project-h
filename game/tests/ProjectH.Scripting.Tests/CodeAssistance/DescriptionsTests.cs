@@ -29,6 +29,8 @@ public class DescriptionsTests
     /// Spec 035 (table F5): Economy's utility_import_price and utility_export_price and the Utilities module are added, and
     /// the texts of Economy's income and expenses are replaced.
     /// Spec 037 (table E4): the Telecom module and its ten members are added.
+    /// Spec 039 (table G5): Economy's office_tax_rate and the Offices module are added, and the text of Commercial is
+    /// replaced.
     /// </summary>
     public static readonly (string Module, string Member, string Text)[] TableD =
     [
@@ -45,6 +47,7 @@ public class DescriptionsTests
         ("Economy", "housing_tax_rate", "Tax on houses, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.HOUSING, rate)."),
         ("Economy", "commercial_tax_rate", "Tax on commercial buildings, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.COMMERCIAL, rate)."),
         ("Economy", "industry_tax_rate", "Tax on industry, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.INDUSTRY, rate)."),
+        ("Economy", "office_tax_rate", "Tax on offices, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.OFFICE, rate)."),
         ("Economy", "tax_revenue", "The money the city collects from taxes."),
         ("Economy", "maintenance_cost", "What the city pays every month to keep its buildings standing."),
         ("Economy", "utility_import_price", "Money paid for each unit of utility bought from outside."),
@@ -59,7 +62,7 @@ public class DescriptionsTests
         ("Housing", "build_cost", "What one more house costs. Housing.expand() needs at least this much in Economy.budget."),
         ("Housing", "expand", "Builds one more house for its build_cost. Gives back false when the budget is too small."),
         ("Housing", "contract", "Removes one house. Gives back false and changes nothing when there are no houses left."),
-        ("Commercial", "", "Commercial buildings such as shops and offices, where people work and the city earns money."),
+        ("Commercial", "", "Commercial buildings such as shops, where people work and the city earns money."),
         ("Commercial", "demand", "How much the city wants new shops, 0 to 100. High when shops cannot serve everyone or have no room for goods."),
         ("Commercial", "capacity", "How hard the shops work, as a percentage. Always 100 for now."),
         ("Commercial", "building_count", "How many commercial buildings the city has."),
@@ -129,6 +132,15 @@ public class DescriptionsTests
         ("Telecom", "contract", "Removes the most recently built tower. Returns false if there is none."),
         ("Telecom", "build_tower", "Builds a tower on grid cell (x, z), each from -20 to 20. Returns false if the cell is taken or money is short."),
         ("Telecom", "remove_tower", "Removes the tower on the grid cell (x, z). Returns false if there is no tower there."),
+        ("Offices", "", "Office buildings: the highest revenue per worker, from educated people only. Empty until the city has education."),
+        ("Offices", "demand", "Demand for office buildings, from 0 to 100. It will grow with the city's education level; for now it is 0."),
+        ("Offices", "capacity", "How hard the offices work, as a percentage. It follows the utility supply."),
+        ("Offices", "building_count", "Number of office buildings."),
+        ("Offices", "jobs", "Educated people working in offices."),
+        ("Offices", "revenue", "Money all office buildings made this month."),
+        ("Offices", "build_cost", "What one office building costs to build."),
+        ("Offices", "expand", "Builds one office building for its build cost. Returns false if the budget is too small."),
+        ("Offices", "contract", "Removes one office building. Returns false if there is none."),
     ];
 
     public static TheoryData<string, string, string> TableDRows()

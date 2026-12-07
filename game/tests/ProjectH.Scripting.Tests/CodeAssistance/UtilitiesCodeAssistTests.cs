@@ -43,7 +43,7 @@ public class UtilitiesCodeAssistTests
     {
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "Utilities" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Telecom", "import Utilities\nimport |"); // Telecom: spec 037
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Telecom Offices", "import Utilities\nimport |"); // Telecom: spec 037; Offices: spec 039
     }
 
     [Fact]
@@ -117,10 +117,11 @@ public class UtilitiesCodeAssistTests
         }
     }
 
+    /// <summary>Restated by spec 039 (D1): office_tax_rate comes right after industry_tax_rate.</summary>
     [Fact]
     public void AC23_after_Economy_dot_the_offers_are_exactly_its_11_variables_and_2_methods()
         => Suggests(
-            "Attribute: budget income expenses profit housing_tax_rate commercial_tax_rate industry_tax_rate tax_revenue maintenance_cost " +
+            "Attribute: budget income expenses profit housing_tax_rate commercial_tax_rate industry_tax_rate office_tax_rate tax_revenue maintenance_cost " +
             "utility_import_price utility_export_price; Method: set_tax_rate set_budget",
             "import Economy\nEconomy.|");
 

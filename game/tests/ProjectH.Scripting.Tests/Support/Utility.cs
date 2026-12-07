@@ -19,12 +19,16 @@ public static class Utility
     public const double PlantCost = 2000;
     public const double PlantUpkeep = 20;
 
-    /// <summary>D1 step 1: what the city's buildings use in a month.</summary>
+    /// <summary>Spec 039 table H: utility one office uses a month (C2).</summary>
+    public const double PerOffice = 4;
+
+    /// <summary>D1 step 1: what the city's buildings use in a month. Spec 039 C2 adds the offices.</summary>
     public static double Consumption(CityState city)
         => city.Housing.BuildingCount * PerHouse
             + city.Commercial.BuildingCount * PerShop
             + city.Industry.BuildingCount * PerWorkshop
-            + city.Health.BuildingCount * PerHospital;
+            + city.Health.BuildingCount * PerHospital
+            + city.Offices.BuildingCount * PerOffice; // spec 039 C2
 
     /// <summary>
     /// AC-18: Utilities.Ordered = the city's consumption (never below 0) and SurplusMode.Waste, set by the host before a

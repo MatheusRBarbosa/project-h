@@ -6,4 +6,7 @@ public enum ZoneType
     Housing,
     Commercial,
     Industry,
+
+    /// <summary>Spec 039 E2: office buildings. Contract written by the qa-agent at RED.</summary>
+    Office,
 }

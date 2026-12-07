@@ -97,10 +97,11 @@ public class TelecomModuleTests
 {
     // ---- AC-1 ----
 
+    /// <summary>Restated by spec 039 (A1): Offices comes tenth, after Telecom.</summary>
     [Fact]
     public void AC1_CityModules_All_lists_the_eight_modules_as_before_then_Telecom()
         => Assert.Equal(
-            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom"],
+            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices"],
             CityModules.All.Select(module => module.Name).ToArray());
 
     [Fact]

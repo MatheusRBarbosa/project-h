@@ -41,10 +41,10 @@ public class UtilityPlantPlacementTests
 
     // ---- E1: the type ----
 
-    /// <summary>Restated by spec 037 (Contract): BuildingType.TelecomTower comes after UtilityPlant.</summary>
+    /// <summary>Restated by spec 037 (Contract): BuildingType.TelecomTower comes after UtilityPlant. Restated by spec 039 (Contract): Office after TelecomTower.</summary>
     [Fact]
     public void E1_BuildingType_lists_the_utility_plant_after_Health()
-        => Assert.Equal(["Housing", "Commercial", "Industry", "Health", "UtilityPlant", "TelecomTower"], Enum.GetNames<BuildingType>());
+        => Assert.Equal(["Housing", "Commercial", "Industry", "Health", "UtilityPlant", "TelecomTower", "Office"], Enum.GetNames<BuildingType>());
 
     [Fact]
     public void E1_a_new_grid_has_no_plant_placed_or_unplaced()

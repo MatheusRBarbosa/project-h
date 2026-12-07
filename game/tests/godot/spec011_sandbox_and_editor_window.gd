@@ -36,12 +36,14 @@ const TOGGLE_ACTION := "toggle_code_editor"
 ## Spec 035 A1, F3 adds Utilities eighth (and C1 the two prices last in Economy); F1 gives it one inspector property,
 ## UtilitiesPlantCount, and the prices EconomyUtilityImportPrice and EconomyUtilityExportPrice.
 ## Spec 037 B1, E2 adds Telecom ninth, with no inspector property (B5).
+## Spec 039 A1, G3 adds Offices tenth (and D1 office_tax_rate after industry_tax_rate); G1 gives it five inspector
+## properties, OfficesDemand to OfficesRevenue, and EconomyOfficeTaxRate.
 const MODULES: Array[String] = ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities",
-		"Telecom"]
+		"Telecom", "Offices"]
 const VARIABLES := {
 	"Population": ["count", "growth", "happiness", "employment_rate"],
 	"Economy": ["budget", "income", "expenses", "profit", "housing_tax_rate", "commercial_tax_rate", "industry_tax_rate",
-			"tax_revenue", "maintenance_cost", "utility_import_price", "utility_export_price"],
+			"office_tax_rate", "tax_revenue", "maintenance_cost", "utility_import_price", "utility_export_price"],
 	"Housing": ["demand", "capacity", "building_count", "availability", "build_cost"],
 	"Commercial": ["demand", "capacity", "building_count", "jobs", "revenue", "stock", "build_cost"],
 	"Industry": ["demand", "capacity", "building_count", "production", "jobs", "revenue", "build_cost"],
@@ -51,6 +53,7 @@ const VARIABLES := {
 	"Utilities": ["consumption", "production", "imported", "exported", "wasted", "shortage", "supply", "essential_supply",
 			"self_supplied", "ordered", "plant_count", "plant_cost", "surplus_mode", "export_revenue"],
 	"Telecom": ["tower_count", "tower_cost", "tower_radius", "covered_houses", "coverage", "happiness_bonus"],
+	"Offices": ["demand", "capacity", "building_count", "jobs", "revenue", "build_cost"],
 }
 
 ## Spec 037 B2: the Telecom values that are not 0 in a city with no tower: the two constants.
@@ -61,14 +64,15 @@ const UTILITIES_NOT_ZERO_TEXTS := {"plant_cost": "2000", "surplus_mode": "Surplu
 
 ## Spec 017 B2, B5: build_cost is not a value of the city, so it shows the module's build cost even when every value of
 ## %City is 0.
-const BUILD_COST_TEXTS := {"Housing": "500", "Commercial": "1000", "Industry": "1500", "Health": "3000"}
+## Spec 039 A2: and Offices' OfficeCost.
+const BUILD_COST_TEXTS := {"Housing": "500", "Commercial": "1000", "Industry": "1500", "Health": "3000", "Offices": "2500"}
 
 ## Spec 007 N2: the exported properties of %City, per module.
 const PROPERTIES := {
 	"Population": ["PopulationCount", "PopulationGrowth", "PopulationHappiness", "PopulationEmploymentRate"],
 	"Economy": ["EconomyBudget", "EconomyIncome", "EconomyExpenses", "EconomyHousingTaxRate", "EconomyCommercialTaxRate",
 			"EconomyIndustryTaxRate", "EconomyTaxRevenue", "EconomyMaintenanceCost", "EconomyUtilityImportPrice",
-			"EconomyUtilityExportPrice"],
+			"EconomyUtilityExportPrice", "EconomyOfficeTaxRate"],
 	"Housing": ["HousingDemand", "HousingCapacity", "HousingBuildingCount", "HousingAvailability"],
 	"Commercial": ["CommercialDemand", "CommercialCapacity", "CommercialBuildingCount", "CommercialJobs", "CommercialRevenue",
 			"CommercialStock"],
@@ -77,12 +81,14 @@ const PROPERTIES := {
 	"Health": ["HealthDemand", "HealthCapacity", "HealthBuildingCount", "HealthStaffCount", "HealthWaitingTime",
 			"HealthUnattendedPatients", "HealthBudget", "HealthBaseCost", "HealthBaseSalary", "HealthRooms", "HealthTreatmentRate"],
 	"Utilities": ["UtilitiesPlantCount"],
+	"Offices": ["OfficesDemand", "OfficesCapacity", "OfficesBuildingCount", "OfficesJobs", "OfficesRevenue"],
 }
 
 ## The whole values of spec 006 M1 (and of specs 016, 018, 019, 035): `int`. Every other property is a `float`.
 const WHOLE: Array[String] = ["PopulationCount", "PopulationGrowth", "HousingBuildingCount", "CommercialBuildingCount",
 		"CommercialJobs", "IndustryBuildingCount", "IndustryJobs", "HealthBuildingCount", "HealthStaffCount",
-		"HealthUnattendedPatients", "CommercialStock", "HealthRooms", "HousingAvailability", "UtilitiesPlantCount"]
+		"HealthUnattendedPatients", "CommercialStock", "HealthRooms", "HousingAvailability", "UtilitiesPlantCount",
+		"OfficesBuildingCount", "OfficesJobs"]
 
 ## The city of spec 006 AC-1, as the node's properties.
 const SPEC006_AC1_CITY := {
@@ -102,13 +108,16 @@ const SPEC006_AC1_CITY := {
 	"HousingAvailability": 0,
 	# Spec 035: not in spec 006 AC-1's city either, so 0.
 	"EconomyUtilityImportPrice": 0.0, "EconomyUtilityExportPrice": 0.0, "UtilitiesPlantCount": 0,
+	# Spec 039: not in spec 006 AC-1's city either, so 0.
+	"EconomyOfficeTaxRate": 0.0, "OfficesDemand": 0.0, "OfficesCapacity": 0.0, "OfficesBuildingCount": 0, "OfficesJobs": 0,
+	"OfficesRevenue": 0.0,
 }
 
 ## CityModules.ReadText of each variable of the city of spec 006 AC-1, in the order of VARIABLES (the print form of
 ## spec 001 R4). profit = 900 - 650; operational_cost = 1000 + 14 x 50 + 200.
 const SPEC006_AC1_TEXTS := {
 	"Population": ["1200", "15", "72.5", "0"],
-	"Economy": ["5000", "900", "650", "250", "10", "12.5", "8", "300", "120", "0", "0"],
+	"Economy": ["5000", "900", "650", "250", "10", "12.5", "8", "0", "300", "120", "0", "0"],
 	"Housing": ["40", "85", "30", "0", "500"],
 	"Commercial": ["25", "60", "12", "340", "410.5", "0", "1000"],
 	"Industry": ["18", "70", "6", "950", "210", "0", "1500"],
@@ -119,6 +128,8 @@ const SPEC006_AC1_TEXTS := {
 	"Utilities": ["0", "0", "0", "0", "0", "0", "0", "0", "false", "0", "0", "2000", "SurplusMode.WASTE", "0"],
 	# Spec 037: no tower, so every Telecom value is a new city's.
 	"Telecom": ["0", "800", "5", "0", "0", "0"],
+	# Spec 039: no office; build_cost is the constant 2500.
+	"Offices": ["0", "0", "0", "0", "0", "2500"],
 }
 
 ## AC-12: a value too long for its row, and its print form.
@@ -317,7 +328,8 @@ func AC5_after_the_run_the_housing_box_and_the_modules_panel_show_5_at_their_nex
 # --- Module boxes (AC-7 to AC-12) ------------------------------------------------------------------
 
 ## Restated by spec 033 (D2): seven boxes. Restated by spec 035 (F3): eight boxes. Restated by spec 037 (E2): nine.
-func AC7_ModuleBoxes_has_exactly_nine_direct_children_each_a_PanelContainer() -> void:
+## Restated by spec 039 (G3): ten.
+func AC7_ModuleBoxes_has_exactly_ten_direct_children_each_a_PanelContainer() -> void:
 	var holder := _in_sandbox(open_sandbox(), "ModuleBoxes")
 	if holder == null:
 		return
@@ -326,10 +338,10 @@ func AC7_ModuleBoxes_has_exactly_nine_direct_children_each_a_PanelContainer() ->
 		kinds.append("%s (%s)" % [child.name, child.get_class()])
 		if not child is PanelContainer:
 			problem("%%ModuleBoxes has the direct child %s, a %s: every direct child is a box, a PanelContainer." % [child.name, child.get_class()])
-	expect_eq(holder.get_child_count(), 9, "Number of direct children of %%ModuleBoxes (%s)" % [kinds])
+	expect_eq(holder.get_child_count(), 10, "Number of direct children of %%ModuleBoxes (%s)" % [kinds])
 
 
-func AC7_nine_boxes_titled_like_the_modules_in_order() -> void:
+func AC7_ten_boxes_titled_like_the_modules_in_order() -> void:
 	var sandbox := open_sandbox()
 	if _in_sandbox(sandbox, "ModuleBoxes") == null:
 		return
@@ -540,15 +552,17 @@ func AC14_values_are_jetbrains_mono_regular_13_secondary_and_right_aligned() -> 
 ## Restated by spec 033 (D2): seven boxes in three rows; Administration alone at the left of the third row, which ends
 ## 8 units above the bottom edge. Restated by spec 035 (F3): eight boxes, Utilities beside Administration in the middle
 ## of the third row. Restated by spec 037 (E2, AC-27): nine boxes, Telecom at the right of the third row.
-func AC15_B5_nine_equal_boxes_in_three_columns_and_three_rows_8px_apart_below_the_top_band() -> void:
+## Restated by spec 039 (G3, G3a, AC-22): ten boxes in three columns and four rows; Offices alone at the left of the
+## fourth row, which ends 8 units above the bottom edge; the rows share the height equally.
+func AC15_B5_ten_equal_boxes_in_three_columns_and_four_rows_8px_apart_below_the_top_band() -> void:
 	var sandbox := open_sandbox()
 	if sandbox == null or _in_sandbox(sandbox, "ModuleBoxes") == null:
 		return
 	if not _laid_out_at_default_size(sandbox):
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 9:
-		problem("Expected nine boxes under %%ModuleBoxes, found %d." % boxes.size())
+	if boxes.size() != 10:
+		problem("Expected ten boxes under %%ModuleBoxes, found %d." % boxes.size())
 		return
 	var area := sandbox.get_global_rect()
 	var rects: Array[Rect2] = []
@@ -558,9 +572,9 @@ func AC15_B5_nine_equal_boxes_in_three_columns_and_three_rows_8px_apart_below_th
 		rects.append(rect)
 	var size := rects[0].size
 	_expect_near(size.x, (area.size.x - 4 * GAP) / 3.0, "Box 1's width (a third of what the 8 px edges and gaps leave)")
-	_expect_near(size.y, (area.size.y - TOP_BAND - 3 * GAP) / 3.0,
-			"Box 1's height (a third of what the top band, the gaps and the bottom edge leave)")
-	for index in 9:
+	_expect_near(size.y, (area.size.y - TOP_BAND - 4 * GAP) / 4.0,
+			"Box 1's height (a quarter of what the top band, the gaps and the bottom edge leave)")
+	for index in 10:
 		var rect := rects[index]
 		var what := "Box %d (%s)" % [index + 1, MODULES[index]]
 		_expect_near(rect.size.x, size.x, "%s, width (the same as the first box's)" % what)
@@ -578,23 +592,49 @@ func AC15_B5_nine_equal_boxes_in_three_columns_and_three_rows_8px_apart_below_th
 			_expect_near(rect.position.y, TOP_BAND, "%s, top edge (right below the 48 px top band)" % what)
 		else:
 			_expect_near(rect.position.y - rects[index - 3].end.y, GAP, "%s, gap to the box above it" % what)
-		if row == 2:
+		if row == 3:
 			_expect_near(area.size.y - rect.end.y, GAP, "%s, bottom edge (8 px from the sandbox's bottom edge)" % what)
 
 
-func AC15_B5_every_row_of_every_box_is_inside_its_box_with_no_scrolling() -> void:
+## Restated by spec 039 (G3b, D-167, which replaces "every row shown without scrolling"): every label is inside its box
+## across; the title is inside the box and in no scroll area; every other label sits in one ScrollContainer of its box,
+## which lies inside the box and clips what does not fit.
+func AC15_G3_every_row_is_inside_its_box_or_in_its_boxs_scroll_area() -> void:
 	var sandbox := open_sandbox()
 	var holder := _in_sandbox(sandbox, "ModuleBoxes")
 	if holder == null or not _laid_out_at_default_size(sandbox):
 		return
-	for scroll in holder.find_children("*", "ScrollContainer", true, false):
-		problem("%%ModuleBoxes holds a ScrollContainer (%s): B5 allows no scrolling in the boxes." % holder.get_path_to(scroll))
 	for box in _boxes(sandbox):
 		var rect := box.get_global_rect()
-		for label in _labels_in(box):
+		var labels := _labels_in(box)
+		if labels.is_empty():
+			problem("The box %s shows no label." % box.name)
+			continue
+		var title := labels[0]
+		if not rect.grow(0.5).encloses(title.get_global_rect()):
+			problem("The title \"%s\" (%s) is not inside its box (%s)." % [title.text, title.get_global_rect(), rect])
+		for index in labels.size():
+			var label := labels[index]
 			var inside := label.get_global_rect()
-			if not rect.grow(0.5).encloses(inside):
-				problem("The label \"%s\" (%s) is not inside its box (%s)." % [label.text, inside, rect])
+			if inside.position.x < rect.position.x - 0.5 or inside.end.x > rect.end.x + 0.5:
+				problem("The label \"%s\" (%s) of the %s box reaches outside its box across (%s)." % [label.text, inside, title.text, rect])
+			var scrolls: Array[ScrollContainer] = []
+			var at := label.get_parent()
+			while at != null and at != box:
+				if at is ScrollContainer:
+					scrolls.append(at as ScrollContainer)
+				at = at.get_parent()
+			if index == 0:
+				expect(scrolls.is_empty(), "The title of the %s box is inside a ScrollContainer: G3b keeps the title fixed." % title.text)
+				continue
+			if scrolls.size() != 1:
+				problem("The label \"%s\" of the %s box is in %d ScrollContainers; G3b puts the rows in exactly one." % [label.text, title.text, scrolls.size()])
+				continue
+			var scroll := scrolls[0]
+			if not rect.grow(0.5).encloses(scroll.get_global_rect()):
+				problem("The scroll area of the %s box (%s) is not inside its box (%s)." % [title.text, scroll.get_global_rect(), rect])
+			if not scroll.clip_contents and not rect.grow(0.5).encloses(inside):
+				problem("The label \"%s\" of the %s box lies outside its box and its scroll area does not clip it." % [label.text, title.text])
 
 
 # --- The editor window (AC-17 to AC-23) ------------------------------------------------------------

@@ -52,6 +52,10 @@ func AC3_a_City_node_made_from_its_script_has_the_three_tax_rates_at_5() -> void
 ## UtilityExportPrice (5); spec 035's own checks (spec035_utilities.gd, AC-20) read them, so they are left out here.
 const UTILITY_PRICES: Array[String] = ["EconomyUtilityImportPrice", "EconomyUtilityExportPrice"]
 
+## Restated by spec 039 (D2): a new City node also starts EconomyOfficeTaxRate at DefaultTaxRate (5); spec 039's own checks
+## (spec039_offices.gd, AC-20) read it, so it is left out here.
+const OFFICE_TAX_RATE := "EconomyOfficeTaxRate"
+
 
 func AC3_every_other_exported_value_of_a_new_City_node_is_0() -> void:
 	var city := _new_city()
@@ -62,7 +66,7 @@ func AC3_every_other_exported_value_of_a_new_City_node_is_0() -> void:
 		if not exported.has(name):
 			problem("A City node made from its script does not export %s." % name)
 	for name: String in exported:
-		if TAX_RATES.has(name) or UTILITY_PRICES.has(name):
+		if TAX_RATES.has(name) or UTILITY_PRICES.has(name) or name == OFFICE_TAX_RATE:
 			continue
 		var value: Variant = city.get(name)
 		var zero: bool = (typeof(value) == TYPE_INT or typeof(value) == TYPE_FLOAT) and value == 0

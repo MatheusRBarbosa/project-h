@@ -42,7 +42,7 @@ public class CityNodeAndModulesPanelTests
     [Fact] public void AC4_city_is_a_scene_unique_Node_with_the_CityNode_script() => Check();
     [Fact] public void AC4_exported_properties_are_exactly_those_of_N2_and_spec_016_each_once() => Check();
     [Fact] public void AC4_whole_values_are_int_and_the_others_float() => Check();
-    [Fact] public void AC4_properties_sit_in_seven_groups_named_and_ordered_like_the_modules() => Check();
+    [Fact] public void AC4_properties_sit_in_groups_named_and_ordered_like_the_modules() => Check();
     [Fact] public void AC4_profit_and_operational_cost_have_no_exported_property() => Check();
     [Fact] public void AC5_whole_values_and_the_three_health_amounts_cannot_go_below_0() => Check();
     [Fact] public void AC5_tax_rates_are_limited_to_0_to_100() => Check();
@@ -73,7 +73,7 @@ public class CityNodeAndModulesPanelTests
     /// <summary>These names and types are spec 002's, so this one holds before the implementation: it guards against a change.</summary>
     [Fact] public void AC12_the_other_scene_unique_names_keep_their_node_types() => Check();
 
-    [Fact] public void AC13_nine_folded_sections_titled_like_the_modules_in_order() => Check();
+    [Fact] public void AC13_ten_folded_sections_titled_like_the_modules_in_order() => Check();
     [Fact] public void AC14_each_unfolded_section_lists_its_variables_with_values_then_its_methods() => Check();
     [Fact] public void AC15_after_a_refresh_the_values_are_those_of_the_node() => Check();
     [Fact] public void AC16_after_a_run_that_succeeds_the_panel_shows_the_change_at_its_next_refresh() => Check();

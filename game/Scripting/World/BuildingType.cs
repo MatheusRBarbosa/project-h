@@ -13,4 +13,7 @@ public enum BuildingType
 
     /// <summary>Spec 037 A4: a telecom tower, on the cell the code or Telecom.expand() chose.</summary>
     TelecomTower,
+
+    /// <summary>Spec 039 F1: an office building, placed after utility plants. Contract written by the qa-agent at RED.</summary>
+    Office,
 }

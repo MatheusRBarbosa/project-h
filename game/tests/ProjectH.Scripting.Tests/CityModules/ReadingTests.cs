@@ -135,12 +135,14 @@ public class ReadingTests
         // Spec 019 adds Housing.Availability (its Contract), still 0 in a new CityState.
         // Spec 035 (C1, C2) adds Economy.UtilityImportPrice and Economy.UtilityExportPrice, 0 in a new CityState. Its
         // Utilities values are on CityState.Utilities, a module object of its own (tested in Utilities/).
+        // Spec 039 (D1, Contract) adds Economy.OfficeTaxRate, 0 in a new CityState. Its Offices values are on
+        // CityState.Offices, a module object of its own (tested in Offices/).
         var expected = new[]
         {
             "Population.Count", "Population.Growth", "Population.Happiness", "Population.EmploymentRate",
             "Economy.Budget", "Economy.Income", "Economy.Expenses", "Economy.HousingTaxRate", "Economy.CommercialTaxRate",
             "Economy.IndustryTaxRate", "Economy.TaxRevenue", "Economy.MaintenanceCost",
-            "Economy.UtilityImportPrice", "Economy.UtilityExportPrice",
+            "Economy.UtilityImportPrice", "Economy.UtilityExportPrice", "Economy.OfficeTaxRate",
             "Housing.Demand", "Housing.Capacity", "Housing.BuildingCount",
             "Commercial.Demand", "Commercial.Capacity", "Commercial.BuildingCount", "Commercial.Jobs", "Commercial.Revenue", "Commercial.Stock",
             "Industry.Demand", "Industry.Capacity", "Industry.BuildingCount", "Industry.Production", "Industry.Jobs", "Industry.Revenue",

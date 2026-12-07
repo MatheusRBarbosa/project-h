@@ -10,6 +10,9 @@ extends "res://tests/godot/spec033_sandbox_boxes.gd"
 ##
 ## Restated by spec 037 (E2, AC-27): the sandbox shows nine boxes; Utilities is still the eighth, in the middle of the third
 ## row, with Telecom at its right (spec037_sandbox_boxes.gd checks Telecom's place).
+## Restated by spec 039 (G3, D-167, AC-22): ten boxes in four rows (Offices alone on the fourth), so the third row no
+## longer ends 8 units above the bottom edge and each box is a quarter of the height; the boxes scroll inside themselves,
+## which replaces "every row without scrolling" (spec033_sandbox_boxes.gd's _expect_rows_inside, restated).
 ##
 ## Like spec014_window_fit.gd, this script runs only its own checks (`_run_all` below).
 ##
@@ -17,11 +20,11 @@ extends "res://tests/godot/spec033_sandbox_boxes.gd"
 
 const UTILITY_BOX_CHECKS: Array[String] = [
 	"AC22_at_1920_by_1080_Utilities_is_the_eighth_box_in_the_middle_of_the_third_row",
-	"AC22_at_1920_by_1080_all_nine_boxes_are_the_same_size",
-	"AC22_at_1920_by_1080_every_box_shows_every_row_inside_the_box_with_no_scrolling",
+	"AC22_at_1920_by_1080_all_ten_boxes_are_the_same_size",
+	"AC22_at_1920_by_1080_every_box_shows_its_title_and_every_row_in_the_box_or_its_scroll_area",
 	"AC22_at_1152_by_648_Utilities_is_the_eighth_box_in_the_middle_of_the_third_row",
-	"AC22_at_1152_by_648_all_nine_boxes_are_the_same_size",
-	"AC22_at_1152_by_648_every_box_shows_every_row_inside_the_box_with_no_scrolling",
+	"AC22_at_1152_by_648_all_ten_boxes_are_the_same_size",
+	"AC22_at_1152_by_648_every_box_shows_its_title_and_every_row_in_the_box_or_its_scroll_area",
 ]
 
 
@@ -50,11 +53,11 @@ func AC22_at_1920_by_1080_Utilities_is_the_eighth_box_in_the_middle_of_the_third
 	await _expect_eighth_box(BIG)
 
 
-func AC22_at_1920_by_1080_all_nine_boxes_are_the_same_size() -> void:
+func AC22_at_1920_by_1080_all_ten_boxes_are_the_same_size() -> void:
 	await _expect_same_size(BIG)
 
 
-func AC22_at_1920_by_1080_every_box_shows_every_row_inside_the_box_with_no_scrolling() -> void:
+func AC22_at_1920_by_1080_every_box_shows_its_title_and_every_row_in_the_box_or_its_scroll_area() -> void:
 	await _expect_rows_inside(BIG)
 
 
@@ -62,11 +65,11 @@ func AC22_at_1152_by_648_Utilities_is_the_eighth_box_in_the_middle_of_the_third_
 	await _expect_eighth_box(SMALL)
 
 
-func AC22_at_1152_by_648_all_nine_boxes_are_the_same_size() -> void:
+func AC22_at_1152_by_648_all_ten_boxes_are_the_same_size() -> void:
 	await _expect_same_size(SMALL)
 
 
-func AC22_at_1152_by_648_every_box_shows_every_row_inside_the_box_with_no_scrolling() -> void:
+func AC22_at_1152_by_648_every_box_shows_its_title_and_every_row_in_the_box_or_its_scroll_area() -> void:
 	await _expect_rows_inside(SMALL)
 
 
@@ -77,8 +80,8 @@ func _expect_eighth_box(window: Vector2i) -> void:
 	if sandbox == null:
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 9:
-		problem("In a %d x %d window: expected nine boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
+	if boxes.size() != 10:
+		problem("In a %d x %d window: expected ten boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
 		return
 	var labels := _labels_in(boxes[7])
 	expect_eq(labels[0].text if not labels.is_empty() else "(no visible label)", "Utilities", "The title of the eighth box")
@@ -92,9 +95,9 @@ func _expect_eighth_box(window: Vector2i) -> void:
 	_expect_near(eighth.position.x - seventh.end.x, GAP, "%s, gap to the Administration box on its left" % what)
 	_expect_near(eighth.position.y, seventh.position.y, "%s, top edge (the same row as the Administration box)" % what)
 	_expect_near(eighth.position.y - fifth.end.y, GAP, "%s, gap to the Industry box above it" % what)
-	_expect_near(area.end.y - eighth.end.y, GAP, "%s, bottom edge (8 units above the sandbox's bottom edge)" % what)
-	_expect_near(first.size.y, (area.size.y - TOP_BAND - 3 * GAP) / 3.0,
-			"In a %d x %d window, each box's height (a third of what the top band, the gaps and the bottom edge leave)" % [window.x, window.y])
+	_expect_near(eighth.size.y, first.size.y, "%s, height (as tall as the first box)" % what)
+	_expect_near(first.size.y, (area.size.y - TOP_BAND - 4 * GAP) / 4.0,
+			"In a %d x %d window, each box's height (a quarter of what the top band, the gaps and the bottom edge leave)" % [window.x, window.y])
 
 
 func _expect_same_size(window: Vector2i) -> void:
@@ -102,8 +105,8 @@ func _expect_same_size(window: Vector2i) -> void:
 	if sandbox == null:
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 9:
-		problem("In a %d x %d window: expected nine boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
+	if boxes.size() != 10:
+		problem("In a %d x %d window: expected ten boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
 		return
 	var size := boxes[0].get_global_rect().size
 	for index in boxes.size():

@@ -14,8 +14,8 @@ internal static class Enums
     public const ScriptErrorKind Parse = ScriptErrorKind.Parse;
     public const ScriptErrorKind Runtime = ScriptErrorKind.Runtime;
 
-    /// <summary>The message parts of every TaxType error (N4, N6).</summary>
-    public static readonly string[] TaxTypeMembers = ["TaxType.HOUSING", "TaxType.COMMERCIAL", "TaxType.INDUSTRY"];
+    /// <summary>The message parts of every TaxType error (N4, N6). Restated by spec 039 (E1): TaxType.OFFICE is listed too.</summary>
+    public static readonly string[] TaxTypeMembers = ["TaxType.HOUSING", "TaxType.COMMERCIAL", "TaxType.INDUSTRY", "TaxType.OFFICE"];
 
     /// <summary>
     /// The operator criteria (AC-4, rule N3) only mean something if the enum value itself exists: a run where
@@ -650,10 +650,13 @@ public class BuiltinEnumsListTests
     /// <summary>N7 "New". Member "" is the enum itself.</summary>
     public static readonly (string Enum, string Member, string Text)[] NewTexts =
     [
-        ("TaxType", "", "The kinds of building that pay tax: houses, commercial and industry. Use one with Economy.set_tax_rate."),
+        // Restated by spec 039 (G5): TaxType's text gains offices.
+        ("TaxType", "", "The kinds of building that pay tax: houses, commercial, industry and offices. Use one with Economy.set_tax_rate."),
         ("TaxType", "HOUSING", "The tax on houses, paid from the salaries of the people who have a job."),
         ("TaxType", "COMMERCIAL", "The tax on commercial buildings, paid from what the shops sell."),
         ("TaxType", "INDUSTRY", "The tax on industry, paid from what industry makes."),
+        // Spec 039 G5: TaxType.OFFICE, fourth (E1).
+        ("TaxType", "OFFICE", "The tax on offices."),
         ("ServiceType", "", "The city services that can get extra money. Use one with Economy.set_budget."),
         ("ServiceType", "HEALTH", "Health care: hospitals and the staff who treat sick people."),
         // Spec 033 D4: the third built-in enum, ZoneType (B1).
@@ -661,6 +664,8 @@ public class BuiltinEnumsListTests
         ("ZoneType", "HOUSING", "Houses, where people live."),
         ("ZoneType", "COMMERCIAL", "Commercial buildings: the shops."),
         ("ZoneType", "INDUSTRY", "Industry buildings: workshops that make goods."),
+        // Spec 039 G5: ZoneType.OFFICE, fourth (E2).
+        ("ZoneType", "OFFICE", "Office buildings, where educated people work."),
         // Spec 035 F5: the fourth built-in enum, SurplusMode (B1).
         ("SurplusMode", "", "What happens to utility left over each month. Use one with Utilities.set_surplus."),
         ("SurplusMode", "WASTE", "Left-over utility is not used and is lost."),
@@ -709,9 +714,10 @@ public class BuiltinEnumsListTests
         Assert.NotNull(all);
         // Restated by spec 035 (B1): SurplusMode comes fourth.
         Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode"], all.Select(info => info.Name).ToArray());
-        Assert.Equal(["HOUSING", "COMMERCIAL", "INDUSTRY"], all[0].Members.ToArray());
+        // Restated by spec 039 (E1, E2): TaxType and ZoneType end with OFFICE.
+        Assert.Equal(["HOUSING", "COMMERCIAL", "INDUSTRY", "OFFICE"], all[0].Members.ToArray());
         Assert.Equal(["HEALTH"], all[1].Members.ToArray());
-        Assert.Equal(["HOUSING", "COMMERCIAL", "INDUSTRY"], all[2].Members.ToArray());
+        Assert.Equal(["HOUSING", "COMMERCIAL", "INDUSTRY", "OFFICE"], all[2].Members.ToArray());
         Assert.Equal(["WASTE", "SELL"], all[3].Members.ToArray());
     }
 

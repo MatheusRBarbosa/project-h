@@ -30,6 +30,9 @@ public sealed class CityState
     /// <summary>Spec 037: the city's telecom towers.</summary>
     public TelecomState Telecom { get; } = new();
 
+    /// <summary>Spec 039: the city's office buildings. Contract written by the qa-agent at RED (plain values).</summary>
+    public OfficesState Offices { get; } = new();
+
     /// <summary>
     /// Spec 037 A1: the building grid (CityGrid.DefaultSize), owned by the city; the City stage draws from it. It follows
     /// the counts, the plants and the towers whenever it is synced (A2) and is never saved.
@@ -65,6 +68,9 @@ public sealed class EconomyState
     public double CommercialTaxRate { get; set; }
 
     public double IndustryTaxRate { get; set; }
+
+    /// <summary>Spec 039 D1: the office tax rate, 0 to 100. 0 in new CityState(). Contract written by the qa-agent at RED.</summary>
+    public double OfficeTaxRate { get; set; }
 
     public double TaxRevenue { get; set; }
 
