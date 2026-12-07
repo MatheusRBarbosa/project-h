@@ -49,8 +49,9 @@ internal sealed class CityModule
 
 /// <summary>
 /// A method of a built-in module. <see cref="Run"/> gets the city and as many arguments as there are
-/// <see cref="Parameters"/> (the interpreter checks the number). It returns whether it did its job, or throws a
-/// <see cref="BuiltinException"/> for a typo, before changing anything.
+/// <see cref="Parameters"/> (the interpreter checks the number). A last parameter written "...zones" takes any number
+/// of values, so then at least the parameters before it are needed (<see cref="FixedCount"/>, spec 033 A5).
+/// It returns whether it did its job, or throws a <see cref="BuiltinException"/> for a typo, before changing anything.
 /// </summary>
 internal sealed record CityMethod
 {
@@ -63,19 +64,27 @@ internal sealed record CityMethod
 
     public IReadOnlyList<string> Parameters { get; }
 
+    /// <summary>Whether the last parameter takes any number of values (its name starts with "...").</summary>
+    public bool IsVariadic => Parameters.Count > 0 && Parameters[^1].StartsWith(VariadicMark, StringComparison.Ordinal);
+
+    /// <summary>The number of parameters before the variadic one, or all of them.</summary>
+    public int FixedCount => IsVariadic ? Parameters.Count - 1 : Parameters.Count;
+
+    public const string VariadicMark = "...";
+
     /// <summary>The built-in enum whose values the first argument takes (spec 020 N6), offered by the editor (spec 021 A4); null for none.</summary>
     public string? FirstArgumentEnum { get; }
 
     public Func<CityState, IReadOnlyList<object?>, bool> Run { get; }
 }
 
-/// <summary>The six built-in city modules of spec 006, by name, and their description for hosts (spec 007).</summary>
+/// <summary>The built-in city modules of spec 006 (and Administration, spec 033), by name, and their description for hosts (spec 007).</summary>
 public static class CityModules
 {
     /// <summary>The modules in the order of spec 006 M1. Everything else here is built from this list.</summary>
     private static readonly CityModule[] Ordered = Create();
 
-    /// <summary>The six built-in modules and their script-visible members, in the order of spec 006 M1. Read-only all the way down.</summary>
+    /// <summary>The built-in modules (the six of spec 006, then Administration of spec 033) and their script-visible members, in the order of spec 006 M1. Read-only all the way down.</summary>
     public static IReadOnlyList<ModuleInfo> All { get; } = Array.AsReadOnly(Ordered.Select(module => module.Info).ToArray());
 
     /// <summary>
@@ -242,6 +251,16 @@ public static class CityModules
                 ("hire_staff", "Hires one more health care worker. Gives back false when no hospital job is free or nobody is out of work.", new CityMethod([], HireStaff)),
                 ("fire_staff", "Lets one health care worker go. Gives back false and changes nothing when there is no staff left.", Shrink(city => city.Health.StaffCount, (city, count) => city.Health.StaffCount = count)),
             ]),
+        new CityModule(
+            "Administration",
+            "The city's administration. For now it divides the city into districts and sets which buildings each one allows.",
+            [
+                ("district_count", "How many districts the city has.", city => city.Administration.Districts.Count),
+            ],
+            [
+                ("create_district", "Creates a district called name on cells (x1, z1) to (x2, z2) for the zones given. False if the name or area is taken.", new CityMethod(["name", "x1", "z1", "x2", "z2", "...zones"], CreateDistrict)),
+                ("set_zones", "Changes the building types the district called name allows. Buildings already there stay. False if no such district.", new CityMethod(["name", "...zones"], SetZones)),
+            ]),
     ];
 
     /// <summary>The read-only build_cost of a module with buildings (spec 017 B5): always the Tuning cost, never a value of the city.</summary>
@@ -359,6 +378,70 @@ public static class CityModules
 
         city.Health.Budget = WithoutNegativeZero(amount);
         return true;
+    }
+
+    /// <summary>
+    /// Administration.create_district(name, x1, z1, x2, z2, ...zones) (spec 033 A3, A5): the arguments are checked left
+    /// to right before anything changes; a taken name or a shared cell gives false.
+    /// </summary>
+    private static bool CreateDistrict(CityState city, IReadOnlyList<object?> arguments)
+    {
+        var name = DistrictName(arguments[0]);
+        var corners = new int[4];
+        for (var i = 0; i < corners.Length; i++)
+        {
+            corners[i] = Corner(arguments[i + 1]);
+        }
+
+        var zones = Zones("create_district", arguments, 5);
+        return city.Administration.CreateDistrict(name, corners[0], corners[1], corners[2], corners[3], zones);
+    }
+
+    /// <summary>Administration.set_zones(name, ...zones) (spec 033 A4, A5): false only for a valid name no district has.</summary>
+    private static bool SetZones(CityState city, IReadOnlyList<object?> arguments)
+    {
+        var name = DistrictName(arguments[0]);
+        var zones = Zones("set_zones", arguments, 1);
+        return city.Administration.SetZones(name, zones);
+    }
+
+    private static string DistrictName(object? argument)
+        => argument is string name && AdministrationState.IsValidName(name)
+            ? name
+            : throw new BuiltinException(
+                $"A district name is a string with at least one character other than a space, but it was given {Given(argument)}.");
+
+    private static int Corner(object? argument)
+        => argument is double number && AdministrationState.IsValidCorner(number)
+            ? (int)number
+            : throw new BuiltinException($"A district corner is a whole number from -20 to 20, but it was given {Given(argument)}.");
+
+    /// <summary>The ZoneType values from <paramref name="first"/> on: one or more, each a ZoneType member.</summary>
+    private static ZoneType[] Zones(string method, IReadOnlyList<object?> arguments, int first)
+    {
+        var options = BuiltinEnums.Options(BuiltinEnums.ZoneType);
+        if (arguments.Count <= first)
+        {
+            throw new BuiltinException($"'{method}' needs one or more zones after the {(first == 1 ? "name" : "corners")}: {options}, but it was given none.");
+        }
+
+        var zones = new ZoneType[arguments.Count - first];
+        for (var i = first; i < arguments.Count; i++)
+        {
+            if (arguments[i] is not EnumValue { Enum: BuiltinEnums.ZoneType } value)
+            {
+                throw new BuiltinException($"A zone is one of {options}, but it was given {Given(arguments[i])}.");
+            }
+
+            zones[i - first] = value.Member switch
+            {
+                "HOUSING" => ZoneType.Housing,
+                "COMMERCIAL" => ZoneType.Commercial,
+                _ => ZoneType.Industry,
+            };
+        }
+
+        return zones;
     }
 
     /// <summary>

@@ -22,7 +22,7 @@ public sealed class CityState
     public HealthState Health { get; } = new();
 
     /// <summary>Spec 033: the city's districts. new CityState() has none.</summary>
-    public AdministrationState Administration => throw new NotImplementedException();
+    public AdministrationState Administration { get; } = new();
 }
 
 public sealed class PopulationState

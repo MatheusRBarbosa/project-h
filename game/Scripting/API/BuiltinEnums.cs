@@ -6,13 +6,14 @@ namespace ProjectH.Scripting.API;
 public sealed record EnumInfo(string Name, IReadOnlyList<string> Members);
 
 /// <summary>
-/// The language's built-in enums, TaxType and ServiceType (spec 020). Usable in every file without an import; their
+/// The language's built-in enums, TaxType and ServiceType (spec 020) and ZoneType (spec 033). Usable in every file without an import; their
 /// names are reserved. This is the one place their members and descriptions are written.
 /// </summary>
 public static class BuiltinEnums
 {
     internal const string TaxType = "TaxType";
     internal const string ServiceType = "ServiceType";
+    internal const string ZoneType = "ZoneType";
 
     // Each enum and member carries its description: spec 020 N7, drafted under D-042 / D-064.
     private static readonly BuiltinEnum[] Ordered =
@@ -31,11 +32,19 @@ public static class BuiltinEnums
             [
                 ("HEALTH", "Health care: hospitals and the staff who treat sick people."),
             ]),
+        new(
+            ZoneType,
+            "The kinds of building a district can allow. Use them with Administration.create_district and Administration.set_zones.",
+            [
+                ("HOUSING", "Houses, where people live."),
+                ("COMMERCIAL", "Commercial buildings: the shops."),
+                ("INDUSTRY", "Industry buildings: workshops that make goods."),
+            ]),
     ];
 
     private static readonly Dictionary<string, BuiltinEnum> ByName = Ordered.ToDictionary(item => item.Info.Name, StringComparer.Ordinal);
 
-    /// <summary>TaxType then ServiceType, members in N1 order. Read-only.</summary>
+    /// <summary>TaxType, ServiceType, then ZoneType, members in N1 order. Read-only.</summary>
     public static IReadOnlyList<EnumInfo> All { get; } = Array.AsReadOnly(Ordered.Select(item => item.Info).ToArray());
 
     /// <summary>N7. Case-sensitive. ArgumentNullException for null; ArgumentException for an unknown enum.</summary>

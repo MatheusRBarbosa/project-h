@@ -93,15 +93,17 @@ public sealed class CityGrid
             changed = true;
         }
 
-        // Pass 3: placing, in module order, each on the first free cell.
+        // Pass 3: placing, in module order, each on the first free cell it may take (spec 033 C1, C2).
+        var zoning = Zoning(state.Administration.Districts);
         foreach (var type in ModuleOrder)
         {
             var t = (int)type;
             while (_unplacedCount[t] > 0 && _placed.Count < _occupied.Length)
             {
-                while (_occupied[_searchFrom]) _searchFrom++;
-                _occupied[_searchFrom] = true;
-                _placed.Add((type, _searchFrom));
+                var index = zoning is null || type == BuildingType.Health ? FirstFree() : FirstFreeFor(type, zoning);
+                if (index < 0) break;
+                _occupied[index] = true;
+                _placed.Add((type, index));
                 _unplacedCount[t]--;
                 _placedCount[t]++;
                 changed = true;
@@ -110,6 +112,82 @@ public sealed class CityGrid
 
         if (changed) _snapshot = null;
         return changed;
+    }
+
+    /// <summary>The first free cell in fill order, anywhere. Only called while a cell is free.</summary>
+    private int FirstFree()
+    {
+        while (_occupied[_searchFrom]) _searchFrom++;
+        return _searchFrom;
+    }
+
+    /// <summary>
+    /// Spec 033 C1: the first free cell in fill order among the districts that allow <paramref name="type"/>, else the
+    /// first free cell outside every district, else -1.
+    /// </summary>
+    private int FirstFreeFor(BuildingType type, ZoneMask[] zoning)
+    {
+        var allowedBy = type switch
+        {
+            BuildingType.Housing => ZoneMask.Housing,
+            BuildingType.Commercial => ZoneMask.Commercial,
+            _ => ZoneMask.Industry,
+        };
+
+        var outside = -1;
+        for (var i = _searchFrom; i < _occupied.Length; i++)
+        {
+            if (_occupied[i]) continue;
+            var cell = zoning[i];
+            if ((cell & allowedBy) != 0) return i;
+            if (cell == ZoneMask.Outside && outside < 0) outside = i;
+        }
+
+        return outside;
+    }
+
+    /// <summary>
+    /// What each cell (by fill-order index) allows: the zones of the district it is in, or Outside. Null when the
+    /// city has no districts, so placing is exactly that of spec 026 (C3).
+    /// </summary>
+    private ZoneMask[]? Zoning(IReadOnlyList<District> districts)
+    {
+        if (districts.Count == 0) return null;
+
+        var zoning = new ZoneMask[_order.Count];
+        for (var i = 0; i < zoning.Length; i++)
+        {
+            var cell = _order[i];
+            foreach (var district in districts)
+            {
+                if (!district.Contains(cell.X, cell.Z)) continue;
+                var mask = ZoneMask.InDistrict;
+                foreach (var zone in district.Zones)
+                {
+                    mask |= zone switch
+                    {
+                        ZoneType.Housing => ZoneMask.Housing,
+                        ZoneType.Commercial => ZoneMask.Commercial,
+                        _ => ZoneMask.Industry,
+                    };
+                }
+
+                zoning[i] = mask;
+                break;
+            }
+        }
+
+        return zoning;
+    }
+
+    [Flags]
+    private enum ZoneMask
+    {
+        Outside = 0,
+        InDistrict = 1,
+        Housing = 2,
+        Commercial = 4,
+        Industry = 8,
     }
 
     /// <summary>The cells of a size x size grid, nearest the centre first (G2). Same exceptions as the constructor.</summary>

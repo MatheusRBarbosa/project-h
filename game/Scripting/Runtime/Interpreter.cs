@@ -878,6 +878,14 @@ internal sealed class Interpreter(
         return Error(at, $"'{name}' takes {values}{listed}, but it was given {given}.");
     }
 
+    /// <summary>Spec 033 A5: "'set_zones' takes 1 value and then one or more zones (name, ...zones), but it was given 0."</summary>
+    private static ScriptException WrongVariadicArgumentCount(Token at, string name, CityMethod method, int given)
+    {
+        var values = method.FixedCount == 1 ? "1 value" : $"{method.FixedCount} values";
+        var rest = method.Parameters[^1][CityMethod.VariadicMark.Length..];
+        return Error(at, $"'{name}' takes {values} and then one or more {rest} ({string.Join(", ", method.Parameters)}), but it was given {given}.");
+    }
+
     // ---- Members ----
 
     /// <summary>The built-in module before the '.', when the running file imports one of that name. Null otherwise.</summary>
@@ -1141,9 +1149,11 @@ internal sealed class Interpreter(
             arguments[i] = _value;
         }
 
-        if (arguments.Length != method.Parameters.Count)
+        if (method.IsVariadic ? arguments.Length < method.FixedCount : arguments.Length != method.Parameters.Count)
         {
-            throw WrongArgumentCount(member, name, method.Parameters, arguments.Length);
+            throw method.IsVariadic
+                ? WrongVariadicArgumentCount(member, name, method, arguments.Length)
+                : WrongArgumentCount(member, name, method.Parameters, arguments.Length);
         }
 
         try
