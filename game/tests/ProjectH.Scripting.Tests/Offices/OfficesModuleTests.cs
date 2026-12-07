@@ -84,10 +84,11 @@ public class OfficesModuleTests
 {
     // ---- AC-1 ----
 
+    /// <summary>Restated by spec 040 (A1): Security comes eleventh, after Offices.</summary>
     [Fact]
     public void AC1_CityModules_All_lists_the_nine_modules_as_before_then_Offices()
         => Assert.Equal(
-            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices"],
+            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security"],
             CityModules.All.Select(module => module.Name).ToArray());
 
     [Fact]

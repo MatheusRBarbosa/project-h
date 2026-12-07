@@ -16,6 +16,7 @@ extends "res://tests/godot/spec014_window_fit.gd"
 ## bottom edge (the Offices box is below Administration) and each box is a quarter of the height; the boxes scroll inside
 ## themselves (G3b, G3c), which replaces "every row without scrolling": every row is inside its box or in its box's
 ## scroll area, which clips it.
+## Restated by spec 040 (G4, AC-28): eleven boxes, still four rows; Administration is still the seventh, Offices below it.
 ##
 ## Like spec014_window_fit.gd, this script runs only its own checks (`_run_all` below).
 ##
@@ -96,8 +97,8 @@ func _expect_seventh_box(window: Vector2i) -> void:
 	if sandbox == null:
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 10:
-		problem("In a %d x %d window: expected ten boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
+	if boxes.size() != 11:
+		problem("In a %d x %d window: expected eleven boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
 		return
 	var labels := _labels_in(boxes[6])
 	expect_eq(labels[0].text if not labels.is_empty() else "(no visible label)", "Administration", "The title of the seventh box")
@@ -128,8 +129,8 @@ func _expect_rows_inside(window: Vector2i) -> void:
 	if sandbox == null:
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 10:
-		problem("In a %d x %d window: expected ten boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
+	if boxes.size() != 11:
+		problem("In a %d x %d window: expected eleven boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
 	for box in boxes:
 		var rect := box.get_global_rect()
 		var labels := _labels_in(box)

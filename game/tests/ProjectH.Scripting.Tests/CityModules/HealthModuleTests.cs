@@ -136,7 +136,8 @@ public class HealthModuleTests
         { "Health", "waiting_time", "How many months, on average, the people in the queue have been waiting." },
         { "Health", "unattended_patients", "How many sick people are waiting for a free hospital room." },
         { "Health", "hire_staff", "Hires one more health care worker. Gives back false when no hospital job is free or nobody is out of work." },
-        { "Population", "happiness", "How happy people are, from 0 to 100. For now it drops when sick people wait long for a hospital." },
+        // Restated by spec 040 (G6): the happiness text names Telecom signal and crime.
+        { "Population", "happiness", "How happy people are, from 0 to 100. Telecom signal raises it; long waits for a hospital and crime lower it." },
     };
 
     [Theory]

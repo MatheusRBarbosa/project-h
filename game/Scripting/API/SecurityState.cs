@@ -1,0 +1,52 @@
+namespace ProjectH.Scripting.API;
+
+/// <summary>
+/// Spec 040: the city's police (stations, officers, patrol cars) and its prisons. The script methods of the Security module
+/// and the month step (M0, M4, M7, item S) change it. new CityState(): every value 0, no prisoner.
+/// Contract written by the qa-agent at RED: the values the host sets are plain properties (no rule lives here); the
+/// values worked out from them are stubs for the game-agent.
+/// </summary>
+public sealed class SecurityState
+{
+    /// <summary>The crime index, 0 to 100, whole (S, eased).</summary>
+    public double Crime { get; set; }
+
+    /// <summary>How hard the police works: Capacity x Utilities.essential_supply / 100 (M0).</summary>
+    public double Capacity { get; set; }
+
+    /// <summary>Police stations.</summary>
+    public int BuildingCount { get; set; }
+
+    /// <summary>Police officers.</summary>
+    public int StaffCount { get; set; }
+
+    /// <summary>Prisons.</summary>
+    public int PrisonCount { get; set; }
+
+    /// <summary>People the patrols arrested this month (S).</summary>
+    public int Arrests { get; set; }
+
+    /// <summary>People arrested this month who were let go because the prisons were full (S).</summary>
+    public int LetGo { get; set; }
+
+    /// <summary>A4: the prisoners, in admission order (oldest first). Hidden from scripts.</summary>
+    public List<Prisoner> Inmates { get; set; } = new();
+
+    /// <summary>People in prison: the number of <see cref="Inmates"/>.</summary>
+    public int Prisoners => throw new NotImplementedException();
+
+    /// <summary>BuildingCount x CarsPerStation.</summary>
+    public int CarCount => throw new NotImplementedException();
+
+    /// <summary>min(car_count, floor(staff_count / OfficersPerCar)).</summary>
+    public int CarsOnDuty => throw new NotImplementedException();
+
+    /// <summary>PrisonCount x PrisonPlaces.</summary>
+    public int PrisonPlaces => throw new NotImplementedException();
+
+    /// <summary>StaffCount x ServiceSalary.</summary>
+    public double OperationalCost => throw new NotImplementedException();
+}
+
+/// <summary>Spec 040 A4: one prisoner, with the months left of its sentence.</summary>
+public sealed record Prisoner(int MonthsLeft);

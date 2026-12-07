@@ -31,18 +31,20 @@ public class DescriptionsTests
     /// Spec 037 (table E4): the Telecom module and its ten members are added.
     /// Spec 039 (table G5): Economy's office_tax_rate and the Offices module are added, and the text of Commercial is
     /// replaced.
+    /// Spec 040 (table G6): the Security module and its twenty members are added, and the texts of Population.happiness,
+    /// Economy.expenses and Health.capacity are replaced.
     /// </summary>
     public static readonly (string Module, string Member, string Text)[] TableD =
     [
         ("Population", "", "The people who live in the city: how many there are, how fast their number grows and how happy they are."),
         ("Population", "count", "How many people live in the city. It changes at the start of every month."),
         ("Population", "growth", "People expected to move in at the start of next month (below 0: to leave). Houses limit how many can come."),
-        ("Population", "happiness", "How happy people are, from 0 to 100. For now it drops when sick people wait long for a hospital."),
+        ("Population", "happiness", "How happy people are, from 0 to 100. Telecom signal raises it; long waits for a hospital and crime lower it."), // spec 040 G6
         ("Population", "employment_rate", "The percentage of people who have a job."),
         ("Economy", "", "The city's money: what comes in, what goes out, and the tax rates you choose."),
         ("Economy", "budget", "The money the city has available to spend right now."),
         ("Economy", "income", "The money that came into the city last month, from taxes and utility sold."),
-        ("Economy", "expenses", "The money the city spent last month: upkeep of its buildings, health care and utility bought by itself."),
+        ("Economy", "expenses", "The money the city spent last month: upkeep of its buildings, health care, police and utility bought by itself."), // spec 040 G6
         ("Economy", "profit", "Income minus expenses. Below 0 means the city spends more than it earns."),
         ("Economy", "housing_tax_rate", "Tax on houses, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.HOUSING, rate)."),
         ("Economy", "commercial_tax_rate", "Tax on commercial buildings, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.COMMERCIAL, rate)."),
@@ -84,7 +86,7 @@ public class DescriptionsTests
         ("Industry", "contract", "Removes one industry building. Gives back false and changes nothing when there are none left."),
         ("Health", "", "Hospitals and the staff who take care of sick people."),
         ("Health", "demand", "The percentage of people who fell ill this month."),
-        ("Health", "capacity", "How hard health care works, as a percentage. Always 100 for now."),
+        ("Health", "capacity", "How hard health care works, as a percentage. It follows the utility supply of essential buildings, served first."), // spec 040 G6
         ("Health", "building_count", "How many hospitals the city has."),
         ("Health", "staff_count", "How many people work in health care."),
         ("Health", "waiting_time", "How many months, on average, the people in the queue have been waiting."),
@@ -141,6 +143,27 @@ public class DescriptionsTests
         ("Offices", "build_cost", "What one office building costs to build."),
         ("Offices", "expand", "Builds one office building for its build cost. Returns false if the budget is too small."),
         ("Offices", "contract", "Removes one office building. Returns false if there is none."),
+        ("Security", "", "The city's police: stations with patrol cars, and prisons. Patrols lower crime, and crime makes people less happy."),
+        ("Security", "crime", "How much crime there is, from 0 to 100. Unemployment, unhappiness and city size raise it; police patrols lower it."),
+        ("Security", "capacity", "How hard the police works, as a percentage. It follows the utility supply of essential buildings, served first."),
+        ("Security", "building_count", "Number of police stations."),
+        ("Security", "staff_count", "Police officers employed. They crew the patrol cars."),
+        ("Security", "car_count", "Patrol cars of all police stations. Each station comes with its own cars."),
+        ("Security", "cars_on_duty", "Patrol cars with a full crew of officers. Every one of them patrols each month."),
+        ("Security", "prison_count", "Number of prisons."),
+        ("Security", "prison_places", "How many prisoners the prisons can hold."),
+        ("Security", "prisoners", "People in prison. They do not work, and are released when their sentence ends."),
+        ("Security", "arrests", "People the patrols arrested this month."),
+        ("Security", "let_go", "People arrested this month who were let go because the prisons were full."),
+        ("Security", "operational_cost", "What the police costs each month in officers' salaries."),
+        ("Security", "build_cost", "What one police station costs to build."),
+        ("Security", "prison_cost", "What one prison costs to build."),
+        ("Security", "expand", "Builds one police station, with its patrol cars, for its build cost. Returns false if the budget is too small."),
+        ("Security", "contract", "Removes one police station. Returns false if there is none."),
+        ("Security", "hire_staff", "Hires one police officer, when a station has a free place and someone is unemployed. Returns false otherwise."),
+        ("Security", "fire_staff", "Lets one police officer go. Returns false if there is none."),
+        ("Security", "build_prison", "Builds one prison next to a police station. Returns false if no station has a free cell next to it, or money is short."),
+        ("Security", "remove_prison", "Removes one prison. Returns false if there is none. Prisoners who no longer fit are released."),
     ];
 
     public static TheoryData<string, string, string> TableDRows()

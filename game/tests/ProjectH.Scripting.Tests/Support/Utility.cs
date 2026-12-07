@@ -22,13 +22,19 @@ public static class Utility
     /// <summary>Spec 039 table H: utility one office uses a month (C2).</summary>
     public const double PerOffice = 4;
 
-    /// <summary>D1 step 1: what the city's buildings use in a month. Spec 039 C2 adds the offices.</summary>
+    /// <summary>Spec 040 table H: utility one police station and one prison use a month (F2).</summary>
+    public const double PerStation = 5;
+    public const double PerPrison = 8;
+
+    /// <summary>D1 step 1: what the city's buildings use in a month. Spec 039 C2 adds the offices, spec 040 F2 the police stations and prisons.</summary>
     public static double Consumption(CityState city)
         => city.Housing.BuildingCount * PerHouse
             + city.Commercial.BuildingCount * PerShop
             + city.Industry.BuildingCount * PerWorkshop
             + city.Health.BuildingCount * PerHospital
-            + city.Offices.BuildingCount * PerOffice; // spec 039 C2
+            + city.Offices.BuildingCount * PerOffice // spec 039 C2
+            + city.Security.BuildingCount * PerStation // spec 040 F2
+            + city.Security.PrisonCount * PerPrison;
 
     /// <summary>
     /// AC-18: Utilities.Ordered = the city's consumption (never below 0) and SurplusMode.Waste, set by the host before a

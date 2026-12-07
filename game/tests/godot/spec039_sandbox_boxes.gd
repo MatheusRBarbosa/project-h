@@ -4,6 +4,9 @@ extends "res://tests/godot/spec037_sandbox_boxes.gd"
 ## hairline stay at the top and its rows sit in one vertical scroll area (G3b) that scrolls when the rows are taller
 ## than it, and only then shows a scroll bar (G3c); rows are 4 units apart (G3d); a refresh keeps the scroll position
 ## (G3e). At 1152 x 648 and at 1920 x 1080.
+## Restated by spec 040 (G4, AC-28): eleven boxes; Offices is still the tenth at the left of the fourth row, with Security
+## beside it, so "alone" no longer holds; every rule of G3a to G3e applies to the eleven (spec040_sandbox_boxes.gd adds
+## Security's place and its scrolling).
 ##
 ## Built on spec 037's, 035's and 033's box checks: "laid out at W x H" is spec014_window_fit.gd's (the sandbox full rect
 ## in the root window sized W x H, real frames passing), geometry is read in game units (get_global_rect) at both sizes
@@ -30,15 +33,15 @@ const ROW_SEPARATION := 4
 const UTILITIES_LAST_ROW := "export_revenue"
 
 const OFFICES_BOX_CHECKS: Array[String] = [
-	"AC22_at_1920_by_1080_ten_boxes_in_tree_order_the_nine_of_today_then_Offices_at_row_4_column_1",
-	"AC22_at_1920_by_1080_all_ten_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
+	"AC22_at_1920_by_1080_eleven_boxes_in_tree_order_Offices_tenth_at_row_4_column_1",
+	"AC22_at_1920_by_1080_all_eleven_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
 	"AC22_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC22_at_1920_by_1080_Utilities_shows_a_scroll_bar_and_scrolled_to_its_end_export_revenue_is_fully_inside_its_scroll_area",
 	"AC22_at_1920_by_1080_a_scroll_bar_shows_exactly_when_a_boxs_rows_are_taller_than_its_scroll_area_and_Administration_has_none",
 	"AC22_at_1920_by_1080_the_rows_container_of_every_box_has_a_separation_of_4",
 	"AC22_at_1920_by_1080_Refresh_leaves_the_Utilities_scroll_position_unchanged",
-	"AC22_at_1152_by_648_ten_boxes_in_tree_order_the_nine_of_today_then_Offices_at_row_4_column_1",
-	"AC22_at_1152_by_648_all_ten_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
+	"AC22_at_1152_by_648_eleven_boxes_in_tree_order_Offices_tenth_at_row_4_column_1",
+	"AC22_at_1152_by_648_all_eleven_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
 	"AC22_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC22_at_1152_by_648_Utilities_shows_a_scroll_bar_and_scrolled_to_its_end_export_revenue_is_fully_inside_its_scroll_area",
 	"AC22_at_1152_by_648_a_scroll_bar_shows_exactly_when_a_boxs_rows_are_taller_than_its_scroll_area_and_Administration_has_none",
@@ -68,11 +71,11 @@ func _run_all() -> void:
 	quit(1 if _failed > 0 else 0)
 
 
-func AC22_at_1920_by_1080_ten_boxes_in_tree_order_the_nine_of_today_then_Offices_at_row_4_column_1() -> void:
+func AC22_at_1920_by_1080_eleven_boxes_in_tree_order_Offices_tenth_at_row_4_column_1() -> void:
 	await _expect_tenth_box(BIG)
 
 
-func AC22_at_1920_by_1080_all_ten_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
+func AC22_at_1920_by_1080_all_eleven_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
 	await _expect_g3a(BIG)
 
 
@@ -96,11 +99,11 @@ func AC22_at_1920_by_1080_Refresh_leaves_the_Utilities_scroll_position_unchanged
 	await _expect_refresh_keeps_scroll(BIG)
 
 
-func AC22_at_1152_by_648_ten_boxes_in_tree_order_the_nine_of_today_then_Offices_at_row_4_column_1() -> void:
+func AC22_at_1152_by_648_eleven_boxes_in_tree_order_Offices_tenth_at_row_4_column_1() -> void:
 	await _expect_tenth_box(SMALL)
 
 
-func AC22_at_1152_by_648_all_ten_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
+func AC22_at_1152_by_648_all_eleven_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
 	await _expect_g3a(SMALL)
 
 
@@ -126,11 +129,12 @@ func AC22_at_1152_by_648_Refresh_leaves_the_Utilities_scroll_position_unchanged(
 
 # --- Helpers ---------------------------------------------------------------------------------------
 
-## The ten boxes of a sandbox laid out in `window`; empty, with the problem reported, when there are not ten.
-func _ten_boxes(sandbox: Control, window: Vector2i) -> Array[PanelContainer]:
+## The boxes of a sandbox laid out in `window`, one per module (MODULES); empty, with the problem reported, when there are
+## not that many. Restated by spec 040 (G4): eleven, Security last.
+func _the_boxes(sandbox: Control, window: Vector2i) -> Array[PanelContainer]:
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 10:
-		problem("In a %d x %d window: expected ten boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
+	if boxes.size() != MODULES.size():
+		problem("In a %d x %d window: expected %d boxes under %%ModuleBoxes, found %d." % [window.x, window.y, MODULES.size(), boxes.size()])
 		return [] as Array[PanelContainer]
 	return boxes
 
@@ -200,7 +204,7 @@ func _expect_tenth_box(window: Vector2i) -> void:
 	var sandbox: Control = await _boxes_sandbox(window)
 	if sandbox == null:
 		return
-	var boxes := _ten_boxes(sandbox, window)
+	var boxes := _the_boxes(sandbox, window)
 	if boxes.is_empty():
 		return
 	var titles: Array[String] = []
@@ -226,7 +230,7 @@ func _expect_g3a(window: Vector2i) -> void:
 	var sandbox: Control = await _boxes_sandbox(window)
 	if sandbox == null:
 		return
-	var boxes := _ten_boxes(sandbox, window)
+	var boxes := _the_boxes(sandbox, window)
 	if boxes.is_empty():
 		return
 	var area := sandbox.get_global_rect()
@@ -250,7 +254,7 @@ func _expect_title_and_scroll_area(window: Vector2i) -> void:
 	var sandbox: Control = await _boxes_sandbox(window)
 	if sandbox == null:
 		return
-	var boxes := _ten_boxes(sandbox, window)
+	var boxes := _the_boxes(sandbox, window)
 	for index in boxes.size():
 		var box := boxes[index]
 		var what := "In a %d x %d window, the %s box" % [window.x, window.y, MODULES[index]]
@@ -285,7 +289,7 @@ func _expect_utilities_scrolls(window: Vector2i) -> void:
 	var sandbox: Control = await _boxes_sandbox(window)
 	if sandbox == null:
 		return
-	if _ten_boxes(sandbox, window).is_empty():
+	if _the_boxes(sandbox, window).is_empty():
 		return
 	var box := _box(sandbox, "Utilities")
 	if box == null:
@@ -319,7 +323,7 @@ func _expect_scroll_bars(window: Vector2i) -> void:
 	var sandbox: Control = await _boxes_sandbox(window)
 	if sandbox == null:
 		return
-	var boxes := _ten_boxes(sandbox, window)
+	var boxes := _the_boxes(sandbox, window)
 	for index in boxes.size():
 		var box := boxes[index]
 		var what := "In a %d x %d window, the %s box" % [window.x, window.y, MODULES[index]]
@@ -341,7 +345,7 @@ func _expect_row_separation(window: Vector2i) -> void:
 	var sandbox: Control = await _boxes_sandbox(window)
 	if sandbox == null:
 		return
-	var boxes := _ten_boxes(sandbox, window)
+	var boxes := _the_boxes(sandbox, window)
 	for index in boxes.size():
 		var what := "In a %d x %d window, the %s box" % [window.x, window.y, MODULES[index]]
 		var rows := _rows_container_of(boxes[index], what)
@@ -356,7 +360,7 @@ func _expect_refresh_keeps_scroll(window: Vector2i) -> void:
 	var sandbox: Control = await _boxes_sandbox(window)
 	if sandbox == null:
 		return
-	if _ten_boxes(sandbox, window).is_empty():
+	if _the_boxes(sandbox, window).is_empty():
 		return
 	var box := _box(sandbox, "Utilities")
 	if box == null:

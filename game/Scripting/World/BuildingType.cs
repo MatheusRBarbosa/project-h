@@ -16,4 +16,10 @@ public enum BuildingType
 
     /// <summary>Spec 039 F1: an office building, placed after utility plants. Contract written by the qa-agent at RED.</summary>
     Office,
+
+    /// <summary>Spec 040 G1: a police station, placed after offices. Contract written by the qa-agent at RED.</summary>
+    PoliceStation,
+
+    /// <summary>Spec 040 G1: a prison, on one of the 8 cells around a police station (D-116). Contract written by the qa-agent at RED.</summary>
+    Prison,
 }

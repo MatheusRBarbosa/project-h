@@ -38,14 +38,14 @@ public class TelecomCodeAssistTests
 
     [Fact]
     public void AC28_import_lines_offer_every_module_Telecom_ninth() // restated by spec 039: Offices tenth
-        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices", "import |");
+        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security", "import |"); // spec 040: Security eleventh
 
     [Fact]
     public void AC28_once_imported_Telecom_is_not_offered_again_on_an_import_line()
     {
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "Telecom" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Offices", "import Telecom\nimport |");
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Offices Security", "import Telecom\nimport |"); // spec 040: Security
     }
 
     // ---- E3: where a name is typed ----

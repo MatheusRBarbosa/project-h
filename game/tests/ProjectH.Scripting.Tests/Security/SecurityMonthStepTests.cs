@@ -1,0 +1,690 @@
+using System.Globalization;
+using ProjectH.Scripting.API;
+using ProjectH.Scripting.Simulation;
+
+namespace ProjectH.Scripting.Tests.Security;
+
+/// <summary>
+/// Spec 040 "Crime" (AC-8 to AC-13), "Arrests and prisons" (AC-14 to AC-20), "Money and utility" (AC-21 to AC-23) and
+/// "Prisoners and houses" (AC-34 to AC-36), with the rules of sections B to F they rest on, on the public contract
+/// <see cref="CitySimulation"/>. "Step" is one CitySimulation.Step with a scripted random source that always gives the lower
+/// limit: 1 for the health demand and 1 for each new patient's care, as City H asks. "Enough utility" is
+/// <see cref="Utility.OrderConsumption"/> (Utilities.Ordered = consumption, which counts UtilityPerStation 5 and
+/// UtilityPerPrison 8, F2) right before each Step. Every value not named is 0. Money and percentages are compared within
+/// 0.001.
+///
+/// City H (the spec's): 100 people, 20 houses, 1 hospital with 5 staff, no towers, enough utility and draws of 1. Its one
+/// new patient is treated at once, so with no towers happiness is 95 − 0.2 × crime before the Step; it has 5 employed and,
+/// with no officers, 95 unemployed; its count stays 100.
+///
+/// AC-20 (nobody is educated, so low_education_share is 1) is every expected value below, which the spec works out with
+/// share 1, and SecurityModuleTests.AC20_*. AC-23 ("with no station, no prison and no people every existing month-step test
+/// gives its expected values") is the existing month-step suites (Simulation/, Utilities/UtilitiesMonthStepTests.cs,
+/// Telecom/TelecomMonthStepTests.cs, Offices/OfficesMonthStepTests.cs), of which only
+/// HealthQueueTests.AC2_no_hospital_the_queue_grows_second_month changes (restated), plus AC23_ below.
+/// </summary>
+public class SecurityMonthStepTests
+{
+    private const double Tolerance = 0.001;
+
+    private sealed class LowestRandom : IRandomSource
+    {
+        public int Next(int minInclusive, int maxInclusive) => minInclusive;
+    }
+
+    private static CityState Step(CityState city)
+    {
+        new CitySimulation(new LowestRandom()).Step(city);
+        return city;
+    }
+
+    /// <summary>"Enough utility", then a Step.</summary>
+    private static CityState StepWithEnoughUtility(CityState city) => Step(Utility.OrderConsumption(city));
+
+    /// <summary>City H, with <paramref name="more"/> applied after it.</summary>
+    private static CityState CityH(Action<CityState>? more = null)
+        => SecurityScript.City(people: 100, houses: 20, more: city =>
+        {
+            city.Health.BuildingCount = 1;
+            city.Health.StaffCount = 5;
+            more?.Invoke(city);
+        });
+
+    /// <summary>City H plus 1 station with 6 officers (AC-11), and <paramref name="prisons"/> prisons.</summary>
+    private static CityState CityHWithPolice(int prisons = 0, Action<CityState>? more = null)
+        => CityH(city =>
+        {
+            city.Security.BuildingCount = 1;
+            city.Security.StaffCount = 6;
+            city.Security.PrisonCount = prisons;
+            more?.Invoke(city);
+        });
+
+    private static Prisoner[] Prisoners(int count, int monthsLeft) => Enumerable.Range(0, count).Select(_ => new Prisoner(monthsLeft)).ToArray();
+
+    private static string Months(CityState city) => "[" + string.Join(", ", city.Security.Inmates.Select(prisoner => prisoner.MonthsLeft)) + "]";
+
+    /// <summary>Collects every mismatch of one criterion and fails once, listing them all.</summary>
+    private sealed class Expect(string when)
+    {
+        private readonly List<string> _problems = [];
+
+        public Expect Number(string what, double actual, double expected)
+        {
+            if (!(Math.Abs(actual - expected) <= Tolerance))
+            {
+                _problems.Add($"{what}: expected {expected.ToString(CultureInfo.InvariantCulture)} (within {Tolerance}), got {actual.ToString(CultureInfo.InvariantCulture)}.");
+            }
+
+            return this;
+        }
+
+        /// <summary>A read that throws (a stub at RED) is a mismatch, not a crash, so the other values are still listed.</summary>
+        public Expect Number(string what, Func<double> actual, double expected)
+        {
+            double value;
+            try
+            {
+                value = actual();
+            }
+            catch (Exception exception)
+            {
+                _problems.Add($"{what}: expected {expected.ToString(CultureInfo.InvariantCulture)}, but reading it threw {exception.GetType().Name}.");
+                return this;
+            }
+
+            return Number(what, value, expected);
+        }
+
+        public Expect Text(string what, string actual, string expected)
+        {
+            if (actual != expected)
+            {
+                _problems.Add($"{what}: expected \"{expected}\", got \"{actual}\".");
+            }
+
+            return this;
+        }
+
+        /// <summary>What a script reads: CityModules.ReadText(city, module, name).</summary>
+        public Expect Reads(CityState city, string module, string name, string expected)
+        {
+            string actual;
+            try
+            {
+                actual = CityModules.ReadText(city, module, name);
+            }
+            catch (Exception exception)
+            {
+                actual = $"{exception.GetType().Name}: {exception.Message}";
+            }
+
+            return Text($"ReadText(\"{module}\", \"{name}\")", actual, expected);
+        }
+
+        public void Check() => Assert.True(_problems.Count == 0, $"{when}:\n  " + string.Join("\n  ", _problems));
+    }
+
+    // ---- AC-8: causes ----
+
+    [Fact]
+    public void AC8_city_H_without_police_crime_25_after_one_Step_then_happiness_90_and_crime_39()
+    {
+        var city = CityH();
+
+        StepWithEnoughUtility(city);
+
+        new Expect("City H, no Security buildings, after one Step (raw = 0.5 x 95 + 0.3 x 5 + 1 = 50)")
+            .Number("Security.Crime", city.Security.Crime, 25)
+            .Number("Population.Happiness (crime was 0 before the Step)", city.Population.Happiness, 95)
+            .Number("Population.Count", city.Population.Count, 100)
+            .Reads(city, "Security", "crime", "25")
+            .Check();
+
+        StepWithEnoughUtility(city);
+
+        new Expect("City H after a second Step (raw 51.5, target 52)")
+            .Number("Population.Happiness (95 − 0.2 x 25)", city.Population.Happiness, 90)
+            .Number("Security.Crime", city.Security.Crime, 39)
+            .Number("Population.Count", city.Population.Count, 100)
+            .Check();
+    }
+
+    // ---- AC-9: city size ----
+
+    [Fact]
+    public void AC9_200_people_give_crime_26_after_one_Step()
+    {
+        var city = SecurityScript.City(people: 200, houses: 40, more: city =>
+        {
+            city.Health.BuildingCount = 1;
+            city.Health.StaffCount = 5;
+        });
+
+        StepWithEnoughUtility(city);
+
+        new Expect("200 people, 40 houses, 1 hospital with 5 staff, after one Step (raw = 0.5 x 97.5 + 0.3 x 5 + 2 = 52.25)")
+            .Number("Utilities.Consumption (40 + 10)", city.Utilities.Consumption, 50)
+            .Number("Population.Happiness", city.Population.Happiness, 95)
+            .Number("Security.Crime", city.Security.Crime, 26)
+            .Check();
+    }
+
+    /// <summary>D5: city size adds at most CrimeSizeMax (20): 5000 people add 20, not 50.</summary>
+    [Fact]
+    public void AC9_D5_city_size_adds_at_most_20_points()
+    {
+        // 5000 people in 1000 houses, no jobs (unemployed_share 100) and no hospital: 5000 x 1 % = 50 new patients wait.
+        var city = SecurityScript.City(people: 5000, houses: 1000);
+
+        StepWithEnoughUtility(city);
+
+        // Health: 50 new patients, no room, all wait 1 month: happiness = 95 − 10 x 1 − 2 x 1 = 83.
+        // raw = clamp(0.5 x 100 + 0.3 x 17 + min(20, 50), 0, 100) = 75.1, target 75, half from 0: 38 (37.5 away from zero).
+        new Expect("5000 people, 1000 houses, no jobs, no hospital, after one Step")
+            .Number("Population.Happiness", city.Population.Happiness, 83)
+            .Number("Security.Crime", city.Security.Crime, 38)
+            .Check();
+    }
+
+    // ---- AC-10: crime lowers happiness ----
+
+    [Theory]
+    [InlineData(50, 85, 25)]
+    [InlineData(100, 75, 50)]
+    public void AC10_crime_set_by_the_host_lowers_happiness_and_eases_toward_0_with_no_people(double crime, double happiness, double crimeAfter)
+    {
+        var city = SecurityScript.City(houses: 20, more: city => city.Security.Crime = crime);
+
+        StepWithEnoughUtility(city);
+
+        new Expect($"0 people, 20 houses, Security.Crime {crime} set by the host, after a Step")
+            .Number("Utilities.Consumption", city.Utilities.Consumption, 20)
+            .Number("Population.Happiness (95 − 0.2 x crime)", city.Population.Happiness, happiness)
+            .Number("Security.Crime (no people: target 0)", city.Security.Crime, crimeAfter)
+            .Check();
+    }
+
+    /// <summary>E1: happiness is clamped to 0 to 100: crime 100 with a long health queue does not go below 0.</summary>
+    [Fact]
+    public void AC10_E1_happiness_never_goes_below_0()
+    {
+        var city = SecurityScript.City(people: 100, houses: 20, more: city =>
+        {
+            city.Security.Crime = 100;
+            city.Health.Queue.AddRange(Enumerable.Range(0, 50).Select(_ => new Patient(4, 8)));
+        });
+
+        StepWithEnoughUtility(city);
+
+        Assert.Equal(0, city.Population.Happiness);
+    }
+
+    // ---- AC-11: police ----
+
+    [Fact]
+    public void AC11_one_station_with_6_officers_brings_crime_to_5_after_one_Step()
+    {
+        var city = CityHWithPolice();
+
+        StepWithEnoughUtility(city);
+
+        new Expect("City H plus 1 station with 6 officers, after one Step (raw 47, coverage 1, police 0.8, target 9.4)")
+            .Number("Utilities.Consumption (20 + 10 + 5)", city.Utilities.Consumption, 35)
+            .Number("Security.Arrests (crime was 0)", city.Security.Arrests, 0)
+            .Number("Security.Crime", city.Security.Crime, 5)
+            .Number("Population.EmploymentRate (5 health staff and 6 officers of 100)", city.Population.EmploymentRate, 11)
+            .Number("Security.StaffCount", city.Security.StaffCount, 6)
+            .Number("Security.Capacity", city.Security.Capacity, 100)
+            .Reads(city, "Security", "arrests", "0")
+            .Reads(city, "Security", "crime", "5")
+            .Reads(city, "Security", "cars_on_duty", "3")
+            .Check();
+    }
+
+    /// <summary>B1: "Officers are never hired automatically": a station with jobs free and 95 unemployed stays without officers.</summary>
+    [Fact]
+    public void AC11_B1_officers_are_never_hired_by_the_month_step()
+    {
+        var city = CityH(city => city.Security.BuildingCount = 1);
+
+        StepWithEnoughUtility(city);
+        StepWithEnoughUtility(city);
+
+        Assert.Equal(0, city.Security.StaffCount);
+    }
+
+    // ---- AC-12: capacity follows the essential supply ----
+
+    [Theory]
+    [InlineData(7.5, 50, 0, 50, 10)]
+    [InlineData(17.5, 100, 12.5, 100, 5)]
+    [InlineData(0, 0, 0, 0, 24)]
+    public void AC12_on_a_self_supplied_city_capacity_follows_the_essential_supply(
+        double ordered, double essentialSupply, double supply, double capacity, double crime)
+    {
+        var city = CityHWithPolice(more: city => city.Utilities.SelfSupplied = true);
+        city.Utilities.Ordered = ordered;
+
+        Step(city);
+
+        new Expect($"The city of AC-11, self-supplied, Utilities.Ordered {ordered} before the Step")
+            .Number("Utilities.Consumption", city.Utilities.Consumption, 35)
+            .Number("Utilities.EssentialSupply (essential need 15: the hospital's 10 and the station's 5)", city.Utilities.EssentialSupply, essentialSupply)
+            .Number("Utilities.Supply", city.Utilities.Supply, supply)
+            .Number("Security.Capacity", city.Security.Capacity, capacity)
+            .Number("Security.Crime", city.Security.Crime, crime)
+            .Reads(city, "Security", "capacity", capacity.ToString(CultureInfo.InvariantCulture))
+            .Check();
+    }
+
+    // ---- AC-13: the loop settles ----
+
+    [Fact]
+    public void AC13_city_H_without_police_settles_at_crime_53_and_happiness_84_4()
+    {
+        var city = CityH();
+        var crimes = new List<double>();
+
+        for (var month = 0; month < 12; month++)
+        {
+            StepWithEnoughUtility(city);
+            crimes.Add(city.Security.Crime);
+        }
+
+        Assert.Equal([25, 39, 46, 50, 52, 53, 53, 53, 53, 53, 53, 53], crimes.ToArray());
+        new Expect("City H after 12 Steps")
+            .Number("Population.Happiness (95 − 0.2 x 53)", city.Population.Happiness, 84.4)
+            .Number("Population.Count", city.Population.Count, 100)
+            .Check();
+    }
+
+    // ---- AC-14 to AC-16: arrests and prisons ----
+
+    [Fact]
+    public void AC14_arrests_go_to_prison()
+    {
+        var city = CityHWithPolice(prisons: 1, more: city => city.Security.Crime = 50);
+
+        StepWithEnoughUtility(city);
+
+        new Expect("City H plus 1 station with 6 officers and 1 prison, crime 50, after the Step (raw 48.5, target 9.7)")
+            .Number("Utilities.Consumption (20 + 10 + 5 + 8)", city.Utilities.Consumption, 43)
+            .Number("Population.Happiness (95 − 0.2 x 50)", city.Population.Happiness, 85)
+            .Number("Security.Arrests", city.Security.Arrests, 3)
+            .Number("Security.Prisoners", () => city.Security.Prisoners, 3)
+            .Number("Security.Inmates.Count", city.Security.Inmates.Count, 3)
+            .Number("Security.LetGo", city.Security.LetGo, 0)
+            .Number("Security.Crime", city.Security.Crime, 30)
+            .Number("Population.Count", city.Population.Count, 100)
+            .Text("the new prisoners' months left", Months(city), "[6, 6, 6]")
+            .Reads(city, "Security", "arrests", "3")
+            .Reads(city, "Security", "prisoners", "3")
+            .Reads(city, "Security", "let_go", "0")
+            .Check();
+    }
+
+    [Fact]
+    public void AC15_with_no_prison_the_arrests_are_let_go_and_police_keeps_only_its_deterrence()
+    {
+        var city = CityHWithPolice(more: city => city.Security.Crime = 50);
+
+        StepWithEnoughUtility(city);
+
+        new Expect("City H plus 1 station with 6 officers, no prison, crime 50, after the Step (raw 50, police 0.4, target 30)")
+            .Number("Utilities.Consumption", city.Utilities.Consumption, 35)
+            .Number("Security.Arrests", city.Security.Arrests, 3)
+            .Number("Security.Inmates.Count", city.Security.Inmates.Count, 0)
+            .Number("Security.LetGo", city.Security.LetGo, 3)
+            .Number("Security.Crime", city.Security.Crime, 40)
+            .Number("Population.EmploymentRate (the let-go stay unemployed)", city.Population.EmploymentRate, 11)
+            .Reads(city, "Security", "let_go", "3")
+            .Check();
+    }
+
+    [Fact]
+    public void AC16_a_full_prison_jails_one_and_lets_two_go()
+    {
+        var city = CityHWithPolice(prisons: 1, more: city =>
+        {
+            city.Security.Crime = 50;
+            city.Security.Inmates.AddRange(Prisoners(19, 6));
+        });
+
+        StepWithEnoughUtility(city);
+
+        new Expect("The city of AC-14 with 19 prisoners (6 months left), after the Step (unemployed 69 after the arrest, raw 40, jail share 1/3, target 18.67)")
+            .Number("Security.Arrests", city.Security.Arrests, 3)
+            .Number("Security.Inmates.Count", city.Security.Inmates.Count, 20)
+            .Number("Security.LetGo", city.Security.LetGo, 2)
+            .Number("Security.Crime", city.Security.Crime, 34)
+            .Number("Population.Count", city.Population.Count, 100)
+            .Text("months left, in admission order (19 served one month, then the one jailed)", Months(city), "[" + string.Join(", ", Enumerable.Repeat(5, 19).Append(6)) + "]")
+            .Check();
+    }
+
+    /// <summary>D3: arrests are at most the low-educated unemployed (today all the unemployed): 4 of 10 people, not 6.</summary>
+    [Fact]
+    public void AC16_D3_arrests_are_at_most_the_unemployed()
+    {
+        var city = SecurityScript.City(people: 10, houses: 2, stations: 1, officers: 6, prisons: 1, more: city => city.Security.Crime = 100);
+
+        StepWithEnoughUtility(city);
+
+        new Expect("10 people, 6 of them officers, 1 station, 1 prison, crime 100, after the Step (patrol could arrest 6)")
+            .Number("Security.Arrests", city.Security.Arrests, 4)
+            .Number("Security.Inmates.Count", city.Security.Inmates.Count, 4)
+            .Number("Security.LetGo", city.Security.LetGo, 0)
+            .Number("Security.StaffCount (officers are not arrested)", city.Security.StaffCount, 6)
+            .Number("Population.Count (prisoners still count)", city.Population.Count, 10)
+            .Check();
+    }
+
+    // ---- AC-17 and AC-18: sentences end, removed prisons release ----
+
+    [Fact]
+    public void AC17_a_sentence_of_2_months_ends_after_the_second_Step()
+    {
+        var city = SecurityScript.City(people: 10, houses: 2, prisons: 1, more: city => city.Security.Inmates.Add(new Prisoner(2)));
+
+        StepWithEnoughUtility(city);
+        new Expect("10 people, 2 houses, 1 prison, 1 prisoner with 2 months left, after one Step")
+            .Number("Utilities.Consumption (2 + 8)", city.Utilities.Consumption, 10)
+            .Number("Security.Inmates.Count", city.Security.Inmates.Count, 1)
+            .Text("months left", Months(city), "[1]")
+            .Check();
+
+        StepWithEnoughUtility(city);
+        new Expect("The same city after a second Step")
+            .Number("Security.Inmates.Count", city.Security.Inmates.Count, 0)
+            .Number("Security.Prisoners", () => city.Security.Prisoners, 0)
+            .Check();
+    }
+
+    [Fact]
+    public void AC18_with_one_prison_25_prisoners_become_20()
+    {
+        var city = SecurityScript.City(people: 30, houses: 6, prisons: 1, prisoners: 25, monthsLeft: 6);
+
+        StepWithEnoughUtility(city);
+
+        new Expect("30 people, 6 houses, 1 prison, 25 prisoners with 6 months left, after a Step")
+            .Number("Utilities.Consumption (6 + 8)", city.Utilities.Consumption, 14)
+            .Number("Security.Inmates.Count", city.Security.Inmates.Count, 20)
+            .Number("Population.Count (the released go home: 25 free places)", city.Population.Count, 30)
+            .Check();
+    }
+
+    /// <summary>
+    /// AC-18 "the 5 most recently admitted are the ones gone": the first 20 admitted have 6 months left and the last 5 have
+    /// 3, so after the Step every prisoner left has 5 months (a 2 would be one of the last five).
+    /// </summary>
+    [Fact]
+    public void AC18_the_5_most_recently_admitted_are_the_ones_released()
+    {
+        var city = SecurityScript.City(people: 30, houses: 6, prisons: 1, more: city =>
+        {
+            city.Security.Inmates.AddRange(Prisoners(20, 6));
+            city.Security.Inmates.AddRange(Prisoners(5, 3));
+        });
+
+        StepWithEnoughUtility(city);
+
+        Assert.Equal("[" + string.Join(", ", Enumerable.Repeat(5, 20)) + "]", Months(city));
+    }
+
+    [Fact]
+    public void AC18_with_no_prison_5_prisoners_are_all_released()
+    {
+        var city = SecurityScript.City(people: 30, houses: 6, prisons: 0, prisoners: 5, monthsLeft: 6);
+
+        StepWithEnoughUtility(city);
+
+        new Expect("30 people, 6 houses, no prison, 5 prisoners, after a Step")
+            .Number("Security.Inmates.Count", city.Security.Inmates.Count, 0)
+            .Number("Population.Count", city.Population.Count, 30)
+            .Check();
+    }
+
+    // ---- AC-19: officers leave with their station ----
+
+    [Fact]
+    public void AC19_officers_leave_with_their_station()
+    {
+        var city = CityHWithPolice(more: city => city.Security.BuildingCount = 0);
+
+        StepWithEnoughUtility(city);
+
+        new Expect("The city of AC-11 with Security.BuildingCount 0 set by the host before the Step")
+            .Number("Security.StaffCount", city.Security.StaffCount, 0)
+            .Number("Security.Arrests", city.Security.Arrests, 0)
+            .Number("Population.EmploymentRate (5 health staff of 100)", city.Population.EmploymentRate, 5)
+            .Check();
+    }
+
+    // ---- C2: the jobs step ----
+
+    /// <summary>
+    /// C2 step 2: more workers than count − prisoners: 10 people of whom 4 in prison, 5 health staff and 3 officers: 2 must go,
+    /// from health staff first (no shops, no industry), so officers stay.
+    /// </summary>
+    [Fact]
+    public void AC19_C2_workers_above_the_people_free_to_work_go_health_staff_before_officers()
+    {
+        var city = SecurityScript.City(people: 10, houses: 2, stations: 1, officers: 3, prisons: 1, prisoners: 4, more: city =>
+        {
+            city.Health.BuildingCount = 1;
+            city.Health.StaffCount = 5;
+        });
+
+        StepWithEnoughUtility(city);
+
+        new Expect("10 people, 4 prisoners, 5 health staff, 3 officers, after a Step")
+            .Number("Health.StaffCount", city.Health.StaffCount, 3)
+            .Number("Security.StaffCount", city.Security.StaffCount, 3)
+            .Number("Population.EmploymentRate (6 of 10: prisoners lower it, C1)", city.Population.EmploymentRate, 60)
+            .Check();
+    }
+
+    /// <summary>C2 step 2: officers go after health staff: 4 people left for 3 health staff and 6 officers keeps 4 officers.</summary>
+    [Fact]
+    public void AC19_C2_officers_are_let_go_after_health_staff()
+    {
+        var city = SecurityScript.City(people: 10, houses: 2, stations: 1, officers: 6, more: city =>
+        {
+            city.Health.BuildingCount = 1;
+            city.Health.StaffCount = 3;
+            city.Population.Growth = -6;
+        });
+
+        StepWithEnoughUtility(city);
+
+        new Expect("10 people, growth −6, 3 health staff, 6 officers, after a Step")
+            .Number("Population.Count", city.Population.Count, 4)
+            .Number("Health.StaffCount", city.Health.StaffCount, 0)
+            .Number("Security.StaffCount", city.Security.StaffCount, 4)
+            .Check();
+    }
+
+    /// <summary>
+    /// C2 step 0: more prisoners than people after M1: the most recently admitted go until they are equal. 10 people, growth
+    /// −7, 5 prisoners (the last 2 admitted with 3 months left): 3 people, so the 3 first admitted stay, each now with 5.
+    /// </summary>
+    [Fact]
+    public void AC19_C2_more_prisoners_than_people_the_most_recently_admitted_are_removed()
+    {
+        var city = SecurityScript.City(people: 10, houses: 2, prisons: 1, more: city =>
+        {
+            city.Security.Inmates.AddRange(Prisoners(3, 6));
+            city.Security.Inmates.AddRange(Prisoners(2, 3));
+            city.Population.Growth = -7;
+        });
+
+        StepWithEnoughUtility(city);
+
+        new Expect("10 people, growth −7, 5 prisoners, after a Step")
+            .Number("Population.Count", city.Population.Count, 3)
+            .Text("months left of the prisoners kept", Months(city), "[5, 5, 5]")
+            .Check();
+    }
+
+    // ---- AC-21 and AC-22: costs and salaries ----
+
+    [Fact]
+    public void AC21_stations_and_prisons_use_utility_and_cost_upkeep()
+    {
+        var city = SecurityScript.City(houses: 20, stations: 1, prisons: 1, budget: 10000);
+
+        Step(city);
+
+        new Expect("Budget 10000, 20 houses, nobody living there, 1 station, 1 prison, nothing ordered, not self-supplied, import price 0")
+            .Number("Utilities.Consumption (20 + 5 + 8)", city.Utilities.Consumption, 33)
+            .Number("Economy.MaintenanceCost (20 x 5 + 60 + 120)", city.Economy.MaintenanceCost, 280)
+            .Number("Economy.Expenses", city.Economy.Expenses, 280)
+            .Number("Economy.Budget", city.Economy.Budget, 9720)
+            .Check();
+    }
+
+    [Fact]
+    public void AC22_officers_salaries_are_in_expenses()
+    {
+        var city = SecurityScript.City(people: 10, houses: 2, stations: 1, officers: 3);
+
+        StepWithEnoughUtility(city);
+
+        new Expect("10 people, 2 houses, 1 station and 3 officers, after a Step")
+            .Number("Utilities.Consumption (2 + 5)", city.Utilities.Consumption, 7)
+            .Number("Security.OperationalCost", () => city.Security.OperationalCost, 300)
+            .Number("Economy.Expenses (2 x 5 + 60 + 300)", city.Economy.Expenses, 370)
+            .Reads(city, "Security", "operational_cost", "300")
+            .Check();
+    }
+
+    /// <summary>F1: officers count as employed, so their pay is in the housing tax base (employed x Salary).</summary>
+    [Fact]
+    public void AC22_F1_officers_pay_is_in_the_housing_tax_base()
+    {
+        var city = SecurityScript.City(people: 10, houses: 2, stations: 1, officers: 6, more: city => city.Economy.HousingTaxRate = 10);
+
+        StepWithEnoughUtility(city);
+
+        new Expect("10 people, 6 officers, housing tax 10 %, after a Step")
+            .Number("Economy.TaxRevenue (10 % of 6 x 100)", city.Economy.TaxRevenue, 60)
+            .Number("Population.EmploymentRate", city.Population.EmploymentRate, 60)
+            .Check();
+    }
+
+    /// <summary>F3: prisons are unaffected by any shortage: places and prisoners stay with no utility at all.</summary>
+    [Fact]
+    public void AC22_F3_prisons_keep_their_places_and_prisoners_in_a_shortage()
+    {
+        var city = SecurityScript.City(people: 10, houses: 2, prisons: 1, prisoners: 3, monthsLeft: 6, more: city => city.Utilities.SelfSupplied = true);
+
+        Step(city);
+
+        new Expect("Self-supplied, nothing ordered, 1 prison with 3 prisoners, after a Step")
+            .Number("Utilities.Supply", city.Utilities.Supply, 0)
+            .Number("Security.PrisonPlaces", () => city.Security.PrisonPlaces, 20)
+            .Number("Security.Inmates.Count", city.Security.Inmates.Count, 3)
+            .Text("months left", Months(city), "[5, 5, 5]")
+            .Check();
+    }
+
+    // ---- AC-23 ----
+
+    /// <summary>"With no station, no prison and no people": nothing of Security moves, and happiness stays as before (95).</summary>
+    [Fact]
+    public void AC23_with_no_station_no_prison_and_no_people_nothing_of_Security_moves()
+    {
+        var city = SecurityScript.City(houses: 4);
+
+        for (var month = 0; month < 3; month++)
+        {
+            // Growth is reset so the city stays without people.
+            city.Population.Growth = 0;
+            StepWithEnoughUtility(city);
+        }
+
+        new Expect("No people, no station, no prison, after 3 Steps")
+            .Number("Security.Crime", city.Security.Crime, 0)
+            .Number("Security.Arrests", city.Security.Arrests, 0)
+            .Number("Security.LetGo", city.Security.LetGo, 0)
+            .Number("Security.Inmates.Count", city.Security.Inmates.Count, 0)
+            .Number("Security.StaffCount", city.Security.StaffCount, 0)
+            .Number("Population.Happiness", city.Population.Happiness, 95)
+            .Number("Economy.Expenses (4 houses x 5)", city.Economy.Expenses, 20)
+            .Check();
+    }
+
+    // ---- AC-34 to AC-36: prisoners and houses ----
+
+    [Fact]
+    public void AC34_a_prisoner_frees_a_house_place()
+    {
+        var city = SecurityScript.City(people: 20, houses: 4, prisons: 1, prisoners: 5, monthsLeft: 6, more: city => city.Population.Growth = 3);
+
+        StepWithEnoughUtility(city);
+
+        new Expect("20 people, 4 houses, 1 prison, 5 prisoners, growth 3, after a Step")
+            .Number("Population.Count", city.Population.Count, 23)
+            .Number("Housing.Capacity (18 residents in 20 places)", city.Housing.Capacity, 90)
+            .Number("Security.Inmates.Count", city.Security.Inmates.Count, 5)
+            .Check();
+    }
+
+    /// <summary>C3: the housing demand target counts residents: the 3 newcomers find room (15 residents in 20 places), so 0.</summary>
+    [Fact]
+    public void AC34_C3_the_housing_demand_target_counts_residents()
+    {
+        var city = SecurityScript.City(people: 20, houses: 4, prisons: 1, prisoners: 5, monthsLeft: 6, more: city =>
+        {
+            city.Population.Growth = 3;
+            city.Housing.Demand = 0;
+        });
+
+        StepWithEnoughUtility(city);
+
+        Assert.Equal(0, city.Housing.Demand);
+    }
+
+    /// <summary>C3 / M1: the count is clamped to places + prisoners: 4 houses (20 places) and 5 prisoners hold 25 at most.</summary>
+    [Fact]
+    public void AC34_C3_the_count_is_clamped_to_places_plus_prisoners()
+    {
+        var city = SecurityScript.City(people: 20, houses: 4, prisons: 1, prisoners: 5, monthsLeft: 6, more: city => city.Population.Growth = 9);
+
+        StepWithEnoughUtility(city);
+
+        new Expect("20 people, 4 houses, 5 prisoners, growth 9, after a Step")
+            .Number("Population.Count", city.Population.Count, 25)
+            .Number("Housing.Capacity (20 residents in 20 places)", city.Housing.Capacity, 100)
+            .Check();
+    }
+
+    [Fact]
+    public void AC35_a_released_prisoner_with_a_free_place_goes_home()
+    {
+        var city = SecurityScript.City(people: 10, houses: 2, prisons: 1, more: city => city.Security.Inmates.Add(new Prisoner(1)));
+
+        StepWithEnoughUtility(city);
+
+        new Expect("10 people, 2 houses, 1 prison, 1 prisoner with 1 month left, growth 0, after the Step")
+            .Number("Security.Inmates.Count", city.Security.Inmates.Count, 0)
+            .Number("Population.Count", city.Population.Count, 10)
+            .Check();
+    }
+
+    [Fact]
+    public void AC36_a_released_prisoner_with_no_free_place_leaves_the_city()
+    {
+        var city = SecurityScript.City(people: 11, houses: 2, prisons: 1, more: city => city.Security.Inmates.Add(new Prisoner(1)));
+
+        StepWithEnoughUtility(city);
+
+        new Expect("11 people, 2 houses (10 places), 1 prison, 1 prisoner with 1 month left, growth 0, after the Step")
+            .Number("Security.Inmates.Count", city.Security.Inmates.Count, 0)
+            .Number("Population.Count (the released prisoner left)", city.Population.Count, 10)
+            .Number("Housing.Capacity (D step 1: later items read the lowered count, 10 in 10 places)", city.Housing.Capacity, 100)
+            .Check();
+    }
+}

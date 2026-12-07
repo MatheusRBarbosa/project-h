@@ -38,8 +38,9 @@ const TOGGLE_ACTION := "toggle_code_editor"
 ## Spec 037 B1, E2 adds Telecom ninth, with no inspector property (B5).
 ## Spec 039 A1, G3 adds Offices tenth (and D1 office_tax_rate after industry_tax_rate); G1 gives it five inspector
 ## properties, OfficesDemand to OfficesRevenue, and EconomyOfficeTaxRate.
+## Spec 040 A1, G4 adds Security eleventh; G2 gives it five inspector properties, SecurityCrime to SecurityPrisonCount.
 const MODULES: Array[String] = ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities",
-		"Telecom", "Offices"]
+		"Telecom", "Offices", "Security"]
 const VARIABLES := {
 	"Population": ["count", "growth", "happiness", "employment_rate"],
 	"Economy": ["budget", "income", "expenses", "profit", "housing_tax_rate", "commercial_tax_rate", "industry_tax_rate",
@@ -54,7 +55,12 @@ const VARIABLES := {
 			"self_supplied", "ordered", "plant_count", "plant_cost", "surplus_mode", "export_revenue"],
 	"Telecom": ["tower_count", "tower_cost", "tower_radius", "covered_houses", "coverage", "happiness_bonus"],
 	"Offices": ["demand", "capacity", "building_count", "jobs", "revenue", "build_cost"],
+	"Security": ["crime", "capacity", "building_count", "staff_count", "car_count", "cars_on_duty", "prison_count", "prison_places",
+			"prisoners", "arrests", "let_go", "operational_cost", "build_cost", "prison_cost"],
 }
+
+## Spec 040 A2: the Security values that are not 0 when every value of %City is 0: the prison cost (build_cost is below).
+const SECURITY_NOT_ZERO_TEXTS := {"prison_cost": "4000"}
 
 ## Spec 037 B2: the Telecom values that are not 0 in a city with no tower: the two constants.
 const TELECOM_NOT_ZERO_TEXTS := {"tower_cost": "800", "tower_radius": "5"}
@@ -64,8 +70,9 @@ const UTILITIES_NOT_ZERO_TEXTS := {"plant_cost": "2000", "surplus_mode": "Surplu
 
 ## Spec 017 B2, B5: build_cost is not a value of the city, so it shows the module's build cost even when every value of
 ## %City is 0.
-## Spec 039 A2: and Offices' OfficeCost.
-const BUILD_COST_TEXTS := {"Housing": "500", "Commercial": "1000", "Industry": "1500", "Health": "3000", "Offices": "2500"}
+## Spec 039 A2: and Offices' OfficeCost. Spec 040 A2: and Security's StationCost.
+const BUILD_COST_TEXTS := {"Housing": "500", "Commercial": "1000", "Industry": "1500", "Health": "3000", "Offices": "2500",
+		"Security": "2500"}
 
 ## Spec 007 N2: the exported properties of %City, per module.
 const PROPERTIES := {
@@ -82,13 +89,15 @@ const PROPERTIES := {
 			"HealthUnattendedPatients", "HealthBudget", "HealthBaseCost", "HealthBaseSalary", "HealthRooms", "HealthTreatmentRate"],
 	"Utilities": ["UtilitiesPlantCount"],
 	"Offices": ["OfficesDemand", "OfficesCapacity", "OfficesBuildingCount", "OfficesJobs", "OfficesRevenue"],
+	# Spec 040 G2.
+	"Security": ["SecurityCrime", "SecurityCapacity", "SecurityBuildingCount", "SecurityStaffCount", "SecurityPrisonCount"],
 }
 
 ## The whole values of spec 006 M1 (and of specs 016, 018, 019, 035): `int`. Every other property is a `float`.
 const WHOLE: Array[String] = ["PopulationCount", "PopulationGrowth", "HousingBuildingCount", "CommercialBuildingCount",
 		"CommercialJobs", "IndustryBuildingCount", "IndustryJobs", "HealthBuildingCount", "HealthStaffCount",
 		"HealthUnattendedPatients", "CommercialStock", "HealthRooms", "HousingAvailability", "UtilitiesPlantCount",
-		"OfficesBuildingCount", "OfficesJobs"]
+		"OfficesBuildingCount", "OfficesJobs", "SecurityBuildingCount", "SecurityStaffCount", "SecurityPrisonCount"]
 
 ## The city of spec 006 AC-1, as the node's properties.
 const SPEC006_AC1_CITY := {
@@ -111,6 +120,8 @@ const SPEC006_AC1_CITY := {
 	# Spec 039: not in spec 006 AC-1's city either, so 0.
 	"EconomyOfficeTaxRate": 0.0, "OfficesDemand": 0.0, "OfficesCapacity": 0.0, "OfficesBuildingCount": 0, "OfficesJobs": 0,
 	"OfficesRevenue": 0.0,
+	# Spec 040: not in spec 006 AC-1's city either, so 0.
+	"SecurityCrime": 0.0, "SecurityCapacity": 0.0, "SecurityBuildingCount": 0, "SecurityStaffCount": 0, "SecurityPrisonCount": 0,
 }
 
 ## CityModules.ReadText of each variable of the city of spec 006 AC-1, in the order of VARIABLES (the print form of
@@ -130,6 +141,8 @@ const SPEC006_AC1_TEXTS := {
 	"Telecom": ["0", "800", "5", "0", "0", "0"],
 	# Spec 039: no office; build_cost is the constant 2500.
 	"Offices": ["0", "0", "0", "0", "0", "2500"],
+	# Spec 040: no station, no prison; build_cost and prison_cost are the constants 2500 and 4000.
+	"Security": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "2500", "4000"],
 }
 
 ## AC-12: a value too long for its row, and its print form.
@@ -328,8 +341,8 @@ func AC5_after_the_run_the_housing_box_and_the_modules_panel_show_5_at_their_nex
 # --- Module boxes (AC-7 to AC-12) ------------------------------------------------------------------
 
 ## Restated by spec 033 (D2): seven boxes. Restated by spec 035 (F3): eight boxes. Restated by spec 037 (E2): nine.
-## Restated by spec 039 (G3): ten.
-func AC7_ModuleBoxes_has_exactly_ten_direct_children_each_a_PanelContainer() -> void:
+## Restated by spec 039 (G3): ten. Restated by spec 040 (G4): eleven.
+func AC7_ModuleBoxes_has_exactly_eleven_direct_children_each_a_PanelContainer() -> void:
 	var holder := _in_sandbox(open_sandbox(), "ModuleBoxes")
 	if holder == null:
 		return
@@ -338,10 +351,10 @@ func AC7_ModuleBoxes_has_exactly_ten_direct_children_each_a_PanelContainer() -> 
 		kinds.append("%s (%s)" % [child.name, child.get_class()])
 		if not child is PanelContainer:
 			problem("%%ModuleBoxes has the direct child %s, a %s: every direct child is a box, a PanelContainer." % [child.name, child.get_class()])
-	expect_eq(holder.get_child_count(), 10, "Number of direct children of %%ModuleBoxes (%s)" % [kinds])
+	expect_eq(holder.get_child_count(), 11, "Number of direct children of %%ModuleBoxes (%s)" % [kinds])
 
 
-func AC7_ten_boxes_titled_like_the_modules_in_order() -> void:
+func AC7_eleven_boxes_titled_like_the_modules_in_order() -> void:
 	var sandbox := open_sandbox()
 	if _in_sandbox(sandbox, "ModuleBoxes") == null:
 		return
@@ -554,15 +567,16 @@ func AC14_values_are_jetbrains_mono_regular_13_secondary_and_right_aligned() -> 
 ## of the third row. Restated by spec 037 (E2, AC-27): nine boxes, Telecom at the right of the third row.
 ## Restated by spec 039 (G3, G3a, AC-22): ten boxes in three columns and four rows; Offices alone at the left of the
 ## fourth row, which ends 8 units above the bottom edge; the rows share the height equally.
-func AC15_B5_ten_equal_boxes_in_three_columns_and_four_rows_8px_apart_below_the_top_band() -> void:
+## Restated by spec 040 (G4, AC-28): eleven boxes, Security beside Offices in the middle of the fourth row.
+func AC15_B5_eleven_equal_boxes_in_three_columns_and_four_rows_8px_apart_below_the_top_band() -> void:
 	var sandbox := open_sandbox()
 	if sandbox == null or _in_sandbox(sandbox, "ModuleBoxes") == null:
 		return
 	if not _laid_out_at_default_size(sandbox):
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 10:
-		problem("Expected ten boxes under %%ModuleBoxes, found %d." % boxes.size())
+	if boxes.size() != 11:
+		problem("Expected eleven boxes under %%ModuleBoxes, found %d." % boxes.size())
 		return
 	var area := sandbox.get_global_rect()
 	var rects: Array[Rect2] = []
@@ -574,7 +588,7 @@ func AC15_B5_ten_equal_boxes_in_three_columns_and_four_rows_8px_apart_below_the_
 	_expect_near(size.x, (area.size.x - 4 * GAP) / 3.0, "Box 1's width (a third of what the 8 px edges and gaps leave)")
 	_expect_near(size.y, (area.size.y - TOP_BAND - 4 * GAP) / 4.0,
 			"Box 1's height (a quarter of what the top band, the gaps and the bottom edge leave)")
-	for index in 10:
+	for index in 11:
 		var rect := rects[index]
 		var what := "Box %d (%s)" % [index + 1, MODULES[index]]
 		_expect_near(rect.size.x, size.x, "%s, width (the same as the first box's)" % what)
@@ -1563,6 +1577,8 @@ func _text_at_zero(module: String, variable: String) -> String:
 		return UTILITIES_NOT_ZERO_TEXTS.get(variable, "0")
 	if module == "Telecom":
 		return TELECOM_NOT_ZERO_TEXTS.get(variable, "0")
+	if module == "Security" and SECURITY_NOT_ZERO_TEXTS.has(variable):
+		return SECURITY_NOT_ZERO_TEXTS[variable]
 	return BUILD_COST_TEXTS[module] if variable == "build_cost" else "0"
 
 

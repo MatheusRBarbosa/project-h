@@ -99,7 +99,8 @@ public class EconomyVariablesTests
         { "Industry", "revenue", "The money industry made last month: its workers' output plus the goods sold to other cities." },
         // D2. Spec 035 F5 (AC-24) replaces the income and expenses texts.
         { "Economy", "income", "The money that came into the city last month, from taxes and utility sold." },
-        { "Economy", "expenses", "The money the city spent last month: upkeep of its buildings, health care and utility bought by itself." },
+        // Restated by spec 040 (G6): expenses name the police.
+        { "Economy", "expenses", "The money the city spent last month: upkeep of its buildings, health care, police and utility bought by itself." },
         { "Economy", "maintenance_cost", "What the city pays every month to keep its buildings standing." },
         // Spec 023 R8 replaces the three demand texts.
         { "Commercial", "demand", "How much the city wants new shops, 0 to 100. High when shops cannot serve everyone or have no room for goods." },
@@ -108,7 +109,8 @@ public class EconomyVariablesTests
         { "Industry", "demand", "How much the city wants new industry, 0 to 100. High when people have no job or shops run out of goods." },
         { "Industry", "capacity", "How hard industry works, as a percentage. Always 100 for now." },
         { "Industry", "production", "How many items industry made last month." },
-        { "Health", "capacity", "How hard health care works, as a percentage. Always 100 for now." },
+        // Restated by spec 040 (G6): Health.capacity follows the essential supply (D-114).
+        { "Health", "capacity", "How hard health care works, as a percentage. It follows the utility supply of essential buildings, served first." },
     };
 
     [Theory]

@@ -11,6 +11,7 @@ extends "res://tests/godot/spec035_sandbox_boxes.gd"
 ## Restated by spec 039 (G3, D-167, AC-22): ten boxes in four rows, Offices alone on the fourth below Administration, so
 ## the third row no longer ends 8 units above the bottom edge; the boxes scroll inside themselves, which replaces "every
 ## row without scrolling" (spec033_sandbox_boxes.gd's _expect_rows_inside, restated).
+## Restated by spec 040 (G4, AC-28): eleven boxes, still four rows, Security beside Offices.
 ##
 ## Like spec014_window_fit.gd, this script runs only its own checks (`_run_all` below).
 ##
@@ -18,10 +19,10 @@ extends "res://tests/godot/spec035_sandbox_boxes.gd"
 
 const TELECOM_BOX_CHECKS: Array[String] = [
 	"AC27_at_1920_by_1080_Telecom_is_the_ninth_box_at_the_right_of_the_third_row",
-	"AC27_at_1920_by_1080_all_ten_boxes_are_the_same_size",
+	"AC27_at_1920_by_1080_all_eleven_boxes_are_the_same_size",
 	"AC27_at_1920_by_1080_every_box_shows_its_title_and_every_row_in_the_box_or_its_scroll_area",
 	"AC27_at_1152_by_648_Telecom_is_the_ninth_box_at_the_right_of_the_third_row",
-	"AC27_at_1152_by_648_all_ten_boxes_are_the_same_size",
+	"AC27_at_1152_by_648_all_eleven_boxes_are_the_same_size",
 	"AC27_at_1152_by_648_every_box_shows_its_title_and_every_row_in_the_box_or_its_scroll_area",
 ]
 
@@ -51,7 +52,7 @@ func AC27_at_1920_by_1080_Telecom_is_the_ninth_box_at_the_right_of_the_third_row
 	await _expect_ninth_box(BIG)
 
 
-func AC27_at_1920_by_1080_all_ten_boxes_are_the_same_size() -> void:
+func AC27_at_1920_by_1080_all_eleven_boxes_are_the_same_size() -> void:
 	await _expect_same_size(BIG)
 
 
@@ -63,7 +64,7 @@ func AC27_at_1152_by_648_Telecom_is_the_ninth_box_at_the_right_of_the_third_row(
 	await _expect_ninth_box(SMALL)
 
 
-func AC27_at_1152_by_648_all_ten_boxes_are_the_same_size() -> void:
+func AC27_at_1152_by_648_all_eleven_boxes_are_the_same_size() -> void:
 	await _expect_same_size(SMALL)
 
 
@@ -78,8 +79,8 @@ func _expect_ninth_box(window: Vector2i) -> void:
 	if sandbox == null:
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 10:
-		problem("In a %d x %d window: expected ten boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
+	if boxes.size() != 11:
+		problem("In a %d x %d window: expected eleven boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
 		return
 	var labels := _labels_in(boxes[8])
 	expect_eq(labels[0].text if not labels.is_empty() else "(no visible label)", "Telecom", "The title of the ninth box")

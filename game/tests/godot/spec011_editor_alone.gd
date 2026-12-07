@@ -37,16 +37,20 @@ const VARIABLES := {
 	"Telecom": ["tower_count", "tower_cost", "tower_radius", "covered_houses", "coverage", "happiness_bonus"],
 	# Spec 039 A1, G2: the tenth section, as a new CityState has it (and office_tax_rate 0 in Economy above, D2).
 	"Offices": ["demand", "capacity", "building_count", "jobs", "revenue", "build_cost"],
+	# Spec 040 A1, G3: the eleventh section, as a new CityState has it.
+	"Security": ["crime", "capacity", "building_count", "staff_count", "car_count", "cars_on_duty", "prison_count", "prison_places",
+			"prisoners", "arrests", "let_go", "operational_cost", "build_cost", "prison_cost"],
 }
 
 ## Spec 035 A2: the Utilities values of a new CityState that are not 0 (plant_cost is the constant UtilityPlantCost).
 ## Spec 037 B2: and Telecom's two constants, tower_cost (TelecomTowerCost) and tower_radius (TelecomRadius).
 const NOT_ZERO_TEXTS := {"plant_cost": "2000", "surplus_mode": "SurplusMode.WASTE", "self_supplied": "false",
-		"tower_cost": "800", "tower_radius": "5"}
+		"tower_cost": "800", "tower_radius": "5", "prison_cost": "4000"}
 
 ## Spec 017 B2, B5: build_cost is not a value of the city; it is always the module's build cost, with or without a city.
-## Spec 039 A2: and Offices' OfficeCost.
-const BUILD_COST_TEXTS := {"Housing": "500", "Commercial": "1000", "Industry": "1500", "Health": "3000", "Offices": "2500"}
+## Spec 039 A2: and Offices' OfficeCost. Spec 040 A2: and Security's StationCost (prison_cost 4000 is in NOT_ZERO_TEXTS).
+const BUILD_COST_TEXTS := {"Housing": "500", "Commercial": "1000", "Industry": "1500", "Health": "3000", "Offices": "2500",
+		"Security": "2500"}
 
 
 func AC6_the_editor_alone_applies_without_a_city() -> void:

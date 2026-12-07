@@ -190,6 +190,11 @@ public class HealthQueueTests
             .Check();
     }
 
+    /// <summary>
+    /// Restated by spec 040 (E1, its note for the qa-agent): happiness now loses CrimePenalty (0.2) x the crime of the step
+    /// before. After the first step (happiness 77, nobody employed, 100 people) crime is 29: raw = 0.5 x 100 + 0.3 x 23 +
+    /// min(20, 100 / 100) = 57.9, target 58, half the gap from 0 is 29. So the second month's happiness is 5.8 lower.
+    /// </summary>
     [Fact]
     public void AC2_no_hospital_the_queue_grows_second_month()
     {
@@ -205,7 +210,7 @@ public class HealthQueueTests
         new Expectations("No hospital, second step with random 2, 1, 1")
             .Whole("Health.UnattendedPatients", city.Health.UnattendedPatients, 6)
             .Number("Health.WaitingTime", city.Health.WaitingTime, 10.0 / 6)
-            .Number("Population.Happiness", city.Population.Happiness, 95 - 100.0 / 6 - 12)
+            .Number("Population.Happiness", city.Population.Happiness, 95 - 100.0 / 6 - 12 - 0.2 * 29)
             .Check();
     }
 

@@ -727,9 +727,10 @@ func AC24_all_texts_on_screen_are_unchanged() -> void:
 		# empty state is gone, and the card shows the titles of its six folded sections. Spec 031 B1, B2, B9: the Files card
 		# has Run and Apply, and at launch the sample is applied, so Apply reads Stop. Spec 033 D1: a seventh section,
 		# Administration. Spec 035 F2: an eighth, Utilities. Spec 037 E1: a ninth, Telecom. Spec 039 G2: a tenth, Offices.
+		# Spec 040 G3: an eleventh, Security.
 		expect_eq(_texts_shown(editor),
 				["Administration", "Commercial", "Console", "Economy", "Files", "Health", "Housing", "Industry", "Modules", "Offices", "Population", "Run",
-				"Stop", "Telecom", "Utilities", "main.ai", "main.ai"] as Array[String],
+				"Security", "Stop", "Telecom", "Utilities", "main.ai", "main.ai"] as Array[String],
 				"Texts on the code editor screen (sorted; the code and the console output left out)")
 
 

@@ -93,10 +93,10 @@ public class UtilitiesSandboxBoxesTests
     private static void Check([CallerMemberName] string check = "") => GodotChecks.Of(CheckScript).ShouldPass(check);
 
     [Fact] public void AC22_at_1920_by_1080_Utilities_is_the_eighth_box_in_the_middle_of_the_third_row() => Check();
-    [Fact] public void AC22_at_1920_by_1080_all_ten_boxes_are_the_same_size() => Check();
+    [Fact] public void AC22_at_1920_by_1080_all_eleven_boxes_are_the_same_size() => Check();
     [Fact] public void AC22_at_1920_by_1080_every_box_shows_its_title_and_every_row_in_the_box_or_its_scroll_area() => Check();
     [Fact] public void AC22_at_1152_by_648_Utilities_is_the_eighth_box_in_the_middle_of_the_third_row() => Check();
-    [Fact] public void AC22_at_1152_by_648_all_ten_boxes_are_the_same_size() => Check();
+    [Fact] public void AC22_at_1152_by_648_all_eleven_boxes_are_the_same_size() => Check();
     [Fact] public void AC22_at_1152_by_648_every_box_shows_its_title_and_every_row_in_the_box_or_its_scroll_area() => Check();
 
     /// <summary>A check added to the script without a test here would run and fail unseen.</summary>

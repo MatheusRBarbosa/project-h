@@ -58,11 +58,11 @@ public class UtilitiesModuleAndEnumTests
 {
     // ---- AC-1 ----
 
-    /// <summary>Restated by spec 037 (B1): Telecom comes ninth, after Utilities. Restated by spec 039 (A1): Offices tenth.</summary>
+    /// <summary>Restated by spec 037 (B1): Telecom comes ninth, after Utilities. Restated by spec 039 (A1): Offices tenth. Restated by spec 040 (A1): Security eleventh.</summary>
     [Fact]
     public void AC1_CityModules_All_lists_the_seven_modules_as_before_then_Utilities()
         => Assert.Equal(
-            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices"],
+            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security"],
             CityModules.All.Select(module => module.Name).ToArray());
 
     [Fact]
@@ -671,7 +671,7 @@ public class UtilitiesDescriptionTests
         ("Economy", "utility_import_price", "Money paid for each unit of utility bought from outside."),
         ("Economy", "utility_export_price", "Money received for each unit of utility sold."),
         ("Economy", "income", "The money that came into the city last month, from taxes and utility sold."),
-        ("Economy", "expenses", "The money the city spent last month: upkeep of its buildings, health care and utility bought by itself."),
+        ("Economy", "expenses", "The money the city spent last month: upkeep of its buildings, health care, police and utility bought by itself."), // restated by spec 040 (G6): police
     ];
 
     public static readonly (string Enum, string Member, string Text)[] EnumTexts =
