@@ -7,6 +7,7 @@ extends "res://tests/godot/spec037_sandbox_boxes.gd"
 ## Restated by spec 040 (G4, AC-28): eleven boxes; Offices is still the tenth at the left of the fourth row, with Security
 ## beside it, so "alone" no longer holds; every rule of G3a to G3e applies to the eleven (spec040_sandbox_boxes.gd adds
 ## Security's place and its scrolling).
+## Restated by spec 041 (G4, AC-26): twelve boxes, Emergency at the right of the fourth row (spec041_sandbox_boxes.gd).
 ##
 ## Built on spec 037's, 035's and 033's box checks: "laid out at W x H" is spec014_window_fit.gd's (the sandbox full rect
 ## in the root window sized W x H, real frames passing), geometry is read in game units (get_global_rect) at both sizes
@@ -33,15 +34,15 @@ const ROW_SEPARATION := 4
 const UTILITIES_LAST_ROW := "export_revenue"
 
 const OFFICES_BOX_CHECKS: Array[String] = [
-	"AC22_at_1920_by_1080_eleven_boxes_in_tree_order_Offices_tenth_at_row_4_column_1",
-	"AC22_at_1920_by_1080_all_eleven_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
+	"AC22_at_1920_by_1080_twelve_boxes_in_tree_order_Offices_tenth_at_row_4_column_1",
+	"AC22_at_1920_by_1080_all_twelve_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
 	"AC22_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC22_at_1920_by_1080_Utilities_shows_a_scroll_bar_and_scrolled_to_its_end_export_revenue_is_fully_inside_its_scroll_area",
 	"AC22_at_1920_by_1080_a_scroll_bar_shows_exactly_when_a_boxs_rows_are_taller_than_its_scroll_area_and_Administration_has_none",
 	"AC22_at_1920_by_1080_the_rows_container_of_every_box_has_a_separation_of_4",
 	"AC22_at_1920_by_1080_Refresh_leaves_the_Utilities_scroll_position_unchanged",
-	"AC22_at_1152_by_648_eleven_boxes_in_tree_order_Offices_tenth_at_row_4_column_1",
-	"AC22_at_1152_by_648_all_eleven_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
+	"AC22_at_1152_by_648_twelve_boxes_in_tree_order_Offices_tenth_at_row_4_column_1",
+	"AC22_at_1152_by_648_all_twelve_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
 	"AC22_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC22_at_1152_by_648_Utilities_shows_a_scroll_bar_and_scrolled_to_its_end_export_revenue_is_fully_inside_its_scroll_area",
 	"AC22_at_1152_by_648_a_scroll_bar_shows_exactly_when_a_boxs_rows_are_taller_than_its_scroll_area_and_Administration_has_none",
@@ -71,11 +72,11 @@ func _run_all() -> void:
 	quit(1 if _failed > 0 else 0)
 
 
-func AC22_at_1920_by_1080_eleven_boxes_in_tree_order_Offices_tenth_at_row_4_column_1() -> void:
+func AC22_at_1920_by_1080_twelve_boxes_in_tree_order_Offices_tenth_at_row_4_column_1() -> void:
 	await _expect_tenth_box(BIG)
 
 
-func AC22_at_1920_by_1080_all_eleven_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
+func AC22_at_1920_by_1080_all_twelve_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
 	await _expect_g3a(BIG)
 
 
@@ -99,11 +100,11 @@ func AC22_at_1920_by_1080_Refresh_leaves_the_Utilities_scroll_position_unchanged
 	await _expect_refresh_keeps_scroll(BIG)
 
 
-func AC22_at_1152_by_648_eleven_boxes_in_tree_order_Offices_tenth_at_row_4_column_1() -> void:
+func AC22_at_1152_by_648_twelve_boxes_in_tree_order_Offices_tenth_at_row_4_column_1() -> void:
 	await _expect_tenth_box(SMALL)
 
 
-func AC22_at_1152_by_648_all_eleven_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
+func AC22_at_1152_by_648_all_twelve_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
 	await _expect_g3a(SMALL)
 
 
@@ -130,7 +131,7 @@ func AC22_at_1152_by_648_Refresh_leaves_the_Utilities_scroll_position_unchanged(
 # --- Helpers ---------------------------------------------------------------------------------------
 
 ## The boxes of a sandbox laid out in `window`, one per module (MODULES); empty, with the problem reported, when there are
-## not that many. Restated by spec 040 (G4): eleven, Security last.
+## not that many. Restated by spec 040 (G4): eleven, Security last. Restated by spec 041 (G4): twelve, Emergency last.
 func _the_boxes(sandbox: Control, window: Vector2i) -> Array[PanelContainer]:
 	var boxes := _boxes(sandbox)
 	if boxes.size() != MODULES.size():

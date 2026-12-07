@@ -33,18 +33,20 @@ public class DescriptionsTests
     /// replaced.
     /// Spec 040 (table G6): the Security module and its twenty members are added, and the texts of Population.happiness,
     /// Economy.expenses and Health.capacity are replaced.
+    /// Spec 041 (table G6): the Emergency module and its twenty members are added, and the texts of Population.happiness
+    /// and Economy.expenses are replaced.
     /// </summary>
     public static readonly (string Module, string Member, string Text)[] TableD =
     [
         ("Population", "", "The people who live in the city: how many there are, how fast their number grows and how happy they are."),
         ("Population", "count", "How many people live in the city. It changes at the start of every month."),
         ("Population", "growth", "People expected to move in at the start of next month (below 0: to leave). Houses limit how many can come."),
-        ("Population", "happiness", "How happy people are, from 0 to 100. Telecom signal raises it; long waits for a hospital and crime lower it."), // spec 040 G6
+        ("Population", "happiness", "How happy people are, from 0 to 100. Telecom signal raises it; long waits for a hospital, crime and fires lower it."), // spec 040 G6; restated by spec 041 (G6): fires
         ("Population", "employment_rate", "The percentage of people who have a job."),
         ("Economy", "", "The city's money: what comes in, what goes out, and the tax rates you choose."),
         ("Economy", "budget", "The money the city has available to spend right now."),
         ("Economy", "income", "The money that came into the city last month, from taxes and utility sold."),
-        ("Economy", "expenses", "The money the city spent last month: upkeep of its buildings, health care, police and utility bought by itself."), // spec 040 G6
+        ("Economy", "expenses", "The money the city spent last month: building upkeep, health care, police, fire service and utility bought by itself."), // spec 040 G6; restated by spec 041 (G6): fire service
         ("Economy", "profit", "Income minus expenses. Below 0 means the city spends more than it earns."),
         ("Economy", "housing_tax_rate", "Tax on houses, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.HOUSING, rate)."),
         ("Economy", "commercial_tax_rate", "Tax on commercial buildings, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.COMMERCIAL, rate)."),
@@ -163,7 +165,28 @@ public class DescriptionsTests
         ("Security", "hire_staff", "Hires one police officer, when a station has a free place and someone is unemployed. Returns false otherwise."),
         ("Security", "fire_staff", "Lets one police officer go. Returns false if there is none."),
         ("Security", "build_prison", "Builds one prison next to a police station. Returns false if no station has a free cell next to it, or money is short."),
-        ("Security", "remove_prison", "Removes one prison. Returns false if there is none. Prisoners who no longer fit are released."),
+        ("Security", "remove_prison", "Removes one prison. Returns false if there is none. Prisoners who no longer fit are released."),        // Spec 041 (table G6).
+        ("Emergency", "", "The city's fire service: fire stations with fire trucks crewed by firefighters. Crews go to fires by themselves."),
+        ("Emergency", "capacity", "How hard the fire service works, as a percentage. It follows the utility supply of essential buildings, served first."),
+        ("Emergency", "building_count", "Number of fire stations."),
+        ("Emergency", "staff_count", "Firefighters employed. They crew the fire trucks."),
+        ("Emergency", "truck_count", "Fire trucks of all fire stations. Each station comes with its own trucks."),
+        ("Emergency", "trucks_on_duty", "Fire trucks with a full crew, ready to go out."),
+        ("Emergency", "trucks_busy", "Fire trucks on their way to an emergency or fighting it right now."),
+        ("Emergency", "incidents", "Emergencies happening right now, such as fires."),
+        ("Emergency", "fires", "Fires burning right now."),
+        ("Emergency", "fires_put_out", "Fires put out since the month began."),
+        ("Emergency", "houses_lost", "Houses burnt down since the month began."),
+        ("Emergency", "operational_cost", "What the fire service costs each month in firefighters' salaries."),
+        ("Emergency", "build_cost", "What one fire station costs to build."),
+        ("Emergency", "expand", "Builds one fire station, with its fire trucks, for its build cost. Returns false if the budget is too small."),
+        ("Emergency", "contract", "Removes one fire station. Returns false if there is none."),
+        ("Emergency", "hire_staff", "Hires one firefighter, when a station has a free place and someone is unemployed. Returns false otherwise."),
+        ("Emergency", "fire_staff", "Lets one firefighter go. Returns false if there is none."),
+        ("Emergency", "prioritize", "Sends the next free fire truck to this emergency first. Returns false if the emergency is over."),
+        ("Emergency", "incident_id", "The id of the emergency at this place in the order fire trucks are sent (0 is the first). Returns 0 if none."),
+        ("Emergency", "incident_stage", "How big a fire is: always 1 for now. Returns 0 if the emergency is over."),
+        ("Emergency", "incident_has_truck", "Whether a fire truck is on its way to this emergency or fighting it."),
     ];
 
     public static TheoryData<string, string, string> TableDRows()

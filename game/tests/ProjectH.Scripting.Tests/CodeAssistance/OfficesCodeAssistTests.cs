@@ -42,7 +42,7 @@ public class OfficesCodeAssistTests
 
     [Fact]
     public void AC23_import_lines_offer_the_ten_modules_Offices_last()
-        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security", "import |"); // restated by spec 040: Security eleventh
+        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency", "import |"); // restated by spec 040: Security eleventh; by spec 041: Emergency twelfth
 
     [Fact]
     public void AC23_once_imported_Offices_is_not_offered_again_on_an_import_line()
@@ -50,7 +50,7 @@ public class OfficesCodeAssistTests
         // Only meaningful once Offices exists: without its import it is offered.
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "Offices" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Security", "import Offices\nimport |"); // spec 040: Security
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Security Emergency", "import Offices\nimport |"); // spec 040: Security; spec 041: Emergency
     }
 
     [Fact]

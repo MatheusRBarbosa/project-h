@@ -48,7 +48,7 @@ public class WindowFitTests
     [Fact] public void AC3_at_1920_by_1080_the_sandbox_fills_the_window() => Check();
     [Fact] public void AC3_at_1920_by_1080_the_editor_window_is_85_percent_and_centred() => Check();
     [Fact] public void AC3_at_1920_by_1080_the_title_bar_is_28px_high_and_the_dots_12px() => Check();
-    [Fact] public void AC3_at_1920_by_1080_eleven_equal_boxes_8px_apart_below_the_top_band() => Check();
+    [Fact] public void AC3_at_1920_by_1080_twelve_equal_boxes_8px_apart_below_the_top_band() => Check();
     [Fact] public void AC4_R6_at_2560_by_1080_Files_Modules_and_the_Console_keep_their_1920_by_1080_size_in_game_units() => Check();
     [Fact] public void AC4_R6_at_2560_by_1080_the_code_area_is_544_game_units_wider_and_as_tall_as_at_1920_by_1080() => Check();
 

@@ -22,4 +22,7 @@ public enum BuildingType
 
     /// <summary>Spec 040 G1: a prison, on one of the 8 cells around a police station (D-116). Contract written by the qa-agent at RED.</summary>
     Prison,
+
+    /// <summary>Spec 041 G1: a fire station, placed after prisons, on the first free cell (districts ignored). Contract written by the qa-agent at RED.</summary>
+    FireStation,
 }

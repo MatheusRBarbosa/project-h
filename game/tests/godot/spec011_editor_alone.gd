@@ -40,6 +40,9 @@ const VARIABLES := {
 	# Spec 040 A1, G3: the eleventh section, as a new CityState has it.
 	"Security": ["crime", "capacity", "building_count", "staff_count", "car_count", "cars_on_duty", "prison_count", "prison_places",
 			"prisoners", "arrests", "let_go", "operational_cost", "build_cost", "prison_cost"],
+	# Spec 041 A1, G4: the twelfth section, as a new CityState has it.
+	"Emergency": ["capacity", "building_count", "staff_count", "truck_count", "trucks_on_duty", "trucks_busy", "incidents", "fires",
+			"fires_put_out", "houses_lost", "operational_cost", "build_cost"],
 }
 
 ## Spec 035 A2: the Utilities values of a new CityState that are not 0 (plant_cost is the constant UtilityPlantCost).
@@ -49,8 +52,9 @@ const NOT_ZERO_TEXTS := {"plant_cost": "2000", "surplus_mode": "SurplusMode.WAST
 
 ## Spec 017 B2, B5: build_cost is not a value of the city; it is always the module's build cost, with or without a city.
 ## Spec 039 A2: and Offices' OfficeCost. Spec 040 A2: and Security's StationCost (prison_cost 4000 is in NOT_ZERO_TEXTS).
+## Spec 041 A2: and Emergency's FireStationCost.
 const BUILD_COST_TEXTS := {"Housing": "500", "Commercial": "1000", "Industry": "1500", "Health": "3000", "Offices": "2500",
-		"Security": "2500"}
+		"Security": "2500", "Emergency": "2500"}
 
 
 func AC6_the_editor_alone_applies_without_a_city() -> void:

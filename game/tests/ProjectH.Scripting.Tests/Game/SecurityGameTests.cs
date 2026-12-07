@@ -14,7 +14,7 @@ namespace ProjectH.Scripting.Tests.Game;
 //   AC-27 (a new City node's five Security properties at 0, in the inspector, G2's group and Health's hints, a script reads
 //   what the node holds), AC-20's inspector part and AC-28's Modules panel part (a Security section right after Offices,
 //   building_count 1 after a run): SecurityGameTests below (game/tests/godot/spec040_security.gd).
-// - AC-28's sandbox part (eleven boxes in three columns and four rows, Security at row 4, column 2, the third cell of that
+// - AC-28's sandbox part (restated by spec 041: twelve boxes, Emergency now fills the third cell of the fourth row; was: eleven boxes in three columns and four rows, Security at row 4, column 2, the third cell of that
 //   row empty, equal fixed boxes inside the window, the title at the top and the rows in one ScrollContainer, Security's
 //   scroll bar and prison_cost fully visible at its end, at 1920 x 1080 and 1152 x 648): SecuritySandboxBoxesTests below
 //   (game/tests/godot/spec040_sandbox_boxes.gd).
@@ -91,12 +91,12 @@ public class SecuritySandboxBoxesTests
 
     private static void Check([CallerMemberName] string check = "") => GodotChecks.Of(CheckScript).ShouldPass(check);
 
-    [Fact] public void AC28_at_1920_by_1080_eleven_boxes_in_tree_order_the_ten_of_today_then_Security_at_row_4_column_2() => Check();
-    [Fact] public void AC28_at_1920_by_1080_all_eleven_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() => Check();
+    [Fact] public void AC28_at_1920_by_1080_twelve_boxes_in_tree_order_Security_eleventh_at_row_4_column_2() => Check();
+    [Fact] public void AC28_at_1920_by_1080_all_twelve_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() => Check();
     [Fact] public void AC28_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling() => Check();
     [Fact] public void AC28_at_1920_by_1080_Security_shows_a_scroll_bar_and_scrolled_to_its_end_prison_cost_is_fully_inside_its_scroll_area() => Check();
-    [Fact] public void AC28_at_1152_by_648_eleven_boxes_in_tree_order_the_ten_of_today_then_Security_at_row_4_column_2() => Check();
-    [Fact] public void AC28_at_1152_by_648_all_eleven_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() => Check();
+    [Fact] public void AC28_at_1152_by_648_twelve_boxes_in_tree_order_Security_eleventh_at_row_4_column_2() => Check();
+    [Fact] public void AC28_at_1152_by_648_all_twelve_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() => Check();
     [Fact] public void AC28_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling() => Check();
     [Fact] public void AC28_at_1152_by_648_Security_shows_a_scroll_bar_and_scrolled_to_its_end_prison_cost_is_fully_inside_its_scroll_area() => Check();
 

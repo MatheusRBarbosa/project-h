@@ -42,7 +42,7 @@ public class SecurityCodeAssistTests
 
     [Fact]
     public void AC29_import_lines_offer_the_eleven_modules_Security_last()
-        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security", "import |");
+        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency", "import |"); // restated by spec 041: Emergency twelfth
 
     [Fact]
     public void AC29_once_imported_Security_is_not_offered_again_on_an_import_line()
@@ -50,7 +50,7 @@ public class SecurityCodeAssistTests
         // Only meaningful once Security exists: without its import it is offered.
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "Security" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices", "import Security\nimport |");
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Emergency", "import Security\nimport |"); // restated by spec 041: Emergency
     }
 
     [Fact]

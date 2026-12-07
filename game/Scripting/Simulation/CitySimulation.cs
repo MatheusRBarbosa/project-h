@@ -20,6 +20,13 @@ public sealed class CitySimulation
         _random = random ?? throw new ArgumentNullException(nameof(random));
     }
 
+    /// <summary>
+    /// Spec 041 B2 (host only): starts a fire on the house at cell (x, z) of the city's grid as last synced, and returns the
+    /// new incident's id, or 0 (nothing changes) when the cell holds no house or that house is already on fire. Then the
+    /// dispatch check runs (C1). Contract written by the qa-agent at RED.
+    /// </summary>
+    public static int StartFire(CityState city, int x, int z) => throw new NotImplementedException();
+
     /// <summary>One month (docs/modules.md section 3). ArgumentNullException for null.</summary>
     public void Step(CityState city)
     {

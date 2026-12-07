@@ -24,6 +24,8 @@ public class ModuleDescriptionTests
     /// building_count, jobs, revenue, build_cost; expand(), contract().
     /// Spec 040 AC-1 adds Security eleventh: its 14 variables; expand(), contract(), hire_staff(), fire_staff(),
     /// build_prison(), remove_prison().
+    /// Spec 041 AC-1 adds Emergency twelfth: its 12 variables; expand(), contract(), hire_staff(), fire_staff(), prioritize(id),
+    /// incident_id(index), incident_stage(id), incident_has_truck(id).
     /// </summary>
     private static readonly (string Name, string[] Variables, (string Name, string[] Parameters)[] Methods)[] M1 =
     [
@@ -53,6 +55,11 @@ public class ModuleDescriptionTests
             ["crime", "capacity", "building_count", "staff_count", "car_count", "cars_on_duty", "prison_count", "prison_places", "prisoners",
                 "arrests", "let_go", "operational_cost", "build_cost", "prison_cost"],
             [("expand", []), ("contract", []), ("hire_staff", []), ("fire_staff", []), ("build_prison", []), ("remove_prison", [])]),
+        ("Emergency",
+            ["capacity", "building_count", "staff_count", "truck_count", "trucks_on_duty", "trucks_busy", "incidents", "fires",
+                "fires_put_out", "houses_lost", "operational_cost", "build_cost"],
+            [("expand", []), ("contract", []), ("hire_staff", []), ("fire_staff", []), ("prioritize", ["id"]), ("incident_id", ["index"]),
+                ("incident_stage", ["id"]), ("incident_has_truck", ["id"])]),
     ];
 
     /// <summary>The city of spec 006 AC-1.</summary>
@@ -101,7 +108,7 @@ public class ModuleDescriptionTests
     // ---- AC-1 ----
 
     [Fact]
-    public void AC1_All_lists_the_modules_in_order() // restated by spec 039: ten modules; by spec 040: eleven
+    public void AC1_All_lists_the_modules_in_order() // restated by spec 039: ten modules; by spec 040: eleven; by spec 041: twelve
     {
         var names = CityModules.All.Select(module => module.Name).ToArray();
 
@@ -177,11 +184,11 @@ public class ModuleDescriptionTests
 
         // So the check cannot pass on a short list: spec 006 M1 has 33 variables, spec 016 adds 3, spec 017 adds 4, spec 018 adds 2,
         // spec 019 adds 1, spec 033 adds 1, spec 035 adds 16 (2 prices, 14 Utilities variables), spec 037 adds 6, spec 039
-        // adds 7 (office_tax_rate and the 6 of Offices) and spec 040 adds 14 (Security) (AC-1 checks which).
+        // adds 7 (office_tax_rate and the 6 of Offices) spec 040 adds 14 (Security) and spec 041 adds 12 (Emergency) (AC-1 checks which).
         var count = all.Sum(module => module.Variables.Count);
-        if (count != 87)
+        if (count != 99)
         {
-            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019, 033, 035, 037, 039 and 040 have 87.");
+            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019, 033, 035, 037, 039, 040 and 041 have 99.");
         }
 
         foreach (var module in all)
@@ -210,11 +217,11 @@ public class ModuleDescriptionTests
         var problems = new List<string>();
 
         // Spec 006 M1 has 12 methods; spec 033 adds create_district and set_zones, spec 035 the four of Utilities, spec 037
-        // the four of Telecom, spec 039 the two of Offices and spec 040 the six of Security (AC-1 checks which).
+        // the four of Telecom, spec 039 the two of Offices, spec 040 the six of Security and spec 041 the eight of Emergency (AC-1 checks which).
         var count = all.Sum(module => module.Methods.Count);
-        if (count != 30)
+        if (count != 38)
         {
-            problems.Add($"CityModules.All lists {count} methods in all; spec 006 M1, spec 033, spec 035, spec 037, spec 039 and spec 040 have 30.");
+            problems.Add($"CityModules.All lists {count} methods in all; spec 006 M1, spec 033, spec 035, spec 037, spec 039, spec 040 and spec 041 have 38.");
         }
 
         foreach (var module in all)
@@ -233,6 +240,8 @@ public class ModuleDescriptionTests
                     "set_surplus" => "SurplusMode.SELL",
                     // Spec 037: a grid cell, each coordinate from -20 to 20 (false when taken or empty is a success).
                     "build_tower" or "remove_tower" => "0, 0",
+                    // Spec 041: one whole number (0 or false when it names no incident is a success).
+                    "prioritize" or "incident_id" or "incident_stage" or "incident_has_truck" => "1",
                     _ => "",
                 };
 

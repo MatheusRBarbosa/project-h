@@ -1,0 +1,442 @@
+using System.Globalization;
+using ProjectH.Scripting.API;
+using ProjectH.Scripting.Simulation;
+using ProjectH.Scripting.World;
+
+namespace ProjectH.Scripting.Tests.Emergency;
+
+/// <summary>
+/// Spec 041 "Happiness" (AC-16, AC-30), "Money, utility and jobs" (AC-17 to AC-20, AC-A1) and the month-step rules of
+/// sections E and F they rest on, on the public contract <see cref="CitySimulation"/>. "Step" is one CitySimulation.Step
+/// with a scripted random source. "Enough utility" is <see cref="Utility.OrderConsumption"/> (Utilities.Ordered =
+/// consumption, which counts UtilityPerFireStation 5, F5) right before each Step. Every value not named is 0. Money and
+/// percentages are compared within 0.001.
+///
+/// City H (spec 040's): 100 people, 20 houses on the grid, 1 hospital with 5 staff, no towers, enough utility, and a random
+/// source that draws 1 for the health demand and 1 for each new patient's care (<see cref="LowestRandom"/>). Its one new
+/// patient is treated at once, so with no towers and no crime before the Step its happiness is 95.
+///
+/// AC-20's first half ("with no fire station and no incident, every existing month-step test gives its expected values")
+/// is the existing month-step suites (Simulation/, Utilities/, Telecom/, Offices/, Security/), none of which changes;
+/// AC20_ below is its second half.
+/// </summary>
+public class EmergencyMonthStepTests
+{
+    private const double Tolerance = 0.001;
+
+    private sealed class LowestRandom : IRandomSource
+    {
+        public int Next(int minInclusive, int maxInclusive) => minInclusive;
+    }
+
+    private sealed class HighestRandom : IRandomSource
+    {
+        public int Next(int minInclusive, int maxInclusive) => maxInclusive;
+    }
+
+    private static CityState Step(CityState city, IRandomSource? random = null)
+    {
+        new CitySimulation(random ?? new LowestRandom()).Step(city);
+        return city;
+    }
+
+    /// <summary>"Enough utility", then a Step.</summary>
+    private static CityState StepWithEnoughUtility(CityState city) => Step(Utility.OrderConsumption(city));
+
+    /// <summary>City H, its houses (and hospital) synced onto the city's grid, with <paramref name="more"/> applied first.</summary>
+    private static CityState CityH(Action<CityState>? more = null)
+    {
+        var city = EmergencyScript.City(people: 100, houses: 20, more: city =>
+        {
+            city.Health.BuildingCount = 1;
+            city.Health.StaffCount = 5;
+            more?.Invoke(city);
+        });
+        city.Grid.Sync(city);
+        return city;
+    }
+
+    /// <summary>Collects every mismatch of one criterion and fails once, listing them all.</summary>
+    private sealed class Expect(string when)
+    {
+        private readonly List<string> _problems = [];
+
+        public Expect Number(string what, double actual, double expected)
+        {
+            if (!(Math.Abs(actual - expected) <= Tolerance))
+            {
+                _problems.Add($"{what}: expected {expected.ToString(CultureInfo.InvariantCulture)} (within {Tolerance}), got {actual.ToString(CultureInfo.InvariantCulture)}.");
+            }
+
+            return this;
+        }
+
+        public Expect Text(string what, string actual, string expected)
+        {
+            if (actual != expected)
+            {
+                _problems.Add($"{what}: expected \"{expected}\", got \"{actual}\".");
+            }
+
+            return this;
+        }
+
+        /// <summary>What a script reads: CityModules.ReadText(city, module, name).</summary>
+        public Expect Reads(CityState city, string module, string name, string expected)
+            => Text($"ReadText(\"{module}\", \"{name}\")", EmergencyScript.Safe(() => CityModules.ReadText(city, module, name)), expected);
+
+        public void Check() => Assert.True(_problems.Count == 0, $"{when}:\n  " + string.Join("\n  ", _problems));
+    }
+
+    // ---- AC-16: fires lower happiness ----
+
+    [Fact]
+    public void AC16_city_H_with_no_fire_has_happiness_95()
+    {
+        var city = CityH();
+
+        StepWithEnoughUtility(city);
+
+        new Expect("City H, no fire, after one Step")
+            .Number("Population.Happiness", city.Population.Happiness, 95)
+            .Reads(city, "Emergency", "fires", "0")
+            .Check();
+    }
+
+    [Fact]
+    public void AC16_city_H_with_two_fires_has_happiness_91()
+    {
+        var city = CityH();
+        Assert.Equal(1, EmergencyScript.Fire(city, 0, 0));
+        Assert.Equal(2, EmergencyScript.Fire(city, 0, -1));
+
+        StepWithEnoughUtility(city);
+
+        new Expect("City H with fires on (0, 0) and (0, -1), after one Step (95 − 2 x 2)")
+            .Number("Population.Happiness", city.Population.Happiness, 91)
+            .Reads(city, "Emergency", "fires", "2")
+            .Check();
+    }
+
+    [Fact]
+    public void AC16_city_H_with_twelve_fires_has_happiness_75_the_penalty_capped_at_20()
+    {
+        var city = CityH();
+        var cells = CityGrid.FillOrder(CityGrid.DefaultSize).Take(12).ToArray();
+        var ids = cells.Select(cell => EmergencyScript.Fire(city, cell.X, cell.Z)).ToArray();
+        Assert.Equal(Enumerable.Range(1, 12), ids);
+
+        StepWithEnoughUtility(city);
+
+        new Expect("City H with fires on its first 12 houses, after one Step (95 − min(20, 2 x 12))")
+            .Number("Population.Happiness", city.Population.Happiness, 75)
+            .Reads(city, "Emergency", "fires", "12")
+            .Check();
+    }
+
+    /// <summary>E1: fire_penalty = min(FirePenaltyMax, FireBurningPenalty x fires): 10 fires reach the cap exactly, 11 add nothing more.</summary>
+    [Theory]
+    [InlineData(1, 93)]
+    [InlineData(5, 85)]
+    [InlineData(10, 75)]
+    [InlineData(11, 75)]
+    public void AC16_E1_each_burning_fire_costs_2_points_up_to_20(int fires, double happiness)
+    {
+        var city = CityH();
+        foreach (var cell in CityGrid.FillOrder(CityGrid.DefaultSize).Take(fires))
+        {
+            Assert.True(EmergencyScript.Fire(city, cell.X, cell.Z) > 0, $"Setup: StartFire on ({cell.X}, {cell.Z}) returned 0.");
+        }
+
+        StepWithEnoughUtility(city);
+
+        Assert.Equal(happiness, city.Population.Happiness, 3);
+    }
+
+    /// <summary>E1: a fire with a truck still burns (spec 042 puts fires out), so it still counts.</summary>
+    [Fact]
+    public void AC16_E1_a_fire_with_a_truck_still_counts()
+    {
+        var city = CityH(city =>
+        {
+            city.Emergency.BuildingCount = 1;
+            city.Emergency.StaffCount = 6;
+            city.Emergency.Capacity = 100;
+        });
+        Assert.Equal(1, EmergencyScript.Fire(city, 0, 0));
+        Assert.Equal("1", EmergencyScript.WithTruck(city));
+
+        StepWithEnoughUtility(city);
+
+        Assert.Equal(93, city.Population.Happiness, 3);
+    }
+
+    // ---- AC-30: a fire whose house is gone carries no penalty ----
+
+    [Fact]
+    public void AC30_a_fire_whose_house_is_gone_when_M3_runs_counts_for_nothing_and_ends_at_item_F()
+    {
+        var city = EmergencyScript.City(houses: 20);
+        city.Grid.Sync(city);
+        Assert.Equal(1, EmergencyScript.Fire(city, 0, 0));
+        Assert.Equal(2, EmergencyScript.Fire(city, -1, 2));
+        city.Housing.BuildingCount = 19; // not synced: item T syncs the grid before M3
+
+        Step(city, new HighestRandom());
+
+        new Expect("0 people, 20 houses, fires on (0, 0) and (-1, 2), Housing.BuildingCount 19 before the Step")
+            .Number("Population.Happiness (95 − 2, only the fire on (0, 0) counts)", city.Population.Happiness, 93)
+            .Reads(city, "Emergency", "incidents", "1")
+            .Text("ActiveIncidents", EmergencyScript.Order(city), "1")
+            .Check();
+    }
+
+    /// <summary>E3: "A city with no fires has a fire penalty of 0": a fire that ended before the Step leaves nothing behind.</summary>
+    [Fact]
+    public void AC30_E3_after_the_only_fire_has_ended_the_next_Step_has_no_penalty()
+    {
+        var city = EmergencyScript.City(houses: 20);
+        city.Grid.Sync(city);
+        Assert.Equal(1, EmergencyScript.Fire(city, -1, 2));
+        city.Housing.BuildingCount = 19;
+
+        Step(city, new HighestRandom());
+        Step(city, new HighestRandom());
+
+        Assert.Equal(95, city.Population.Happiness, 3);
+        Assert.Equal("0", EmergencyScript.Reads(city, "incidents"));
+    }
+
+    // ---- AC-17: utility and upkeep ----
+
+    [Fact]
+    public void AC17_a_fire_station_uses_5_units_and_costs_60_a_month()
+    {
+        var city = EmergencyScript.City(houses: 20, stations: 1, budget: 10000);
+
+        Step(city);
+
+        new Expect("Budget 10000, 20 houses, nobody, 1 fire station, nothing ordered, after a Step")
+            .Number("Utilities.Consumption (20 + 5)", city.Utilities.Consumption, 25)
+            .Number("Economy.MaintenanceCost (20 x 5 + 60)", city.Economy.MaintenanceCost, 160)
+            .Number("Economy.Expenses", city.Economy.Expenses, 160)
+            .Number("Economy.Budget", city.Economy.Budget, 9840)
+            .Check();
+    }
+
+    // ---- AC-18: salaries ----
+
+    [Fact]
+    public void AC18_three_firefighters_cost_300_and_expenses_are_370()
+    {
+        var city = EmergencyScript.City(people: 10, houses: 2, stations: 1, firefighters: 3);
+
+        StepWithEnoughUtility(city);
+
+        new Expect("10 people, 2 houses, 1 fire station, 3 firefighters, enough utility (7), after a Step")
+            .Number("Utilities.Consumption (2 + 5)", city.Utilities.Consumption, 7)
+            .Reads(city, "Emergency", "operational_cost", "300")
+            .Number("Economy.Expenses (2 x 5 + 60 + 300)", city.Economy.Expenses, 370)
+            .Number("Emergency.StaffCount", city.Emergency.StaffCount, 3)
+            .Check();
+    }
+
+    /// <summary>F3, F4: firefighters are employed (M8) and their pay is in the housing tax base like other employed people.</summary>
+    [Fact]
+    public void AC18_F4_firefighters_count_in_the_employment_rate_and_the_housing_tax_base()
+    {
+        var city = EmergencyScript.City(people: 10, houses: 2, stations: 1, firefighters: 3, more: city => city.Economy.HousingTaxRate = 10);
+
+        StepWithEnoughUtility(city);
+
+        new Expect("10 people, 3 firefighters, housing tax 10 %, after a Step")
+            .Number("Population.EmploymentRate (3 of 10)", city.Population.EmploymentRate, 30)
+            .Number("Economy.TaxRevenue (10 % of 3 x 100)", city.Economy.TaxRevenue, 30)
+            .Check();
+    }
+
+    // ---- AC-19: firefighters are let go after officers ----
+
+    [Fact]
+    public void AC19_when_people_leave_officers_go_before_firefighters()
+    {
+        var city = EmergencyScript.City(people: 10, houses: 2, stations: 1, firefighters: 6, more: city =>
+        {
+            city.Security.BuildingCount = 1;
+            city.Security.StaffCount = 2;
+        });
+        city.Housing.BuildingCount = 1;
+
+        Step(city);
+
+        new Expect("10 people, 1 police station with 2 officers, 1 fire station with 6 firefighters, Housing.BuildingCount 1, after a Step")
+            .Number("Population.Count", city.Population.Count, 5)
+            .Number("Security.StaffCount", city.Security.StaffCount, 0)
+            .Number("Emergency.StaffCount", city.Emergency.StaffCount, 5)
+            .Check();
+    }
+
+    /// <summary>F3 step 2: "... firefighters, and offices last": health staff go before firefighters too.</summary>
+    [Fact]
+    public void AC19_F3_health_staff_go_before_firefighters()
+    {
+        var city = EmergencyScript.City(people: 8, houses: 2, stations: 1, firefighters: 6, more: city =>
+        {
+            city.Health.BuildingCount = 1;
+            city.Health.StaffCount = 2;
+        });
+        city.Housing.BuildingCount = 1;
+
+        Step(city);
+
+        new Expect("8 people, 2 health staff, 6 firefighters, Housing.BuildingCount 1, after a Step")
+            .Number("Population.Count", city.Population.Count, 5)
+            .Number("Health.StaffCount", city.Health.StaffCount, 0)
+            .Number("Emergency.StaffCount", city.Emergency.StaffCount, 5)
+            .Check();
+    }
+
+    /// <summary>F3 step 1: "firefighters above building_count x TrucksPerStation x FirefightersPerTruck leave".</summary>
+    [Fact]
+    public void AC19_F3_firefighters_above_the_stations_jobs_leave_at_the_Step()
+    {
+        var city = EmergencyScript.City(people: 20, houses: 4, stations: 1, firefighters: 9);
+
+        StepWithEnoughUtility(city);
+
+        Assert.Equal(6, city.Emergency.StaffCount);
+    }
+
+    // ---- AC-20: no incident, no change ----
+
+    [Fact]
+    public void AC20_a_city_with_stations_and_firefighters_but_no_incident_keeps_0_incidents_and_no_fire_penalty()
+    {
+        var city = CityH(city =>
+        {
+            city.Emergency.BuildingCount = 1;
+            city.Emergency.StaffCount = 6;
+        });
+
+        for (var month = 1; month <= 3; month++)
+        {
+            StepWithEnoughUtility(city);
+            var expect = new Expect($"City H with 1 fire station and 6 firefighters, no incident, after Step {month}")
+                .Reads(city, "Emergency", "incidents", "0")
+                .Reads(city, "Emergency", "fires", "0")
+                .Reads(city, "Emergency", "trucks_busy", "0")
+                .Reads(city, "Emergency", "capacity", "100")
+                .Text("ActiveIncidents", EmergencyScript.Order(city), "");
+            if (month == 1)
+            {
+                expect.Number("Population.Happiness (95, no fire penalty)", city.Population.Happiness, 95);
+            }
+
+            expect.Check();
+        }
+    }
+
+    /// <summary>
+    /// E3, AC-20: the fire penalty is 0 with no fires, so happiness is what it is with no fire service at all, Step after
+    /// Step: 20 houses and nobody, with 2 fire stations or none, give the same happiness.
+    /// </summary>
+    [Fact]
+    public void AC20_E3_with_no_fires_happiness_is_that_of_a_city_without_a_fire_service()
+    {
+        var withStation = EmergencyScript.City(houses: 20, stations: 2, more: city => city.Grid.Sync(city));
+        var without = EmergencyScript.City(houses: 20, more: city => city.Grid.Sync(city));
+
+        for (var month = 1; month <= 3; month++)
+        {
+            StepWithEnoughUtility(withStation);
+            StepWithEnoughUtility(without);
+            Assert.Equal(without.Population.Happiness, withStation.Population.Happiness, 9);
+            Assert.Equal("0 0", $"{EmergencyScript.Reads(withStation, "fires")} {EmergencyScript.Reads(withStation, "incidents")}");
+        }
+    }
+
+    // ---- AC-A1: capacity follows the essential supply ----
+
+    [Theory]
+    [InlineData(5, 100, 0, 100)]
+    [InlineData(2.5, 50, 0, 50)]
+    public void ACA1_capacity_follows_the_essential_supply_on_a_self_supplied_city(double ordered, double essentialSupply, double supply, double capacity)
+    {
+        var city = EmergencyScript.City(houses: 20, stations: 1, more: city =>
+        {
+            city.Utilities.SelfSupplied = true;
+            city.Utilities.Ordered = ordered;
+        });
+
+        Step(city);
+
+        new Expect($"Self-supplied, 20 houses and 1 fire station (consumption 25, essential need 5), Ordered {ordered}, after a Step")
+            .Number("Utilities.Consumption", city.Utilities.Consumption, 25)
+            .Number("Utilities.EssentialSupply", city.Utilities.EssentialSupply, essentialSupply)
+            .Number("Utilities.Supply", city.Utilities.Supply, supply)
+            .Number("Emergency.Capacity", city.Emergency.Capacity, capacity)
+            .Reads(city, "Emergency", "capacity", capacity.ToString(CultureInfo.InvariantCulture))
+            .Check();
+    }
+
+    /// <summary>F2 (D-114): with a hospital and a police station too, the essential need is 10 + 5 + 5 and they share it alike.</summary>
+    [Fact]
+    public void ACA1_F2_fire_stations_share_the_essential_supply_with_hospitals_and_police()
+    {
+        var city = EmergencyScript.City(houses: 20, stations: 1, more: city =>
+        {
+            city.Health.BuildingCount = 1;
+            city.Security.BuildingCount = 1;
+            city.Utilities.SelfSupplied = true;
+            city.Utilities.Ordered = 10;
+        });
+
+        Step(city);
+
+        new Expect("Self-supplied, 20 houses, 1 hospital, 1 police station, 1 fire station, Ordered 10, after a Step")
+            .Number("Utilities.Consumption (20 + 10 + 5 + 5)", city.Utilities.Consumption, 40)
+            .Number("Utilities.EssentialSupply (10 of 20)", city.Utilities.EssentialSupply, 50)
+            .Number("Health.Capacity", city.Health.Capacity, 50)
+            .Number("Security.Capacity", city.Security.Capacity, 50)
+            .Number("Emergency.Capacity", city.Emergency.Capacity, 50)
+            .Check();
+    }
+
+    // ---- F1: item F ----
+
+    /// <summary>F1: "fires_put_out and houses_lost start again at 0" at each month step; incidents carry on.</summary>
+    [Fact]
+    public void F1_item_F_sets_fires_put_out_and_houses_lost_back_to_0_and_incidents_carry_on()
+    {
+        var city = EmergencyScript.CityF(city =>
+        {
+            city.Emergency.FiresPutOut = 3;
+            city.Emergency.HousesLost = 2;
+        });
+        Assert.Equal(1, EmergencyScript.Fire(city, 0, 0));
+
+        StepWithEnoughUtility(city);
+
+        new Expect("City F with FiresPutOut 3, HousesLost 2 and a fire, after a Step")
+            .Number("Emergency.FiresPutOut", city.Emergency.FiresPutOut, 0)
+            .Number("Emergency.HousesLost", city.Emergency.HousesLost, 0)
+            .Reads(city, "Emergency", "incidents", "1")
+            .Check();
+    }
+
+    /// <summary>F1: item F runs the dispatch check, so a station built by the host since the last check sends its truck at the Step.</summary>
+    [Fact]
+    public void F1_item_F_sends_a_truck_the_host_crewed_since_the_last_check()
+    {
+        var city = EmergencyScript.CityF();
+        Assert.Equal(1, EmergencyScript.Fire(city, 0, 0));
+        city.Emergency.BuildingCount = 1;
+        city.Emergency.StaffCount = 3;
+        Assert.Equal("", EmergencyScript.WithTruck(city));
+
+        StepWithEnoughUtility(city);
+
+        Assert.Equal("1", EmergencyScript.WithTruck(city));
+        Assert.Equal("1", EmergencyScript.Reads(city, "trucks_busy"));
+    }
+}
