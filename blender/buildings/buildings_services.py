@@ -1,4 +1,4 @@
-"""Service and office building models (3D 11, 3D 12, 3D 14; D-136, D-146, D-147, D-148, D-151, D-155).
+"""Service and office building models (3D 11, 3D 12, 3D 14 to 3D 20; D-136, D-146, D-147, D-148, D-151, D-155).
 
     building_utility_plant   power and water at a glance (Utilities: Aqua + Cream, spec 035):
                              a solar field of three tilted rows; an elevated Aqua water tank, a
@@ -11,6 +11,30 @@
     building_office          a four-storey stepped tower: Plum slabs, Ink curtain walls with
                              Indigo mullions, green terraces, a green wall, a green roof and solar
                              panels (Offices: Plum + Indigo, spec 039)
+    building_police_station  a two-storey station with the checkered Indigo and Cream band, an
+                             Indigo roof and canopy, a shield badge, a beacon, solar panels, a
+                             radio mast and a roof garden; a parking strip with three painted bays
+                             and a charger (Security: Indigo + checker, spec 040, D-152)
+    building_prison          a two-storey ring block around a green courtyard with a tree, the
+                             checkered band, an Indigo roof, slit windows, solar panels, a low
+                             perimeter wall with an Indigo gate and a corner watch post (spec 040)
+    building_fire_station    a white engine hall with two Red roller doors, a striped band, a Cream
+                             roof with Red diagonal stripes and solar panels; two-storey crew
+                             quarters with a timber front and a green roof; a hose-drying tower
+                             with Red rings and a bell; an apron with markings (Emergency: Red +
+                             diagonal stripes, spec 041, D-153)
+    building_school          a one-storey timber classroom wing under a Rose solar roof with flower
+                             planters, a two-storey white entrance block with a Rose band, canopy
+                             and a clock, a playground with a Rose slide, swings, a sandbox and
+                             vegetable beds (Education: Rose + Cream, spec 043, D-154)
+    building_high_school     a three-storey white block with Rose slab edges, ribbon windows,
+                             timber fins, a stepped-back top floor with a green terrace, a covered
+                             entrance with four columns and a Rose pediment, a basketball court and
+                             a flagpole with a Rose flag (spec 043)
+    building_university      a classical two-storey hall with a six-column portico, a Rose frieze
+                             and pediment, a Rose library dome with a lantern, a glass atrium with
+                             a tree inside, solar panels, a lawn quad with a statue, benches and
+                             trees (spec 043)
 
 Same lot conventions as buildings.py: a 12.8 x 12.8 m lot (within 13 x 13 m on its 20 m cell,
 D-104), origin at the centre of the base, bottom at z = 0, front toward -Y (Godot +Z).
@@ -379,7 +403,723 @@ def building_office():
     return b.finish("building_office")
 
 
-MODELS = [building_utility_plant, building_telecom_tower, building_office]
+# --- shared pieces for the public services ----------------------------------------------------
+
+def clip_u(poly, lo, hi):
+    """Clip a 2D polygon [(u, v)] to lo <= u <= hi (Sutherland-Hodgman, keeps orientation)."""
+    def clip(points, keep, cross):
+        out = []
+        n = len(points)
+        for i in range(n):
+            a, c = points[i - 1], points[i]
+            ka, kc = keep(a), keep(c)
+            if kc:
+                if not ka:
+                    out.append(cross(a, c))
+                out.append(c)
+            elif ka:
+                out.append(cross(a, c))
+        return out
+
+    def at_u(u):
+        return lambda a, c: (u, a[1] + (c[1] - a[1]) * (u - a[0]) / (c[0] - a[0]))
+    pts = clip(poly, lambda p: p[0] >= lo - 1e-9, at_u(lo))
+    if pts:
+        pts = clip(pts, lambda p: p[0] <= hi + 1e-9, at_u(hi))
+    return pts if len(pts) >= 3 else []
+
+
+def diagonal_stripes(u0, u1, v0, v1, width, gap, slant=1.0):
+    """Parallelogram stripes at 45 deg (slant = run in u per unit of v) across the rectangle
+    u0..u1, v0..v1, clipped to it. Returns polygons [(u, v)], counter-clockwise."""
+    h = (v1 - v0) * slant
+    out = []
+    u = u0 - h
+    while u < u1:
+        poly = [(u, v0), (u + width, v0), (u + width + h, v1), (u + h, v1)]
+        c = clip_u(poly, u0, u1)
+        if c:
+            out.append(c)
+        u += width + gap
+    return out
+
+
+def paint_wall(b, polys, side, plane, colour):
+    """Draw 2D polygons (u, v) on a vertical plane. side "-y"/"+y": u = x, v = z at y = plane;
+    "-x"/"+x": u = y, v = z at x = plane. Polygons are counter-clockwise as seen from outside
+    for "-y" and "+x"; mirrored automatically for "+y" and "-x"."""
+    for poly in polys:
+        if side == "-y":
+            pts = [(u, plane, v) for u, v in poly]
+        elif side == "+y":
+            pts = [(u, plane, v) for u, v in reversed(poly)]
+        elif side == "+x":
+            pts = [(plane, u, v) for u, v in poly]
+        else:
+            pts = [(plane, u, v) for u, v in reversed(poly)]
+        b.face(pts, colour)
+
+
+def checker_band(b, x0, x1, y0, y1, z0, z1, rows=2, out=0.08, sides=("-y", "+y", "-x", "+x"),
+                 dark="Indigo", light="Cream"):
+    """The Security band (D-152): a light band standing out of the walls of the box
+    x0..x1, y0..y1, with dark squares in a checker of `rows` rows on each side in `sides`."""
+    xa, xb, ya, yb = x0 - out, x1 + out, y0 - out, y1 + out
+    b.box((xa, ya, z0), (xb, yb, z1), light)
+    cell = (z1 - z0) / rows
+    e = 0.012
+    for side in sides:
+        if side in ("-y", "+y"):
+            u0, u1, plane = xa, xb, (ya - e if side == "-y" else yb + e)
+        else:
+            u0, u1, plane = ya, yb, (xa - e if side == "-x" else xb + e)
+        n = max(1, round((u1 - u0) / cell))
+        w = (u1 - u0) / n
+        polys = []
+        for i in range(n):
+            for r in range(rows):
+                if (i + r) % 2 == 0:
+                    ua, va = u0 + i * w, z0 + r * cell
+                    polys.append([(ua, va), (ua + w, va), (ua + w, va + cell), (ua, va + cell)])
+        paint_wall(b, polys, side, plane, dark)
+
+
+def frame_ring(b, outer, inner, z0, z1, colour, top=True, bottom=True, outer_sides=True, inner_sides=True):
+    """A rectangular ring (a box with a rectangular hole): outer and inner are (x0, y0, x1, y1).
+    colour: one name or {"top", "bottom", "side", "inner"}."""
+    if isinstance(colour, str):
+        c = {"top": colour, "bottom": colour, "side": colour, "inner": colour}
+    else:
+        c = dict(colour)
+        c.setdefault("inner", c.get("side"))
+    ox0, oy0, ox1, oy1 = outer
+    ix0, iy0, ix1, iy1 = inner
+    O = [(ox0, oy0), (ox1, oy0), (ox1, oy1), (ox0, oy1)]
+    I = [(ix0, iy0), (ix1, iy0), (ix1, iy1), (ix0, iy1)]
+    for k in range(4):
+        j = (k + 1) % 4
+        if top:
+            b.face([(*O[k], z1), (*O[j], z1), (*I[j], z1), (*I[k], z1)], c["top"])
+        if bottom:
+            b.face([(*O[j], z0), (*O[k], z0), (*I[k], z0), (*I[j], z0)], c["bottom"])
+        if outer_sides:
+            b.face([(*O[k], z0), (*O[j], z0), (*O[j], z1), (*O[k], z1)], c["side"])
+        if inner_sides:
+            b.face([(*I[j], z0), (*I[k], z0), (*I[k], z1), (*I[j], z1)], c["inner"])
+
+
+def slit(b, x0, x1, z0, z1, wall, side, depth=0.07, colour="Ink"):
+    """A narrow window pane standing `depth` out of a wall: on "-y"/"+y" walls x0..x1 is x; on
+    "-x"/"+x" walls it is y."""
+    if side == "-y":
+        b.box((x0, wall - depth, z0), (x1, wall, z1), colour, skip=("+y", "bottom"))
+    elif side == "+y":
+        b.box((x0, wall, z0), (x1, wall + depth, z1), colour, skip=("-y", "bottom"))
+    elif side == "-x":
+        b.box((wall - depth, x0, z0), (wall, x1, z1), colour, skip=("+x", "bottom"))
+    else:
+        b.box((wall, x0, z0), (wall + depth, x1, z1), colour, skip=("-x", "bottom"))
+
+
+def tilted_panels(b, xs, y0, y1, z_base, rise, cols=2, leg="Anchor"):
+    """Solar panels side by side on a flat roof, each from (xa, y0) to (xb, y1), its low edge
+    z_base + 0.25 at y0 and rising `rise` toward y1, with a back leg."""
+    for xa, xb in xs:
+        z_of = (lambda x, y: z_base + 0.25 + (y - y0) * rise / (y1 - y0))
+        solar_panel(b, (xa, y0), (xb, y1), z_of, cols=cols, rows=1, lift=0.0)
+        b.box((xa + 0.2, y1 - 0.2, z_base), (xb - 0.2, y1 - 0.1, z_of(0, y1 - 0.15)), leg, skip=("bottom",))
+
+
+def ev_charger(b, x, y, z=PAVE_TOP, identity="Cream"):
+    """A chunky charging post with a small solar cap, facing -Y."""
+    b.box((x - 0.22, y - 0.15, z), (x + 0.22, y + 0.15, z + 1.35), {"top": identity, "side": "Cream"}, skip=("bottom",))
+    b.box((x - 0.14, y - 0.18, z + 0.75), (x + 0.14, y - 0.15, z + 1.15), "Ink")
+    with b.at((x, y, z + 1.55), rx=math.radians(-20)):
+        b.box((-0.38, -0.3, -0.05), (0.38, 0.3, 0.05), {"top": "Anchor", "side": "Cream", "bottom": "Cream"})
+    b.box((x - 0.04, y - 0.04, z + 1.35), (x + 0.04, y + 0.04, z + 1.52), "Anchor")
+
+
+def bench(b, x, y, z=LOT_TOP, length=1.5, rz=0.0):
+    """A chunky timber bench with Anchor legs, its seat facing -Y before turning."""
+    with b.at((x, y, z), rz=rz):
+        b.box((-length / 2, -0.22, 0.4), (length / 2, 0.22, 0.52), "Earth")
+        b.box((-length / 2, 0.16, 0.52), (length / 2, 0.26, 0.95), "Earth")
+        for sx in (-1, 1):
+            b.box((sx * length / 2 - 0.12 * sx - 0.06, -0.18, 0), (sx * length / 2 - 0.12 * sx + 0.06, 0.18, 0.4),
+                  "Anchor", skip=("bottom",))
+
+
+# --- 3D 15: police station (Security: Indigo + checker, D-152) ---------------------------------
+
+def shield(b, cx, cz, y, s=1.0):
+    """The police shield badge on a wall facing -Y: an Indigo shield with a Cream face and an
+    Indigo star."""
+    outer = [(-0.75, 0.85), (0.0, 1.05), (0.75, 0.85), (0.75, 0.05), (0.0, -0.95), (-0.75, 0.05)]
+    inner = [(-0.55, 0.7), (0.0, 0.85), (0.55, 0.7), (0.55, 0.1), (0.0, -0.68), (-0.55, 0.1)]
+    b.extrude([(cx + u * s, cz + v * s) for u, v in outer], "y", y, y - 0.14, "Indigo")
+    b.extrude([(cx + u * s, cz + v * s) for u, v in inner], "y", y - 0.14, y - 0.18, "Cream", skip=("cap0",))
+    star = []
+    for k in range(10):
+        a = math.pi / 2 + k * math.pi / 5
+        r = 0.36 if k % 2 == 0 else 0.15
+        star.append((cx + r * math.cos(a) * s, cz + 0.08 * s + r * math.sin(a) * s))
+    b.extrude(star, "y", y - 0.18, y - 0.22, "Indigo", skip=("cap0",))
+
+
+def building_police_station():
+    b = B()
+    lot(b)
+    x0, x1, y0, y1 = -5.0, 5.0, -2.6, 4.6
+    top = 7.0
+    roof = top + 0.5
+
+    # Parking strip in front: Anchor asphalt with three Cream bays, a charger at its end.
+    b.box((-6.1, -6.2, 0), (0.9, -3.3, PAVE_TOP), {"top": "Anchor", "side": "Anchor"}, skip=("bottom",))
+    for x in (-5.85, -3.55, -1.25, 1.05 - 0.4):
+        b.box((x - 0.07, -5.95, PAVE_TOP), (x + 0.07, -3.55, PAVE_TOP + 0.01), "Cream", skip=("bottom",))
+    b.box((-5.85, -3.69, PAVE_TOP), (0.65, -3.55, PAVE_TOP + 0.01), "Cream", skip=("bottom",))
+    ev_charger(b, -2.4, -3.0)
+    # Path from the front edge to the door.
+    paving(b, 1.5, -HALF, 3.3, y0)
+
+    # Two-storey block: Cream walls, the checkered band between the floors, an Indigo roof.
+    b.box((x0, y0, 0), (x1, y1, top), "Cream", skip=("bottom", "top"))
+    checker_band(b, x0, x1, y0, y1, 3.15, 3.95)
+    b.box((x0 - 0.4, y0 - 0.4, top), (x1 + 0.4, y1 + 0.4, roof), {"top": "Indigo", "side": "Indigo", "bottom": "Cream"})
+
+    # Front: door under an Indigo canopy on Cream posts, windows, the shield badge upstairs.
+    b.box((1.75, y0 - 0.06, 0), (3.05, y0, 2.55), "Cream")
+    b.box((1.9, y0 - 0.1, PAVE_TOP), (2.9, y0, 2.4), "Ink")
+    b.box((2.38, y0 - 0.12, PAVE_TOP), (2.42, y0 - 0.1, 2.4), "Cream", skip=("bottom",))
+    b.box((1.0, y0 - 1.5, 2.75), (3.8, y0, 3.0), {"top": "Indigo", "side": "Indigo", "bottom": "Cream"})
+    for x in (1.15, 3.65):
+        b.cyl((x, y0 - 1.35), 0.09, PAVE_TOP, 2.75, "Cream", segments=6, skip=("bottom", "top"))
+    window(b, -4.4, -2.7, 0.8, 2.5, y0, mullions=1)
+    window(b, -2.1, -0.4, 0.8, 2.5, y0, mullions=1)
+    window(b, 3.7, 4.5, 0.8, 2.5, y0, mullions=0)
+    window(b, -4.4, 0.2, 4.6, 6.3, y0, mullions=3)
+    window(b, 3.75, 4.5, 4.6, 6.3, y0, mullions=0)
+    shield(b, 2.4, 5.35, y0, s=1.05)
+
+    # Sides and back.
+    for z in (0.8, 4.6):
+        window_x(b, -1.6, 0.6, z, z + 1.7, x1, mullions=1, face=1)
+        window_x(b, 1.6, 3.8, z, z + 1.7, x1, mullions=1, face=1)
+        window_x(b, -1.6, 0.6, z, z + 1.7, x0, mullions=1)
+        window(b, -3.8, -1.4, z, z + 1.7, y1, mullions=1, face=1)
+        window(b, 1.4, 3.8, z, z + 1.7, y1, mullions=1, face=1)
+    window_x(b, 2.0, 3.6, 4.6, 6.3, x0, mullions=1)
+
+    # Roof: beacon over the entrance, solar panels at the back, a radio mast, a roof garden.
+    bx, by = 2.4, -2.1
+    b.box((bx - 0.65, by - 0.5, roof), (bx + 0.65, by + 0.5, roof + 0.35), "Cream", skip=("bottom",))
+    b.cyl((bx, by), 0.45, roof + 0.35, roof + 1.0, "Indigo", segments=8, skip=("bottom",))
+    b.cyl((bx, by), 0.55, roof + 1.0, roof + 1.18, "Cream", segments=8, radius_top=0.3)
+    tilted_panels(b, [(-2.4, -0.45), (-0.25, 1.7), (1.9, 3.85)], 1.4, 3.6, roof, 0.75)
+    mx, my = -3.9, 3.7
+    b.box((mx - 0.35, my - 0.35, roof), (mx + 0.35, my + 0.35, roof + 0.25), "Anchor", skip=("bottom",))
+    b.cyl((mx, my), 0.08, roof + 0.25, 10.0, "Anchor", segments=5, skip=("bottom",))
+    for z, w in ((8.6, 0.55), (9.4, 0.38)):
+        b.box((mx - w, my - 0.04, z), (mx + w, my + 0.04, z + 0.08), "Anchor")
+    b.cyl((mx, my), 0.14, 10.0, 10.1, "Cream", segments=5)
+    planters(b, -4.8, 0.4, y0 - 0.0, roof, seed=310, depth=0.7)
+    bush(b, -4.2, 0.6, roof, r=0.45, colour="Lime", seed=318)
+
+    # Garden: a tree at the front right, bushes, a planter by the door.
+    tree(b, 4.85, -4.85, height=4.4, crown=1.05, seed=31)
+    tree(b, -5.2, 5.2, height=3.9, crown=0.9, seed=32, colours=("Lime", "Leaf"), detail=1)
+    bush(b, 4.3, -3.2, r=0.55, seed=321)
+    bush(b, 5.7, 1.0, r=0.5, colour="Lime", seed=322)
+    bush(b, 5.6, 5.6, r=0.55, seed=323)
+    b.box((0.2, -4.4, 0), (1.3, -3.3, 0.5), "Earth", skip=("bottom",))
+    b.blob((0.75, -3.85, 0.6), 0.5, "Leaf", subdivisions=1, jitter=0.18, seed=324, scale=(1, 1, 0.8))
+    return b.finish("building_police_station")
+
+
+# --- 3D 16: prison (Security: Indigo + checker, D-152) -----------------------------------------
+
+def building_prison():
+    b = B()
+    lot(b)
+    outer = (-4.6, -3.0, 4.6, 4.7)
+    court = (-2.0, -0.6, 2.0, 2.3)
+    top = 6.6
+    roof = top + 0.4
+
+    # Low perimeter wall with an Indigo gate at the front.
+    e, t, h = 6.25, 0.25, 1.3
+    gate = (-1.3, 1.3)
+    runs = [((-e, -e), (gate[0], -e + t)), ((gate[1], -e), (e, -e + t)), ((-e, e - t), (e, e)),
+            ((-e, -e + t), (-e + t, e - t)), ((e - t, -e + t), (e, e - t))]
+    for lo, hi in runs:
+        b.box((lo[0], lo[1], 0), (hi[0], hi[1], h), {"top": "Anchor", "side": "Cream"}, skip=("bottom",))
+    for gx in gate:
+        b.box((gx - 0.25, -e - 0.05, 0), (gx + 0.25, -e + t + 0.05, 1.9), {"top": "Indigo", "side": "Cream"},
+              skip=("bottom",))
+    b.box((gate[0] + 0.25, -e + 0.05, 0), (gate[1] - 0.25, -e + 0.2, 1.7), "Indigo", skip=("bottom",))
+    for k in range(1, 6):
+        x = gate[0] + 0.25 + k * (gate[1] - gate[0] - 0.5) / 6
+        b.box((x - 0.05, -e, 0.15), (x + 0.05, -e + 0.05, 1.55), "Cream", skip=("bottom", "+y"))
+    # vines over the wall
+    for k, (vx, vy, sx, sy) in enumerate(((-3.9, -e + 0.3, 1.2, 0.6), (e - 0.3, 1.0, 0.6, 1.2),
+                                          (-e + 0.3, 3.0, 0.6, 1.2))):
+        b.blob((vx, vy, h - 0.1), 0.5, "Leaf" if k % 2 else "Lime", subdivisions=1, jitter=0.2,
+               seed=400 + k, scale=(sx, sy, 0.8))
+
+    # Path from the gate to the door.
+    paving(b, -0.8, -e + t, 0.8, outer[1])
+
+    # The ring block: Cream walls, checkered band between the floors, an Indigo roof ring.
+    frame_ring(b, outer, court, 0, top, "Cream", top=False, bottom=False)
+    ox0, oy0, ox1, oy1 = outer
+    checker_band(b, ox0, ox1, oy0, oy1, 2.9, 3.9)
+    o, i = 0.35, 0.25
+    frame_ring(b, (ox0 - o, oy0 - o, ox1 + o, oy1 + o), (court[0] + i, court[1] + i, court[2] - i, court[3] - i),
+               top, roof, {"top": "Indigo", "side": "Indigo", "bottom": "Cream", "inner": "Indigo"})
+
+    # Slit windows on the outer walls, two storeys.
+    for z0 in (1.0, 4.4):
+        z1 = z0 + 1.4
+        for x in (-3.8, -2.5, 2.2, 3.5):
+            slit(b, x, x + 0.3, z0, z1, oy0, "-y")
+        for x in (-3.5, -1.8, -0.15, 1.5, 3.2):
+            slit(b, x, x + 0.3, z0, z1, oy1, "+y")
+        for y in (-1.9, -0.2, 1.5, 3.2):
+            slit(b, y, y + 0.3, z0, z1, ox0, "-x")
+            slit(b, y, y + 0.3, z0, z1, ox1, "+x")
+    # Front door with an Indigo canopy and two slits over it.
+    b.box((-0.75, oy0 - 0.06, 0), (0.75, oy0, 2.5), "Indigo")
+    b.box((-0.55, oy0 - 0.1, PAVE_TOP), (0.55, oy0 - 0.06, 2.3), "Ink")
+    b.box((-1.2, oy0 - 1.0, 2.6), (1.2, oy0, 2.8), {"top": "Indigo", "side": "Indigo", "bottom": "Cream"})
+    for x in (-0.55, 0.25):
+        slit(b, x, x + 0.3, 4.4, 5.8, oy0, "-y")
+    # Courtyard windows, wider (the cells look onto the garden).
+    cx0, cy0, cx1, cy1 = court
+    for z0 in (1.0, 4.3):
+        window(b, -1.3, 1.3, z0, z0 + 1.3, cy0, mullions=1, face=1)
+        window(b, -1.3, 1.3, z0, z0 + 1.3, cy1, mullions=1, face=-1)
+
+    # Courtyard garden: a tree, bushes, a bench, a Cream path.
+    paving(b, cx0, 0.55, cx1, 1.15)
+    tree(b, 0.6, 1.5, height=7.6, crown=1.25, seed=41, detail=1)
+    bush(b, -1.4, 1.8, r=0.45, colour="Lime", seed=411)
+    bush(b, 1.5, -0.1, r=0.4, seed=412)
+    bench(b, -0.9, 0.0, length=1.2)
+
+    # Roof: solar panels along the back and both sides, planters at the front.
+    tilted_panels(b, [(-4.4, -2.5), (-2.3, -0.4), (-0.2, 1.7), (1.9, 3.8)], 2.75, 4.65, roof, 0.2)
+    tilted_panels(b, [(court[2] + 0.05, ox1 - 0.25)], -0.4, 1.8, roof, 0.2, cols=1)
+    planters(b, -3.8, -0.4, -2.0, roof, seed=420, depth=0.6)
+
+    # Watch post at the front-left corner: a Cream column, a glazed cabin, an Indigo roof.
+    wx, wy = -5.05, -5.05
+    b.box((wx - 0.6, wy - 0.6, 0), (wx + 0.6, wy + 0.6, 5.0), "Cream", skip=("bottom",))
+    b.box((wx - 1.0, wy - 1.0, 5.0), (wx + 1.0, wy + 1.0, 5.25), {"top": "Cream", "side": "Indigo", "bottom": "Cream"})
+    b.box((wx - 0.85, wy - 0.85, 5.25), (wx + 0.85, wy + 0.85, 6.55), "Ink", skip=("bottom", "top"))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            b.box((wx + sx * 0.85 - 0.08, wy + sy * 0.85 - 0.08, 5.25), (wx + sx * 0.85 + 0.08, wy + sy * 0.85 + 0.08, 6.55),
+                  "Cream", skip=("bottom", "top"))
+    b.box((wx - 1.15, wy - 1.15, 6.55), (wx + 1.15, wy + 1.15, 6.85), {"top": "Indigo", "side": "Indigo", "bottom": "Cream"})
+    b.cyl((wx, wy), 0.55, 6.85, 7.35, "Indigo", segments=4, radius_top=0.0, rotation=math.pi / 4)
+    b.cyl((wx, wy), 0.12, 7.2, 7.6, "Cream", segments=5)
+
+    # Front yard: trees and bushes.
+    tree(b, 3.9, -4.7, height=4.0, crown=0.95, seed=43, detail=1)
+    bush(b, -2.8, -4.6, r=0.5, seed=431)
+    bush(b, 5.4, -2.0, r=0.45, colour="Lime", seed=432)
+    return b.finish("building_prison")
+
+
+# --- 3D 17: fire station (Emergency: Red + diagonal Red and Cream stripes, D-153) -------------
+
+def stripe_band(b, x0, x1, y0, y1, z0, z1, sides=("-y", "+y", "-x", "+x"), out=0.1, width=0.4, gap=0.4,
+                dark="Red", light="Cream"):
+    """The Emergency band (D-153): a light band standing out of the walls of the box
+    x0..x1, y0..y1, with diagonal dark stripes on each side in `sides`."""
+    xa, xb, ya, yb = x0 - out, x1 + out, y0 - out, y1 + out
+    skip = tuple(s for s in ("-y", "+y", "-x", "+x") if s not in sides)
+    b.box((xa, ya, z0), (xb, yb, z1), light, skip=skip)
+    e = 0.012
+    for side in sides:
+        if side in ("-y", "+y"):
+            u0, u1, plane = xa, xb, (ya - e if side == "-y" else yb + e)
+        else:
+            u0, u1, plane = ya, yb, (xa - e if side == "-x" else xb + e)
+        paint_wall(b, diagonal_stripes(u0, u1, z0, z1, width, gap), side, plane, dark)
+
+
+def roof_stripes(b, x0, x1, y0, y1, z, width=0.5, gap=0.5, colour="Red"):
+    """Diagonal stripes painted on a flat roof (or apron) top at height z."""
+    for poly in diagonal_stripes(x0, x1, y0, y1, width, gap):
+        b.face([(u, v, z) for u, v in poly], colour)
+
+
+def roller_door(b, x0, x1, z1, wall_y, colour="Red"):
+    """A roller door on a wall facing -Y: a Red leaf with Cream slat lines and a Cream frame."""
+    b.box((x0 - 0.15, wall_y - 0.05, 0), (x1 + 0.15, wall_y, z1 + 0.15), "Cream", skip=("+y", "bottom"))
+    b.box((x0, wall_y - 0.1, PAVE_TOP), (x1, wall_y - 0.05, z1), colour, skip=("+y", "bottom"))
+    for k in range(1, 5):
+        z = PAVE_TOP + (z1 - PAVE_TOP) * k / 5
+        b.box((x0, wall_y - 0.13, z - 0.04), (x1, wall_y - 0.1, z + 0.04), "Cream", skip=("+y",))
+
+
+def building_fire_station():
+    b = B()
+    lot(b)
+    hx0, hx1, hy0, hy1, hz = -5.9, 1.3, -2.8, 4.6, 5.4
+    qx0, qx1, qy0, qy1, qz = 1.3, 5.9, -2.0, 4.6, 7.0
+
+    # Apron in front of the doors: Anchor, Cream lane lines, a Red-striped keep-clear box.
+    b.box((hx0, -HALF, 0), (hx1, hy0, PAVE_TOP), {"top": "Anchor", "side": "Anchor"}, skip=("bottom",))
+    for x in (hx0 + 0.3, -2.3, hx1 - 0.3):
+        b.box((x - 0.07, -HALF + 0.3, PAVE_TOP), (x + 0.07, hy0 - 0.2, PAVE_TOP + 0.01), "Cream", skip=("bottom",))
+    kx0, kx1, ky0, ky1 = hx0 + 0.6, hx1 - 0.6, -4.4, -3.4
+    b.box((kx0, ky0, PAVE_TOP), (kx1, ky1, PAVE_TOP + 0.01), "Cream", skip=("bottom",))
+    roof_stripes(b, kx0, kx1, ky0, ky1, PAVE_TOP + 0.015, width=0.35, gap=0.45)
+    paving(b, 2.0, -HALF, 3.1, qy0)
+
+    # Engine hall: white walls, two Red roller doors, a striped band, a Cream roof with Red
+    # stripes along its front and solar panels behind them.
+    b.box((hx0, hy0, 0), (hx1, hy1, hz), "Cream", skip=("bottom", "top", "+x"))
+    roller_door(b, -5.35, -2.65, 4.0, hy0)
+    roller_door(b, -1.95, 0.75, 4.0, hy0)
+    stripe_band(b, hx0, hx1, hy0, hy1, 4.35, 5.05, sides=("-y", "-x", "+y"), out=0.1)
+    rx0, rx1, ry0, ry1 = hx0 - 0.35, hx1, hy0 - 0.4, hy1 + 0.35
+    b.box((rx0, ry0, hz), (rx1, ry1, hz + 0.4), {"top": "Cream", "side": "Cream", "bottom": "Cream"}, skip=("+x",))
+    roof_stripes(b, rx0, rx1, ry0, ry0 + 1.3, hz + 0.41, width=0.5, gap=0.5)
+    tilted_panels(b, [(-5.8, -3.75), (-3.55, -1.5), (-1.3, 0.75)], -0.6, 1.4, hz + 0.4, 0.5)
+    tilted_panels(b, [(-5.8, -3.75), (-3.55, -1.5), (-1.3, 0.75)], 2.0, 4.0, hz + 0.4, 0.5)
+    window_x(b, -1.5, 1.5, 2.2, 3.6, hx0, mullions=1)
+
+    # Crew quarters: two storeys, a timber front, Ink windows, a Red door, a green roof.
+    b.box((qx0, qy0, 0), (qx1, qy1, qz), "Cream", skip=("bottom", "top", "-x"))
+    # the faces where hall and quarters meet: only the parts that show
+    b.face([(qx0, qy1, hz), (qx0, qy0, hz), (qx0, qy0, qz), (qx0, qy1, qz)], "Cream")        # quarters, above the hall
+    b.face([(hx1, hy0, 0), (hx1, qy0, 0), (hx1, qy0, hz), (hx1, hy0, hz)], "Cream")          # hall, ahead of the quarters
+    b.face([(hx1, ry0, hz), (hx1, qy0, hz), (hx1, qy0, hz + 0.4), (hx1, ry0, hz + 0.4)], "Cream")
+    b.face([(hx1, qy1, hz), (hx1, ry1, hz), (hx1, ry1, hz + 0.4), (hx1, qy1, hz + 0.4)], "Cream")
+    b.box((qx0, qy0 - 0.12, 0), (qx1, qy0, qz), "Earth", skip=("+y", "bottom", "top"))
+    for k in range(9):
+        x = qx0 + 0.25 + k * 0.5
+        b.box((x, qy0 - 0.2, 0.1), (x + 0.12, qy0 - 0.12, qz - 0.1), "Earth", skip=("+y", "bottom"))
+    b.box((2.05, qy0 - 0.25, 0), (3.05, qy0 - 0.12, 2.4), "Red", skip=("+y", "bottom"))
+    window(b, 3.5, 5.5, 0.8, 2.5, qy0 - 0.12, mullions=1)
+    window(b, 1.8, 5.5, 4.2, 6.0, qy0 - 0.12, mullions=2)
+    for z in (0.8, 4.2):
+        window_x(b, -1.0, 1.2, z, z + 1.7, qx1, mullions=1, face=1)
+        window_x(b, 2.0, 4.0, z, z + 1.7, qx1, mullions=1, face=1)
+    stripe_band(b, qx0, qx1, qy0, qy1, 3.3, 3.75, sides=("+x", "+y"), out=0.08, width=0.3, gap=0.3)
+    b.box((qx0 - 0.15, qy0 - 0.5, qz), (qx1 + 0.35, qy1 + 0.35, qz + 0.4),
+          {"top": "Leaf", "side": "Earth", "bottom": "Earth"})
+    for k, (x, y) in enumerate(((2.3, -0.9), (4.9, 0.6), (3.0, 3.6))):
+        bush(b, x, y, qz + 0.4, r=0.5, colour="Lime" if k % 2 else "Leaf", seed=510 + k)
+
+    # Hose-drying tower behind the quarters: Cream with Red rings, an open belfry with a bell.
+    tx, ty, th = 5.25, 5.45, 0.8
+    b.box((tx - th, ty - th, 0), (tx + th, ty + th, 9.0), "Cream", skip=("bottom", "top"))
+    for z in (2.6, 5.2, 7.8):
+        b.box((tx - th - 0.08, ty - th - 0.08, z), (tx + th + 0.08, ty + th + 0.08, z + 0.35), "Red")
+    for z in (1.0, 3.6, 6.2):
+        slit(b, tx - 0.15, tx + 0.15, z, z + 1.0, ty - th, "-y")
+        slit(b, ty - 0.15, ty + 0.15, z, z + 1.0, tx + th, "+x")
+    b.box((tx - th - 0.1, ty - th - 0.1, 9.0), (tx + th + 0.1, ty + th + 0.1, 9.15), "Cream")
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            b.box((tx + sx * 0.7 - 0.1, ty + sy * 0.7 - 0.1, 9.15), (tx + sx * 0.7 + 0.1, ty + sy * 0.7 + 0.1, 10.0),
+                  "Cream", skip=("bottom", "top"))
+    b.box((tx - 0.95, ty - 0.95, 10.0), (tx + 0.95, ty + 0.95, 10.15), "Red")
+    b.cyl((tx, ty), 1.3, 10.15, 10.8, "Red", segments=4, radius_top=0.0, rotation=math.pi / 4)
+    b.cyl((tx, ty), 0.32, 9.25, 9.75, "Earth", segments=6, radius_top=0.16)
+    b.box((tx - 0.04, ty - 0.04, 9.75), (tx + 0.04, ty + 0.04, 10.0), "Anchor", skip=("bottom", "top"))
+
+    # Garden: a tree, a planter by the crew door, bushes.
+    tree(b, 4.9, -4.9, height=4.4, crown=1.05, seed=51)
+    b.box((3.4, -3.0, 0), (5.6, -2.3, 0.45), "Earth", skip=("bottom",))
+    b.blob((4.0, -2.65, 0.5), 0.45, "Leaf", subdivisions=1, jitter=0.2, seed=521, scale=(1.4, 0.8, 0.8))
+    b.blob((5.0, -2.65, 0.5), 0.4, "Lime", subdivisions=1, jitter=0.2, seed=522, scale=(1.3, 0.8, 0.8))
+    bush(b, -5.6, 5.6, r=0.5, seed=523)
+    bush(b, 3.2, 5.7, r=0.45, colour="Lime", seed=524)
+    return b.finish("building_fire_station")
+
+
+# --- 3D 18 to 3D 20: education (Rose + Cream, D-154) --------------------------------------------
+
+def flower_planter(b, x0, x1, y, z=0.0, seed=600, depth=0.6):
+    """An Earth planter along X with Leaf greenery and Rose flowers."""
+    b.box((x0, y - depth / 2, z), (x1, y + depth / 2, z + 0.45), "Earth", skip=("bottom",))
+    n = max(2, round((x1 - x0) / 1.4))
+    for k in range(n):
+        x = x0 + (x1 - x0) * (k + 0.5) / n
+        b.blob((x, y, z + 0.5), 0.4, "Leaf" if k % 2 else "Rose", subdivisions=1, jitter=0.2,
+               seed=seed + k, scale=(1.5, 0.85, 0.75))
+
+
+def clock_face(b, cx, cz, y, r=0.55):
+    """A wall clock facing -Y: Rose rim, Cream face, Ink hands."""
+    with b.at((cx, y, cz), rx=math.pi / 2):
+        b.cyl((0, 0), r, 0.0, 0.1, "Rose", segments=8, rotation=math.pi / 8)
+        b.cyl((0, 0), r * 0.8, 0.1, 0.14, "Cream", segments=8, rotation=math.pi / 8, skip=("bottom",))
+    b.box((cx - 0.04, y - 0.17, cz - 0.04), (cx + 0.04, y - 0.14, cz + r * 0.62), "Ink", skip=("+y",))
+    b.box((cx - 0.04, y - 0.17, cz - 0.04), (cx + r * 0.45, y - 0.14, cz + 0.04), "Ink", skip=("+y",))
+
+
+def veg_bed(b, x0, x1, y0, y1, rows=3):
+    """A raised Earth bed with Leaf rows along X."""
+    b.box((x0, y0, 0), (x1, y1, 0.35), {"top": "Earth", "side": "Earth"}, skip=("bottom",))
+    for k in range(rows):
+        y = y0 + (y1 - y0) * (k + 0.5) / rows
+        b.extrude([(x0 + 0.15, 0.35), (x1 - 0.15, 0.35), ((x0 + x1) / 2, 0.62)], "y", y - 0.12, y + 0.12, "Leaf")
+
+
+def building_school():
+    b = B()
+    lot(b)
+    # Classroom wing: one storey of Earth timber with big windows under a Rose mono-pitch roof.
+    wx0, wx1, wy0, wy1, wz = -6.0, 1.0, 1.4, 5.7, 3.4
+    rz = lambda y: wz + 0.35 + (y - (wy0 - 1.0)) * 0.12
+    b.extrude([(wy0, 0), (wy1, 0), (wy1, rz(wy1) - 0.3), (wy0, rz(wy0) - 0.3)], "x", wx0, wx1, "Earth",
+              skip=(0, "cap1"))
+    for x0_, x1_ in ((-5.6, -3.5), (-3.0, -0.9)):
+        window(b, x0_, x1_, 0.6, 2.9, wy0, mullions=2)
+    window_x(b, 2.4, 4.6, 0.8, 2.8, wx0, mullions=1)
+    quad = [(wx0 - 0.4, wy0 - 1.0, rz(wy0 - 1.0)), (wx1, wy0 - 1.0, rz(wy0 - 1.0)),
+            (wx1, wy1 + 0.55, rz(wy1 + 0.55)), (wx0 - 0.4, wy1 + 0.55, rz(wy1 + 0.55))]
+    b.slab(quad, 0.3, {"top": "Rose", "side": "Cream", "bottom": "Cream"})
+    solar_panel(b, (-5.8, 1.7), (-0.2, 4.9), lambda x, y: rz(y), cols=4, rows=2)
+    flower_planter(b, -5.8, -0.6, wy0 - 0.55, seed=601)
+
+    # Entrance block: two white storeys, a Rose band, a Rose canopy, a clock on the parapet.
+    ex0, ex1, ey0, ey1, ez = wx1, 5.8, -0.4, 5.7, 6.6
+    b.box((ex0, ey0, 0), (ex1, ey1, ez), "Cream", skip=("bottom", "top", "-x"))
+    b.face([(ex0, wy0, 0), (ex0, ey0, 0), (ex0, ey0, ez), (ex0, wy0, ez)], "Cream")
+    b.face([(ex0, ey1, rz(wy1) - 0.3), (ex0, wy0, rz(wy0) - 0.3), (ex0, wy0, ez), (ex0, ey1, ez)], "Cream")
+    b.box((ex0, ey0 - 0.1, 3.15), (ex1 + 0.1, ey1 + 0.1, 3.6), "Rose", skip=("-x",))
+    b.box((ex0 - 0.3, ey0 - 0.3, ez), (ex1 + 0.3, ey1 + 0.3, ez + 0.4), {"top": "Leaf", "side": "Rose", "bottom": "Cream"})
+    b.box((2.3, ey0 - 0.05, 0), (3.9, ey0, 2.55), "Cream")
+    b.box((2.5, ey0 - 0.09, PAVE_TOP), (3.7, ey0, 2.4), "Ink")
+    b.box((3.08, ey0 - 0.11, PAVE_TOP), (3.12, ey0 - 0.09, 2.4), "Cream", skip=("bottom",))
+    b.box((1.8, ey0 - 1.5, 2.7), (4.4, ey0, 2.95), {"top": "Rose", "side": "Rose", "bottom": "Cream"})
+    for x in (1.95, 4.25):
+        b.cyl((x, ey0 - 1.35), 0.09, PAVE_TOP, 2.7, "Cream", segments=6, skip=("bottom", "top"))
+    window(b, 4.5, 5.4, 0.8, 2.5, ey0, mullions=0)
+    window(b, 1.5, 2.5, 4.2, 5.9, ey0, mullions=0)
+    window(b, 4.1, 5.4, 4.2, 5.9, ey0, mullions=1)
+    for z in (0.8, 4.2):
+        window_x(b, 0.4, 2.2, z, z + 1.7, ex1, mullions=1, face=1)
+        window_x(b, 3.2, 5.0, z, z + 1.7, ex1, mullions=1, face=1)
+    # parapet gable over the door with the clock
+    b.extrude([(2.1, ez + 0.4), (4.1, ez + 0.4), (4.1, 7.3), (3.1, 7.8), (2.1, 7.3)], "y", ey0 + 0.1, ey0 - 0.3, "Cream",
+              skip=(0,))
+    clock_face(b, 3.1, 7.05, ey0 - 0.3, r=0.48)
+    for k, (x, y) in enumerate(((2.0, 4.6), (4.6, 2.6), (5.0, 4.9))):
+        bush(b, x, y, ez + 0.4, r=0.42, colour="Lime" if k % 2 else "Leaf", seed=610 + k)
+
+    # Playground and garden in front.
+    paving(b, 2.5, -HALF, 3.7, ey0)
+    # sandbox
+    frame_ring(b, (-5.8, -6.0, -3.8, -4.2), (-5.55, -5.75, -4.05, -4.45), 0, 0.32, "Earth", bottom=False)
+    b.box((-5.55, -5.75, 0), (-4.05, -4.45, 0.2), "Cream", skip=("bottom", "-x", "+x", "-y", "+y"))
+    # slide: Anchor posts, a Rose platform, a Rose chute down to the front, a ladder behind
+    px, py = -1.6, -2.4
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            b.box((px + sx * 0.45 - 0.07, py + sy * 0.45 - 0.07, 0), (px + sx * 0.45 + 0.07, py + sy * 0.45 + 0.07, 1.6),
+                  "Anchor", skip=("bottom", "top"))
+    b.box((px - 0.6, py - 0.6, 1.6), (px + 0.6, py + 0.6, 1.8), "Rose")
+    b.slab([(px - 0.4, py - 0.6, 1.75), (px + 0.4, py - 0.6, 1.75), (px + 0.4, py - 2.9, 0.25), (px - 0.4, py - 2.9, 0.25)],
+           0.12, "Rose")
+    for sx in (-1, 1):
+        b.slab([(px + sx * 0.45 - 0.05, py - 0.6, 1.95), (px + sx * 0.45 + 0.05, py - 0.6, 1.95),
+                (px + sx * 0.45 + 0.05, py - 2.9, 0.45), (px + sx * 0.45 - 0.05, py - 2.9, 0.45)], 0.25, "Rose")
+        b.box((px + sx * 0.35 - 0.05, py + 0.6, 0), (px + sx * 0.35 + 0.05, py + 0.7, 2.3), "Anchor", skip=("bottom",))
+    for z in (0.45, 0.9, 1.35):
+        b.box((px - 0.3, py + 0.6, z), (px + 0.3, py + 0.7, z + 0.07), "Cream")
+    # swings: an Anchor A-frame and beam, two Earth seats on Ink chains
+    sx0, sx1, sy = -5.6, -3.0, -2.0
+    for x in (sx0, sx1):
+        for d in (-1, 1):
+            with b.at((x, sy, 0), rx=d * math.radians(14)):
+                b.box((-0.07, -0.07, 0), (0.07, 0.07, 2.5), "Anchor", skip=("bottom",))
+    b.box((sx0 - 0.1, sy - 0.08, 2.4), (sx1 + 0.1, sy + 0.08, 2.56), "Anchor")
+    for x in (sx0 + 0.75, sx1 - 0.75):
+        b.box((x - 0.3, sy - 0.18, 0.55), (x + 0.3, sy + 0.18, 0.65), "Earth")
+        for dx in (-0.25, 0.25):
+            b.box((x + dx - 0.025, sy - 0.025, 0.65), (x + dx + 0.025, sy + 0.025, 2.4), "Ink", skip=("top", "bottom"))
+    # vegetable beds and greenery
+    veg_bed(b, 4.2, 6.0, -5.9, -4.5)
+    veg_bed(b, 4.2, 6.0, -3.9, -2.5)
+    tree(b, -5.3, 0.2, height=4.3, crown=1.0, seed=61)
+    bush(b, 0.3, -5.6, r=0.5, seed=621)
+    bush(b, 5.9, 0.0, r=0.4, colour="Lime", seed=622)
+    return b.finish("building_school")
+
+
+def building_high_school():
+    b = B()
+    lot(b)
+    x0, x1, y0, y1 = -5.4, 5.2, -0.6, 5.4
+    f1, f2 = 3.2, 6.45            # floor tops (slab bottoms)
+    st = 0.3                      # slab thickness
+    tx1 = 1.2                     # the top floor stops here; the terrace is to its right
+    top0, top1 = f2 + st, f2 + st + 3.0
+
+    # Two lower storeys, a Rose slab edge between them and under the terrace.
+    b.box((x0, y0, 0), (x1, y1, f2), "Cream", skip=("bottom", "top"))
+    b.box((x0 - 0.15, y0 - 0.15, f1), (x1 + 0.15, y1 + 0.15, f1 + st), "Rose")
+    b.box((x0 - 0.25, y0 - 0.25, f2), (x1 + 0.25, y1 + 0.25, f2 + st), {"top": "Lime", "side": "Rose", "bottom": "Cream"})
+    # Top floor and its Rose roof with solar panels.
+    b.box((x0, y0, top0), (tx1, y1, top1), "Cream", skip=("bottom", "top"))
+    b.box((x0 - 0.3, y0 - 0.3, top1), (tx1 + 0.3, y1 + 0.3, top1 + st), {"top": "Rose", "side": "Rose", "bottom": "Cream"})
+    tilted_panels(b, [(-5.1, -3.0), (-2.8, -0.7)], 1.0, 4.6, top1 + st, 0.12)
+
+    # Ribbon windows and timber fins.
+    window(b, x0 + 0.4, -2.2, 0.8, 2.6, y0, mullions=2)
+    window(b, 2.2, x1 - 0.4, 0.8, 2.6, y0, mullions=2)
+    window(b, x0 + 0.4, x1 - 0.4, f1 + st + 0.6, f2 - 0.5, y0, mullions=7)
+    window(b, x0 + 0.4, tx1 - 0.4, top0 + 0.6, top1 - 0.5, y0, mullions=4)
+    for k in range(9):
+        x = x0 + 0.95 + k * 1.15
+        zt = f2 - 0.05 if x > tx1 - 0.3 else top1 - 0.05
+        b.box((x - 0.06, y0 - 0.45, f1 + st), (x + 0.06, y0 - 0.12, zt), "Earth", skip=("+y", "bottom"))
+    for z0_, z1_ in ((0.8, 2.6), (f1 + st + 0.6, f2 - 0.5)):
+        window_x(b, y0 + 0.5, y1 - 0.5, z0_, z1_, x1, mullions=3, face=1)
+        window_x(b, y0 + 0.5, y1 - 0.5, z0_, z1_, x0, mullions=3)
+        window(b, x0 + 0.5, x1 - 0.5, z0_, z1_, y1, mullions=5, face=1)
+    window_x(b, y0 + 0.5, y1 - 0.5, top0 + 0.6, top1 - 0.5, tx1, mullions=3, face=1)
+
+    # Green terrace on the right of the top floor: planters, bushes and a small tree.
+    tz = f2 + st
+    planters(b, tx1 + 0.6, x1 - 0.1, y0 + 0.1, tz, seed=640, depth=0.55)
+    b.box((x1 - 0.65, y0 + 0.5, tz), (x1 - 0.1, y1 - 0.4, tz + 0.45), "Earth", skip=("bottom",))
+    with b.at((0, 0, tz)):
+        tree(b, 3.6, 3.5, height=2.9, crown=0.8, seed=64, detail=1)
+    bench(b, 2.6, 1.4, tz, length=1.3)
+
+    # Covered entrance: four Cream columns, a flat roof and a Rose pediment, a glass door.
+    px0, px1, py0 = -1.9, 1.9, -2.7
+    for x in (-1.55, -0.52, 0.52, 1.55):
+        b.cyl((x, py0 + 0.3), 0.17, PAVE_TOP, 2.9, "Cream", segments=6, skip=("bottom", "top"))
+    b.box((px0, py0, 2.9), (px1, y0, 3.15), "Cream")
+    b.extrude([(px0 - 0.1, 3.15), (px1 + 0.1, 3.15), (0.0, 4.05)], "y", y0, py0 - 0.05, "Rose", cap="Cream", skip=(0,))
+    b.box((-0.9, y0 - 0.06, PAVE_TOP), (0.9, y0, 2.5), "Cream")
+    b.box((-0.75, y0 - 0.1, PAVE_TOP), (0.75, y0, 2.35), "Ink")
+    paving(b, -1.6, -HALF, 1.6, y0)
+
+    # Basketball court (front right) and flagpole with a Rose flag (front left).
+    cx0, cx1, cy0, cy1 = 2.2, 6.1, -6.1, -2.1
+    b.box((cx0, cy0, 0), (cx1, cy1, PAVE_TOP), {"top": "Anchor", "side": "Anchor"}, skip=("bottom",))
+    frame_ring(b, (cx0 + 0.2, cy0 + 0.2, cx1 - 0.2, cy1 - 0.2), (cx0 + 0.32, cy0 + 0.32, cx1 - 0.32, cy1 - 0.32),
+               PAVE_TOP, PAVE_TOP + 0.01, "Cream", bottom=False, outer_sides=False, inner_sides=False)
+    frame_ring(b, (cx1 - 1.9, -4.8, cx1 - 0.32, -3.4), (cx1 - 1.78, -4.68, cx1 - 0.32, -3.52),
+               PAVE_TOP, PAVE_TOP + 0.012, "Cream", bottom=False, outer_sides=False, inner_sides=False)
+    b.box((cx1 - 0.25, -4.15, 0), (cx1 - 0.1, -4.05, 3.0), "Anchor", skip=("bottom",))
+    b.box((cx1 - 0.45, -4.75, 2.6), (cx1 - 0.25, -3.45, 3.5), {"top": "Cream", "side": "Cream"})
+    b.box((cx1 - 0.48, -4.35, 2.75), (cx1 - 0.45, -3.85, 3.1), "Rose")
+    frame_ring(b, (cx1 - 1.0, -4.3, cx1 - 0.45, -3.9), (cx1 - 0.9, -4.2, cx1 - 0.55, -4.0), 2.95, 3.02, "Rose", bottom=False)
+    b.cyl((-4.9, -4.9), 0.08, 0, 7.4, "Cream", segments=6, skip=("bottom",))
+    b.box((-5.2, -5.2, 0), (-4.6, -4.6, 0.3), "Cream", skip=("bottom",))
+    b.box((-4.82, -4.94, 6.3), (-3.6, -4.86, 7.2), "Rose")
+    b.cyl((-4.9, -4.9), 0.14, 7.4, 7.55, "Cream", segments=6)
+
+    # Trees and bushes.
+    tree(b, -3.4, -2.8, height=4.0, crown=0.95, seed=65, detail=1)
+    bush(b, -5.7, -1.4, r=0.45, seed=651)
+    bush(b, 5.8, 5.8, r=0.45, colour="Lime", seed=652)
+    bush(b, -5.8, 5.8, r=0.45, seed=653)
+    return b.finish("building_high_school")
+
+
+def building_university():
+    b = B()
+    lot(b)
+    hx0, hx1, hy0, hy1, hz = -6.0, 2.3, 0.5, 5.8, 7.0
+    cx = (hx0 + hx1) / 2 + 0.0        # portico and dome centre line
+    cx = -1.85
+
+    # Classical hall: white walls, a Rose frieze, a Cream cornice and roof.
+    b.box((hx0, hy0, 0), (hx1, hy1, hz), "Cream", skip=("bottom", "top"))
+    b.box((hx0 - 0.12, hy0 - 0.12, 6.0), (hx1 + 0.12, hy1 + 0.12, 6.55), "Rose")
+    b.box((hx0 - 0.3, hy0 - 0.3, hz), (hx1 + 0.3, hy1 + 0.3, hz + 0.35), "Cream")
+    roof = hz + 0.35
+    for z0_, z1_ in ((1.0, 3.2), (3.9, 5.6)):
+        for x in (-5.2, 0.9):
+            window(b, x, x + 0.9, z0_, z1_, hy0, mullions=0)
+        for y in (1.6, 3.4):
+            window_x(b, y, y + 1.0, z0_, z1_, hx0, mullions=0)
+        for x in (-5.2, -3.4, -1.6, 0.2):
+            window(b, x, x + 1.0, z0_, z1_, hy1, mullions=0, face=1)
+
+    # Portico: two steps, six columns, an entablature with the Rose frieze, a Rose pediment.
+    b.box((cx - 3.9, -2.3, 0), (cx + 3.9, hy0, 0.25), {"top": "Cream", "side": "Cream"}, skip=("bottom",))
+    b.box((cx - 3.7, -2.0, 0.25), (cx + 3.7, hy0, 0.5), {"top": "Cream", "side": "Cream"}, skip=("bottom",))
+    for i in range(6):
+        x = cx - 3.25 + i * 1.3
+        b.cyl((x, -1.5), 0.27, 0.5, 5.25, "Cream", segments=6, skip=("bottom", "top"))
+        b.box((x - 0.36, -1.86, 5.25), (x + 0.36, -1.14, 5.45), "Cream")
+    b.box((cx - 3.7, -2.0, 5.45), (cx + 3.7, hy0, 5.95), "Cream", skip=("+y",))
+    b.box((cx - 3.75, -2.05, 5.95), (cx + 3.75, hy0, 6.55), "Rose", skip=("+y",))
+    b.box((cx - 3.9, -2.2, 6.55), (cx + 3.9, hy0, 6.75), "Cream", skip=("+y",))
+    b.extrude([(cx - 3.9, 6.75), (cx + 3.9, 6.75), (cx, 8.3)], "y", hy0 + 0.6, -2.2, ["Cream", "Rose", "Rose"],
+              cap="Rose", skip=(0,))
+    b.box((cx - 0.8, hy0 - 0.06, 0.5), (cx + 0.8, hy0, 3.4), "Cream")
+    b.box((cx - 0.6, hy0 - 0.1, 0.5), (cx + 0.6, hy0, 3.2), "Ink")
+    window(b, cx - 2.6, cx - 1.6, 1.4, 3.2, hy0, mullions=0)
+    window(b, cx + 1.6, cx + 2.6, 1.4, 3.2, hy0, mullions=0)
+    window(b, cx - 2.6, cx + 2.6, 3.9, 4.9, hy0, mullions=3)
+
+    # Library dome: a Cream drum with windows, a Rose dome, a lantern.
+    dx, dy, dr = cx, 3.4, 1.9
+    b.cyl((dx, dy), dr + 0.15, roof, roof + 0.25, "Cream", segments=10, skip=("bottom",))
+    b.cyl((dx, dy), dr, roof + 0.25, roof + 1.25, "Cream", segments=10, skip=("bottom", "top"))
+    for k in range(3):
+        a = -math.pi / 2 + (k - 1) * TAU / 10
+        with b.at((dx + dr * math.cos(a), dy + dr * math.sin(a), 0), rz=a):
+            b.box((-0.02, -0.22, roof + 0.4), (0.06, 0.22, roof + 1.05), "Ink", skip=("-x",))
+    b.cyl((dx, dy), dr + 0.12, roof + 1.25, roof + 1.4, "Rose", segments=10)
+    b.dome((dx, dy), dr, roof + 1.4, "Rose", segments=10, rings=3, height=1.75)
+    b.cyl((dx, dy), 0.38, roof + 3.05, roof + 3.55, "Cream", segments=6, skip=("bottom",))
+    b.cyl((dx, dy), 0.45, roof + 3.55, 11.4, "Rose", segments=6, radius_top=0.0)
+
+    # Solar panels on the roof either side of the dome.
+    tilted_panels(b, [(0.45, 2.1)], 0.9, 2.6, roof, 0.35, cols=1)
+    tilted_panels(b, [(-5.8, -4.15)], 3.6, 5.3, roof, 0.35, cols=1)
+    tilted_panels(b, [(0.45, 2.1)], 3.6, 5.3, roof, 0.35, cols=1)
+
+    # Glass atrium on the right with a tree inside.
+    ax0, ax1, ay0, ay1, az = hx1, 6.0, 1.2, 5.6, 5.2
+    for px in (ax1,):
+        for py in (ay0, ay1):
+            b.box((px - 0.1, py - 0.1, 0), (px + 0.1, py + 0.1, az), "Earth", skip=("bottom", "top"))
+    b.box((ax0, ay0, 0), (ax1, ay1, 0.15), "Earth", skip=("bottom", "-x"))
+    b.box((ax0, ay0, 0.15), (ax1, ay1, az), "Glass", skip=("bottom", "top", "-x"))
+    frame_ring(b, (ax0, ay0 - 0.15, ax1 + 0.15, ay1 + 0.15), (ax0 + 0.3, ay0 + 0.3, ax1 - 0.3, ay1 - 0.3),
+               az, az + 0.3, "Earth")
+    b.face([(ax0 + 0.3, ay0 + 0.3, az + 0.25), (ax1 - 0.3, ay0 + 0.3, az + 0.25), (ax1 - 0.3, ay1 - 0.3, az + 0.25),
+            (ax0 + 0.3, ay1 - 0.3, az + 0.25)], "Glass")
+    tree(b, 4.0, 3.2, height=4.9, crown=1.35, seed=72, detail=1)
+    bush(b, 5.2, 1.9, 0.15, r=0.6, colour="Lime", seed=721)
+    bush(b, 3.0, 4.8, 0.15, r=0.5, seed=722)
+
+    # Lawn quad: Cream paths, a statue, benches, trees.
+    paving(b, cx - 0.7, -HALF, cx + 0.7, -2.3)
+    paving(b, -6.0, -4.9, 6.0, -4.1)
+    b.box((cx - 0.5, -5.0, PAVE_TOP), (cx + 0.5, -4.0, 1.2), "Cream", skip=("bottom",))
+    b.box((cx - 0.65, -5.15, PAVE_TOP), (cx + 0.65, -3.85, 0.3), "Cream", skip=("bottom",))
+    b.blob((cx, -4.5, 1.85), 0.5, "Cream", subdivisions=1, jitter=0.1, seed=73, scale=(0.8, 0.6, 1.3))
+    b.blob((cx, -4.5, 2.75), 0.32, "Cream", subdivisions=1, jitter=0.08, seed=74)
+    bench(b, -4.2, -3.6, length=1.4, rz=math.pi)
+    bench(b, 1.0, -3.6, length=1.4, rz=math.pi)
+    tree(b, -5.0, -2.6, height=4.6, crown=1.1, seed=75, detail=1)
+    tree(b, 4.6, -5.5, height=4.2, crown=1.0, seed=76, colours=("Lime", "Leaf"), detail=1)
+    bush(b, 3.6, -2.4, r=0.5, seed=761)
+    bush(b, -5.8, -5.8, r=0.45, colour="Lime", seed=762)
+    return b.finish("building_university")
+
+
+MODELS = [building_utility_plant, building_telecom_tower, building_office,
+          building_police_station, building_prison, building_fire_station,
+          building_school, building_high_school, building_university]
 
 
 def build_all():
