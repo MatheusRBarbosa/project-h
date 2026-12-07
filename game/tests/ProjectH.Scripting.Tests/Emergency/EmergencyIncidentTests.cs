@@ -5,7 +5,7 @@ using ProjectH.Scripting.World;
 namespace ProjectH.Scripting.Tests.Emergency;
 
 /// <summary>
-/// Spec 041 "Incidents" (AC-7 to AC-10), "Sending trucks and the priority order" (AC-11 to AC-15) and the edges AC-29 and
+/// Spec 041 "Incidents" (AC-7 to AC-9; AC-10 is replaced by spec 042's AC-1 to AC-4), "Sending trucks and the priority order" (AC-11 to AC-15) and the edges AC-29 and
 /// AC-32, with the rules of sections B to D they rest on, on the public contract: <see cref="CitySimulation.StartFire"/>,
 /// <see cref="EmergencyState.ActiveIncidents"/> and the script methods of the Emergency module.
 ///
@@ -152,25 +152,9 @@ public class EmergencyIncidentTests
         Assert.Equal(19, city.Housing.BuildingCount);
     }
 
-    // ---- AC-10: fires stay as they are in this spec ----
-
-    [Fact]
-    public void AC10_a_fire_with_no_station_stays_at_stage_1_for_three_Steps_and_burns_nothing_down()
-    {
-        var city = EmergencyScript.CityF();
-        Assert.Equal(1, EmergencyScript.Fire(city, 0, 0));
-
-        for (var month = 0; month < 3; month++)
-        {
-            Step(Utility.OrderConsumption(city));
-        }
-
-        EmergencyScript.Run(city, "AC-10",
-                "print(Emergency.incidents, Emergency.incident_stage(1), Emergency.fires_put_out, Emergency.houses_lost)")
-            .ShouldSucceedPrinting("1 1 0 0");
-        Assert.Equal(20, city.Housing.BuildingCount);
-        Assert.Equal("1:Fire@(0, 0) stage 1", Cells(city));
-    }
+    // ---- AC-10: removed by spec 042 ----
+    // "Fires stay as they are" is wrong by design since spec 042 puts fires on the clock: a Step now runs the month's
+    // ticks, so the fire grows and burns down. Spec 042's AC-1 to AC-4 (EmergencyClockTimeTests) replace it.
 
     // ---- AC-11: trucks go out by themselves ----
 
@@ -199,18 +183,22 @@ public class EmergencyIncidentTests
         Assert.Equal("1", EmergencyScript.Reads(city, "trucks_busy"));
     }
 
-    /// <summary>C3: a truck stays with its incident; a fire started later does not take it away.</summary>
+    /// <summary>
+    /// C3: a truck stays with its incident; a fire started later does not take it away. Restated by spec 042: Steps now run
+    /// the month's ticks and the crews put the fires out, so the incidents are kept on the clock for one second (the trucks
+    /// are on their way or have just arrived) and a fourth fire is started then.
+    /// </summary>
     [Fact]
-    public void AC11_C3_a_sent_truck_stays_with_its_incident_through_Steps()
+    public void AC11_C3_a_sent_truck_stays_with_its_incident_while_later_fires_wait()
     {
         var city = EmergencyScript.CityFCrewed();
         EmergencyScript.ThreeFires(city);
 
-        Step(Utility.OrderConsumption(city));
-        Step(Utility.OrderConsumption(city));
+        new CitySimulation(new HighestRandom()).Advance(city, 1.0);
+        Assert.Equal(4, EmergencyScript.Fire(city, 1, 0));
 
         Assert.Equal("1 2", EmergencyScript.WithTruck(city));
-        Assert.Equal("1 2 3", EmergencyScript.Order(city));
+        Assert.Equal("1 2 3 4", EmergencyScript.Order(city));
     }
 
     // ---- AC-12: the priority order ----
@@ -448,12 +436,17 @@ public class EmergencyIncidentTests
         Assert.Equal("1", EmergencyScript.WithTruck(city));
     }
 
-    /// <summary>C2: "trucks already sent stay with their incident unless their crew is gone", across a Step at capacity 0 too.</summary>
+    /// <summary>
+    /// C2: "trucks already sent stay with their incident unless their crew is gone", across a Step at capacity 0 too.
+    /// Restated by spec 042: the host sets capacity 0 right after the trucks are sent, so during the Step's ticks they
+    /// arrive but do not fight (spec 042 B2) and the fires are still burning when item F runs.
+    /// </summary>
     [Fact]
     public void AC32_C2_at_capacity_0_trucks_already_sent_stay_through_a_Step_without_utility()
     {
         var city = EmergencyScript.CityFCrewed();
         EmergencyScript.ThreeFires(city);
+        city.Emergency.Capacity = 0;
         city.Utilities.SelfSupplied = true; // nothing ordered and nothing bought by itself: essential supply 0, so capacity 0
 
         Step(city);

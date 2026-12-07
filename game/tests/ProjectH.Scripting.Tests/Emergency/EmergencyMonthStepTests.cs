@@ -16,6 +16,10 @@ namespace ProjectH.Scripting.Tests.Emergency;
 /// source that draws 1 for the health demand and 1 for each new patient's care (<see cref="LowestRandom"/>). Its one new
 /// patient is treated at once, so with no towers and no crime before the Step its happiness is 95.
 ///
+/// Spec 042 restates the tests here that hold a fire across a Step, since the Step now runs the month's emergency ticks
+/// first: the fires grow (to stage 3, not burning down within one month), the spreading draws (1 to 100) are answered
+/// with 100 so no fire spreads (<see cref="NoSpreadLowestRandom"/>), and a crewed truck puts its fire out (AC16_E1).
+///
 /// AC-20's first half ("with no fire station and no incident, every existing month-step test gives its expected values")
 /// is the existing month-step suites (Simulation/, Utilities/, Telecom/, Offices/, Security/), none of which changes;
 /// AC20_ below is its second half.
@@ -34,6 +38,15 @@ public class EmergencyMonthStepTests
         public int Next(int minInclusive, int maxInclusive) => maxInclusive;
     }
 
+    /// <summary>
+    /// Spec 042's note for AC-16: "Answer the spreading draws with 100 and the health draws with 1". Spreading draws are the
+    /// only draws from 1 to 100 (spec 042 C1); every other draw gets its lower limit, as City H's.
+    /// </summary>
+    private sealed class NoSpreadLowestRandom : IRandomSource
+    {
+        public int Next(int minInclusive, int maxInclusive) => (minInclusive, maxInclusive) == (1, 100) ? 100 : minInclusive;
+    }
+
     private static CityState Step(CityState city, IRandomSource? random = null)
     {
         new CitySimulation(random ?? new LowestRandom()).Step(city);
@@ -42,6 +55,9 @@ public class EmergencyMonthStepTests
 
     /// <summary>"Enough utility", then a Step.</summary>
     private static CityState StepWithEnoughUtility(CityState city) => Step(Utility.OrderConsumption(city));
+
+    /// <summary>"Enough utility", then a Step whose fires do not spread (spec 042's note for AC-16).</summary>
+    private static CityState StepWithoutSpreading(CityState city) => Step(Utility.OrderConsumption(city), new NoSpreadLowestRandom());
 
     /// <summary>City H, its houses (and hospital) synced onto the city's grid, with <paramref name="more"/> applied first.</summary>
     private static CityState CityH(Action<CityState>? more = null)
@@ -110,7 +126,7 @@ public class EmergencyMonthStepTests
         Assert.Equal(1, EmergencyScript.Fire(city, 0, 0));
         Assert.Equal(2, EmergencyScript.Fire(city, 0, -1));
 
-        StepWithEnoughUtility(city);
+        StepWithoutSpreading(city);
 
         new Expect("City H with fires on (0, 0) and (0, -1), after one Step (95 − 2 x 2)")
             .Number("Population.Happiness", city.Population.Happiness, 91)
@@ -126,7 +142,7 @@ public class EmergencyMonthStepTests
         var ids = cells.Select(cell => EmergencyScript.Fire(city, cell.X, cell.Z)).ToArray();
         Assert.Equal(Enumerable.Range(1, 12), ids);
 
-        StepWithEnoughUtility(city);
+        StepWithoutSpreading(city);
 
         new Expect("City H with fires on its first 12 houses, after one Step (95 − min(20, 2 x 12))")
             .Number("Population.Happiness", city.Population.Happiness, 75)
@@ -148,14 +164,18 @@ public class EmergencyMonthStepTests
             Assert.True(EmergencyScript.Fire(city, cell.X, cell.Z) > 0, $"Setup: StartFire on ({cell.X}, {cell.Z}) returned 0.");
         }
 
-        StepWithEnoughUtility(city);
+        StepWithoutSpreading(city);
 
         Assert.Equal(happiness, city.Population.Happiness, 3);
     }
 
-    /// <summary>E1: a fire with a truck still burns (spec 042 puts fires out), so it still counts.</summary>
+    /// <summary>
+    /// E1, restated by spec 042 (its note for the qa-agent): the crewed truck puts the fire out during the Step's ticks, so
+    /// it no longer counts at M3: happiness 95 and incidents 0 after the Step. City H's fire station stands on (-2, -2)
+    /// (the hospital takes (1, 2)): a 1.2 s trip to (0, 0), out at 3.5 s, before the fire grows.
+    /// </summary>
     [Fact]
-    public void AC16_E1_a_fire_with_a_truck_still_counts()
+    public void AC16_E1_a_fire_a_crew_puts_out_during_the_Steps_ticks_no_longer_counts()
     {
         var city = CityH(city =>
         {
@@ -166,9 +186,13 @@ public class EmergencyMonthStepTests
         Assert.Equal(1, EmergencyScript.Fire(city, 0, 0));
         Assert.Equal("1", EmergencyScript.WithTruck(city));
 
-        StepWithEnoughUtility(city);
+        StepWithoutSpreading(city);
 
-        Assert.Equal(93, city.Population.Happiness, 3);
+        new Expect("City H with a crewed fire station and a fire on (0, 0), after one Step")
+            .Number("Population.Happiness", city.Population.Happiness, 95)
+            .Reads(city, "Emergency", "incidents", "0")
+            .Reads(city, "Emergency", "fires_put_out", "0")
+            .Check();
     }
 
     // ---- AC-30: a fire whose house is gone carries no penalty ----
@@ -188,6 +212,7 @@ public class EmergencyMonthStepTests
             .Number("Population.Happiness (95 − 2, only the fire on (0, 0) counts)", city.Population.Happiness, 93)
             .Reads(city, "Emergency", "incidents", "1")
             .Text("ActiveIncidents", EmergencyScript.Order(city), "1")
+            .Text("stage of incident 1 (spec 042: it grows during the Step's ticks)", EmergencyScript.Safe(() => city.Emergency.ActiveIncidents.Single().Stage), "3")
             .Check();
     }
 
@@ -415,7 +440,7 @@ public class EmergencyMonthStepTests
         });
         Assert.Equal(1, EmergencyScript.Fire(city, 0, 0));
 
-        StepWithEnoughUtility(city);
+        StepWithoutSpreading(city); // spec 042: the fire grows during the Step's ticks; it must not spread
 
         new Expect("City F with FiresPutOut 3, HousesLost 2 and a fire, after a Step")
             .Number("Emergency.FiresPutOut", city.Emergency.FiresPutOut, 0)
@@ -434,7 +459,7 @@ public class EmergencyMonthStepTests
         city.Emergency.StaffCount = 3;
         Assert.Equal("", EmergencyScript.WithTruck(city));
 
-        StepWithEnoughUtility(city);
+        StepWithoutSpreading(city);
 
         Assert.Equal("1", EmergencyScript.WithTruck(city));
         Assert.Equal("1", EmergencyScript.Reads(city, "trucks_busy"));

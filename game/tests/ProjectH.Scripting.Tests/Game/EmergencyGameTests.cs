@@ -12,8 +12,8 @@ namespace ProjectH.Scripting.Tests.Game;
 //   its lot, on y 0, 10.8 m tall, origin at the lot centre, no collision; the flame marker about 5 m wide and 11 m tall,
 //   origin at the centre of its base, a 1 s "Scene" animation), AC-24 (the City node's StartFire; exactly two flame
 //   markers over (0, 0) and (-1, 2) at the next refresh, their base at G2's roof height within 0.3 m, global scale 1, the
-//   "Scene" animation playing in a loop, both still there after a month, the one on (-1, 2) gone after HousingBuildingCount
-//   19 and the next month step; none with no fire), AC-25 (a new City node's three Emergency properties at 0, in the
+//   "Scene" animation playing in a loop, the one on (-1, 2) gone after HousingBuildingCount 19 and the next month step and
+//   the one on (0, 0) then at scale 2 (spec 042); none with no fire), AC-25 (a new City node's three Emergency properties at 0, in the
 //   inspector, in an Emergency group with Health's hints; the scenes load with 0; a script reads what the node holds) and
 //   AC-26's Modules panel part (an Emergency section right after Security listing AC-1's members, building_count 1 after a
 //   run): EmergencyGameTests below (game/tests/godot/spec041_emergency.gd).
@@ -59,8 +59,9 @@ public class EmergencyGameTests
     [Fact] public void AC24_G2_each_marker_stands_at_the_roof_height_under_the_cells_centre_not_at_the_models_top() => Check();
     [Fact] public void AC24_each_marker_has_global_scale_1() => Check();
     [Fact] public void AC24_each_marker_plays_its_Scene_animation_in_a_loop() => Check();
-    [Fact] public void AC24_both_markers_are_still_there_at_scale_1_after_a_month() => Check();
-    [Fact] public void AC24_with_HousingBuildingCount_19_the_marker_on_minus1_2_is_gone_after_the_next_month_step_and_the_one_on_0_0_stays() => Check();
+    // Spec 042 removed "AC24_both_markers_are_still_there_at_scale_1_after_a_month" (fires grow on the clock; its AC-19
+    // replaces it) and has the marker left on (0, 0) at scale 2 after the month step.
+    [Fact] public void AC24_with_HousingBuildingCount_19_the_marker_on_minus1_2_is_gone_after_the_next_month_step_and_the_one_on_0_0_stays_at_scale_2() => Check();
     [Fact] public void AC25_a_new_City_node_has_the_three_Emergency_values_at_0() => Check();
     [Fact] public void AC25_the_inspector_shows_the_three_Emergency_properties() => Check();
     [Fact] public void AC25_G3_each_Emergency_property_has_the_type_hint_and_range_of_its_Health_counterpart_in_an_Emergency_group() => Check();

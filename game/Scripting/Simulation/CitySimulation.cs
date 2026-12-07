@@ -49,6 +49,12 @@ public sealed class CitySimulation
     private static int BurningFires(CityState city)
         => city.Emergency.ActiveIncidents.Count(incident => incident.Kind == IncidentKind.Fire && city.Grid.HasHouseOn(incident.X, incident.Z));
 
+    /// <summary>
+    /// Spec 042 A2: adds <paramref name="clockSeconds"/> of game time to the city's hidden store and runs one emergency tick
+    /// for every whole EmergencyTick in it, at most 20 in one month. ArgumentNullException for a null city.
+    /// </summary>
+    public void Advance(CityState city, double clockSeconds) => throw new NotImplementedException();
+
     /// <summary>One month (docs/modules.md section 3). ArgumentNullException for null.</summary>
     public void Step(CityState city)
     {

@@ -84,8 +84,7 @@ const EMERGENCY_CHECKS: Array[String] = [
 	"AC24_G2_each_marker_stands_at_the_roof_height_under_the_cells_centre_not_at_the_models_top",
 	"AC24_each_marker_has_global_scale_1",
 	"AC24_each_marker_plays_its_Scene_animation_in_a_loop",
-	"AC24_both_markers_are_still_there_at_scale_1_after_a_month",
-	"AC24_with_HousingBuildingCount_19_the_marker_on_minus1_2_is_gone_after_the_next_month_step_and_the_one_on_0_0_stays",
+	"AC24_with_HousingBuildingCount_19_the_marker_on_minus1_2_is_gone_after_the_next_month_step_and_the_one_on_0_0_stays_at_scale_2",
 	"AC25_a_new_City_node_has_the_three_Emergency_values_at_0",
 	"AC25_the_inspector_shows_the_three_Emergency_properties",
 	"AC25_G3_each_Emergency_property_has_the_type_hint_and_range_of_its_Health_counterpart_in_an_Emergency_group",
@@ -315,33 +314,30 @@ func AC24_each_marker_plays_its_Scene_animation_in_a_loop() -> void:
 					"%s: \"%s\" does not loop (loop_mode %d); D-161 has it loop (the model imports with no loop)." % [what, FLAME_ANIMATION, player.get_animation(FLAME_ANIMATION).loop_mode])
 
 
-func AC24_both_markers_are_still_there_at_scale_1_after_a_month() -> void:
+## Restated by spec 042 (its note for the qa-agent): fires now grow on the clock, so the check that both markers stay at
+## scale 1 after a month is removed (spec 042's AC-19 replaces it, in spec042_emergency_clock.gd), and this check no
+## longer lets a month pass before HousingBuildingCount is set (a second month would burn the house on (0, 0) down at
+## 12 s). After the next month step (10 s) the fire on (0, 0) is at stage 3, so its marker stands at scale 2. The stage's
+## random source is its own, so the fire on (0, 0) may have spread to its neighbours (spec 042 C1): markers over other
+## houses are not counted here.
+func AC24_with_HousingBuildingCount_19_the_marker_on_minus1_2_is_gone_after_the_next_month_step_and_the_one_on_0_0_stays_at_scale_2() -> void:
 	var stage := _stage_with_two_fires()
 	if stage == null:
 		return
-	_pass(stage, MONTH_SECONDS + FRAME)
-	var markers := _markers(stage)
-	expect_eq(markers.size(), 2, "Flame markers after a month (at %s)" % [_positions(markers)])
-	for cell in [FIRST_HOUSE, LAST_HOUSE]:
-		expect(_marker_over(markers, cell) != null, "After a month no flame marker stands over cell (%d, %d); the markers stand at %s." % [cell.x, cell.y, _positions(markers)])
-	_expect_markers_at_scale_1(markers, "after a month")
-
-
-func AC24_with_HousingBuildingCount_19_the_marker_on_minus1_2_is_gone_after_the_next_month_step_and_the_one_on_0_0_stays() -> void:
-	var stage := _stage_with_two_fires()
-	if stage == null:
-		return
-	_pass(stage, MONTH_SECONDS + FRAME)
 	var city := _stage_node(stage, "City")
 	if city == null:
 		return
-	expect_eq(_markers(stage).size(), 2, "Setup: flame markers after the first month")
+	expect_eq(_markers(stage).size(), 2, "Setup: flame markers right after the two fires started")
 	city.set("HousingBuildingCount", 19)
 	_pass(stage, MONTH_SECONDS + FRAME)
 	var markers := _markers(stage)
-	expect_eq(markers.size(), 1, "Flame markers after %%City.HousingBuildingCount = 19 and the next month step (at %s)" % [_positions(markers)])
-	expect(_marker_over(markers, FIRST_HOUSE) != null, "The flame marker over (0, 0) is gone; it stays (its house still stands). Markers at %s." % [_positions(markers)])
+	var first := _marker_over(markers, FIRST_HOUSE)
+	expect(first != null, "The flame marker over (0, 0) is gone; it stays (its house still stands). Markers at %s." % [_positions(markers)])
 	expect(_marker_over(markers, LAST_HOUSE) == null, "A flame marker still stands over (-1, 2), whose house is gone. Markers at %s." % [_positions(markers)])
+	if first != null:
+		var scale := first.global_transform.basis.get_scale()
+		expect(scale.distance_to(Vector3.ONE * 2.0) <= SCALE_TOLERANCE,
+				"The flame marker over (0, 0) has global scale %s after the month step; spec 042 F2 shows a stage-3 fire at scale 2." % [scale])
 
 
 # --- AC-25: the City node --------------------------------------------------------------------------------
