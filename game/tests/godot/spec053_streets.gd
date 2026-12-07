@@ -22,6 +22,11 @@ extends "res://tests/godot/checks.gd"
 ## The expected streets are worked out here from B1 to B5, written from the spec (the 027 checks do the same with the
 ## fill order), so these checks do not use CityStreets.
 ##
+## Spec 064 (Construction site) B1, B5: a building placed after launch first shows a construction site for 4 s of real
+## time, then its model. AC13's Run of Housing.expand() now expects a site at (20, 0, 40) when the Run returns, and the
+## house there once 4 s of real frames have passed (_process on the stage, then %ClockBar.Advance, as every frame does).
+## Spec 064's own checks are in spec064_construction_site.gd.
+##
 ##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec053_streets.gd
 
 const CELL := 20.0
@@ -38,6 +43,8 @@ const OLD_STREET_COLOUR := "#9C9C96"
 const SIZE := 0.05
 
 const HOUSE := "res://assets/models/buildings/building_house_small.glb"
+## Spec 064 B1: what stands on a new building's cell for its first 4 s of real time.
+const SITE := "res://assets/models/effects/site_construction.glb"
 
 ## A point of the window over the city, left of the editor window (spec 027's CITY_POINT).
 const CITY_POINT := Vector2(40, 324)
@@ -245,7 +252,13 @@ func AC13_after_a_Run_of_Housing_expand_the_new_house_is_at_20_0_40() -> void:
 		return
 	run_once(editor, "import Housing\nHousing.expand()")
 	expect_eq(_live(buildings).size(), 21, "Children of %Buildings after a Run of Housing.expand()")
-	expect(_house_at(buildings, Vector3(20, 0, 40)) != null, "After a Run of Housing.expand(), no house stands at (20, 0, 40), cell (1, 2).")
+	# Spec 064: a site first, the house 4 s later.
+	expect(_model_at(buildings, SITE, Vector3(20, 0, 40)) != null, "Right after a Run of Housing.expand(), no construction site stands at (20, 0, 40), cell (1, 2).")
+	for _i in 16:  # 4 s in frames of 0.25 s
+		_frame(stage, 0.25)
+		advance_clock(stage, 0.25)
+	expect_eq(_live(buildings).size(), 21, "Children of %Buildings 4 s after a Run of Housing.expand()")
+	expect(_house_at(buildings, Vector3(20, 0, 40)) != null, "4 s after a Run of Housing.expand(), no house stands at (20, 0, 40), cell (1, 2).")
 
 
 # --- AC-14: ground and camera ------------------------------------------------------------------------
@@ -569,8 +582,12 @@ func _live(parent: Node) -> Array[Node]:
 
 
 func _house_at(buildings: Node, at: Vector3) -> Node3D:
+	return _model_at(buildings, HOUSE, at)
+
+
+func _model_at(buildings: Node, model: String, at: Vector3) -> Node3D:
 	for child in _live(buildings):
-		if child is Node3D and child.scene_file_path == HOUSE and (child as Node3D).global_position.distance_to(at) <= METRES:
+		if child is Node3D and child.scene_file_path == model and (child as Node3D).global_position.distance_to(at) <= METRES:
 			return child
 	return null
 

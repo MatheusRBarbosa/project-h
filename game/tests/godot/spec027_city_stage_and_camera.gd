@@ -16,6 +16,10 @@ extends "res://tests/godot/checks.gd"
 ##   (was 287), the ground -430 to 430 (was -301 to 301), the camera's start distance 170 (was 120, so one wheel step in
 ##   gives 144.5, was 102) and its largest distance 700 (was 500). AC17 and AC23 are renamed for their new numbers; the
 ##   rules are unchanged. Spec 053's own checks are in spec053_streets.gd.
+## - Spec 064 (Construction site) B1, B5: a building placed after launch first shows a construction site (SITE) for 4 s of
+##   real time, then its model. AC12 and AC14's two shops now expect sites on the new cells by the time the update
+##   returns, and the house, workshop and shops once 4 s of real frames have passed (_real_seconds: _process on the stage,
+##   then %ClockBar.Advance, as every frame does). Spec 064's own checks are in spec064_construction_site.gd.
 ## - Spec 029 ("Changes to earlier specs", spec 027): the copy is still laid out in a 1152 x 648 window, which now holds a
 ##   screen of 1920 x 1080 game units drawn at 0.6. Points given for mouse events, such as CITY_POINT (40, 324), are window
 ##   pixels; points read from a control (its centre) are turned into window pixels (_screen_rect) before they are sent,
@@ -41,6 +45,9 @@ const SHOP := "res://assets/models/buildings/building_shop_small.glb"
 const WORKSHOP := "res://assets/models/buildings/building_workshop_small.glb"
 const HOSPITAL := "res://assets/models/buildings/building_hospital_small.glb"
 const MODELS: Array[String] = [HOUSE, SHOP, WORKSHOP, HOSPITAL]
+## Spec 064 B1: what stands on a new building's cell for its first 4 s of real time.
+const SITE := "res://assets/models/effects/site_construction.glb"
+const SITE_SECONDS := 4.0
 
 const CELL := 20.0
 const GRID_SIZE := 41
@@ -302,10 +309,20 @@ func AC12_expand_in_the_routine_adds_a_house_on_index_20_and_a_workshop_on_index
 	var expected: Array = []
 	for index in 20:
 		expected.append([HOUSE, index])
+	# Spec 064: sites first, the buildings' models 4 s later.
+	var sites := expected.duplicate()
+	sites.append([SITE, 20])
+	sites.append([SITE, 21])
+	_expect_buildings(stage, sites, "when %ClockBar.Advance(0.4) returned")
+	_expect_same_nodes(stage, before, "after the two lines ran")
+	if not press_stop(_editor(stage)):
+		problem("Setup: no button reads Stop after Apply, so the routine could not be stopped.")
+		return
+	_real_seconds(stage, SITE_SECONDS)
 	expected.append([HOUSE, 20])
 	expected.append([WORKSHOP, 21])
-	_expect_buildings(stage, expected, "when %ClockBar.Advance(0.4) returned")
-	_expect_same_nodes(stage, before, "after the two lines ran")
+	_expect_buildings(stage, expected, "4 s after %ClockBar.Advance(0.4) returned (routine stopped)")
+	_expect_same_nodes(stage, before, "4 s after the two lines ran")
 
 
 func AC13_contract_in_the_routine_removes_the_house_placed_last_and_the_others_keep_their_nodes() -> void:
@@ -342,10 +359,17 @@ func AC14_two_shops_set_on_City_appear_after_one_frame_on_the_next_two_free_cell
 	var expected: Array = []
 	for index in 20:
 		expected.append([HOUSE, index])
+	# Spec 064: sites first, the shops 4 s later.
+	var sites := expected.duplicate()
+	sites.append([SITE, 20])
+	sites.append([SITE, 21])
+	_expect_buildings(stage, sites, "after CommercialBuildingCount = 2 and one frame")
+	_expect_same_nodes(stage, before, "after one frame")
+	_real_seconds(stage, SITE_SECONDS)
 	expected.append([SHOP, 20])
 	expected.append([SHOP, 21])
-	_expect_buildings(stage, expected, "after CommercialBuildingCount = 2 and one frame")
-	_expect_same_nodes(stage, before, "after one frame")
+	_expect_buildings(stage, expected, "4 s after CommercialBuildingCount = 2")
+	_expect_same_nodes(stage, before, "4 s after CommercialBuildingCount = 2")
 
 
 func AC14_one_house_fewer_frees_the_most_recently_placed_house_and_nothing_else() -> void:
@@ -1113,6 +1137,15 @@ func _frame(stage: Node, seconds: float) -> bool:
 		return false
 	stage.call("_process", seconds)
 	return true
+
+
+## Spec 064: `seconds` of real time in frames of 0.25 s, each what the engine does every frame: _process on the stage
+## root, then the clock bar's (%ClockBar.Advance). 0.25 is exact in binary, so the frames add up to `seconds` exactly.
+func _real_seconds(stage: Node, seconds: float) -> void:
+	for _i in roundi(seconds / 0.25):
+		if not _frame(stage, 0.25):
+			return
+		advance_clock(stage, 0.25)
 
 
 ## Lays the UI out the way the next frame would: every container sorts its children (twice, so sizes settle).
