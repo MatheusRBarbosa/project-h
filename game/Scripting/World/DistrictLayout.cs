@@ -25,13 +25,33 @@ public static class DistrictLayout
 
     /// <summary>A1: the district's area in metres.</summary>
     public static (double MinX, double MinZ, double MaxX, double MaxZ) Area(District district)
-        => throw new NotImplementedException();
+    {
+        const double half = CityLayout.CellSize / 2;
+        return (
+            CityLayout.CellSize * district.MinX - half,
+            CityLayout.CellSize * district.MinZ - half,
+            CityLayout.CellSize * district.MaxX + half,
+            CityLayout.CellSize * district.MaxZ + half);
+    }
 
     /// <summary>A2: the centre of the area.</summary>
     public static (double X, double Z) LabelPoint(District district)
-        => throw new NotImplementedException();
+    {
+        var area = Area(district);
+        return ((area.MinX + area.MaxX) / 2, (area.MinZ + area.MaxZ) / 2);
+    }
 
     /// <summary>B3: the district's colour as <c>#RRGGBB</c>, from the types it allows now.</summary>
     public static string TintColour(District district)
-        => throw new NotImplementedException();
+    {
+        if (district.Zones.Count != 1)
+            return "#E68FAC";
+        return district.Zones[0] switch
+        {
+            ZoneType.Housing => "#F2C14E",
+            ZoneType.Commercial => "#5B8DEF",
+            ZoneType.Industry => "#A47CC9",
+            _ => "#E68FAC",
+        };
+    }
 }

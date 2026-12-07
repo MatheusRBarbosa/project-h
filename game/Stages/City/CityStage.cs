@@ -66,6 +66,7 @@ public partial class CityStage : Node3D
     private CityNode _city = null!;
     private Node3D _buildings = null!;
     private Node3D _streets = null!;
+    private DistrictOverlay _districtOverlay = null!;
     private Camera3D _camera = null!;
     private EditorWindow _window = null!;
     private ClockBar _clockBar = null!;
@@ -96,6 +97,7 @@ public partial class CityStage : Node3D
         _city = GetNode<CityNode>("%City");
         _buildings = GetNode<Node3D>("%Buildings");
         _streets = GetNode<Node3D>("%Streets");
+        _districtOverlay = GetNode<DistrictOverlay>("%DistrictOverlay");
         _segmentModel = GD.Load<PackedScene>(SegmentModelPath);
         _crossingModel = GD.Load<PackedScene>(CrossingModelPath);
         _camera = GetNode<Camera3D>("%Camera");
@@ -315,6 +317,9 @@ public partial class CityStage : Node3D
     /// </summary>
     private void UpdateBuildings(bool built = false)
     {
+        // Spec 034 C1: the districts follow at the same moments as the buildings.
+        _districtOverlay.Update(_city.State.Administration);
+
         var changed = _grid.Sync(_city.State);
         if (changed)
         {

@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://dh8djq1034y73" path="res://Entities/City/CityNode.cs" id="2_city"]
 [ext_resource type="PackedScene" path="res://UI/EditorWindow/EditorWindow.tscn" id="3_window"]
 [ext_resource type="PackedScene" path="res://UI/ClockBar/ClockBar.tscn" id="4_clock"]
+[ext_resource type="Script" path="res://Entities/City/DistrictOverlay.cs" id="5_districts"]
 
 [sub_resource type="Shader" id="Shader_ground"]
 code = "// W4, spec 063 B1: a Lime ground with faint, slightly darker lines along every cell border of the grid.
@@ -111,6 +112,10 @@ mesh = SubResource("PlaneMesh_ground")
 
 [node name="Streets" type="Node3D" parent="."]
 unique_name_in_owner = true
+
+[node name="DistrictOverlay" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("5_districts")
 
 [node name="Buildings" type="Node3D" parent="."]
 unique_name_in_owner = true
