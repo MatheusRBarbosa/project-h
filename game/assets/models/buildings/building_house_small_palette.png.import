@@ -3,22 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dod4e51kh4l5"
-path="res://.godot/imported/building_house_small_palette.png-f4c9876d92cc2e7b03e775db94ddaa8c.ctex"
+path.s3tc="res://.godot/imported/building_house_small_palette.png-f4c9876d92cc2e7b03e775db94ddaa8c.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "6c0ed63d679205c3b3db943ed293bd1b"
+"md5": "92893751f3e38e0dbc787ff31f1f9c3d"
 }
 
 [deps]
 
 source_file="res://assets/models/buildings/building_house_small_palette.png"
-dest_files=["res://.godot/imported/building_house_small_palette.png-f4c9876d92cc2e7b03e775db94ddaa8c.ctex"]
+dest_files=["res://.godot/imported/building_house_small_palette.png-f4c9876d92cc2e7b03e775db94ddaa8c.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
