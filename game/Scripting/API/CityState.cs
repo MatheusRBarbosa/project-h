@@ -66,6 +66,16 @@ public sealed class EconomyState
 
     /// <summary>Spec 035 C1: money per unit of utility sold. 0 in new CityState().</summary>
     public double UtilityExportPrice { get; set; }
+
+    /// <summary>
+    /// Spec 035 C2: sets both utility prices to the starting prices of the game's city (Tuning.UtilityImportPrice and
+    /// Tuning.UtilityExportPrice). A new City node calls it; new CityState() keeps 0.
+    /// </summary>
+    public void UseStartingUtilityPrices()
+    {
+        UtilityImportPrice = Simulation.Tuning.UtilityImportPrice;
+        UtilityExportPrice = Simulation.Tuning.UtilityExportPrice;
+    }
 }
 
 public sealed class HousingState

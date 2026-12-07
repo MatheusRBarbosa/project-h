@@ -3,7 +3,7 @@ using ProjectH.Scripting.API;
 namespace ProjectH.Scripting.Simulation;
 
 /// <summary>
-/// The month step of docs/modules.md section 3. Spec 016 builds M0, M4 to M8 and the Commercial and Industry part of
+/// The month step of docs/modules.md section 3. Spec 035 adds item E (utility) before M0. Spec 016 builds M0, M4 to M8 and the Commercial and Industry part of
 /// M11; spec 018 builds M2 and M3 (the health queue and happiness); spec 019 builds M1, M9, M10 and the Housing part of M11. Spec 023 eases the three building demands toward monthly targets. Every number of the rules comes from <see cref="Tuning"/>.
 /// Counts are worked out in long so large inspector values cannot wrap round.
 /// </summary>
@@ -25,10 +25,13 @@ public sealed class CitySimulation
     {
         ArgumentNullException.ThrowIfNull(city);
 
-        // M0
-        city.Commercial.Capacity = Tuning.Capacity;
-        city.Industry.Capacity = Tuning.Capacity;
-        city.Health.Capacity = Tuning.Capacity;
+        // E (spec 035): the month's utility; what was bought by itself is paid at M7.
+        var coverCost = Utility(city);
+
+        // M0: shops and industry work at the supply, hospitals at the essential supply (D-084, D-114).
+        city.Commercial.Capacity = Tuning.Capacity * city.Utilities.Supply / Percent;
+        city.Industry.Capacity = Tuning.Capacity * city.Utilities.Supply / Percent;
+        city.Health.Capacity = Tuning.Capacity * city.Utilities.EssentialSupply / Percent;
 
         // M1: last month's forecast moves in or out; nobody lives above the houses' places.
         var places = Math.Max(0, (long)city.Housing.BuildingCount * Tuning.PeoplePerHouse);
@@ -74,16 +77,18 @@ public sealed class CitySimulation
         // M7
         var economy = city.Economy;
         city.Commercial.Revenue = sold * Tuning.ItemPrice;
-        city.Industry.Revenue = city.Industry.Jobs * Tuning.IndustryRevenuePerWorker + exported * Tuning.ExportPrice;
+        city.Industry.Revenue = city.Industry.Jobs * Tuning.IndustryRevenuePerWorker * city.Industry.Capacity / Percent
+            + exported * Tuning.ExportPrice;
         economy.TaxRevenue = economy.HousingTaxRate / Percent * (employed * Tuning.Salary)
             + economy.IndustryTaxRate / Percent * city.Industry.Revenue
             + economy.CommercialTaxRate / Percent * city.Commercial.Revenue;
-        economy.Income = economy.TaxRevenue;
+        economy.Income = economy.TaxRevenue + city.Utilities.ExportRevenue;
         economy.MaintenanceCost = city.Housing.BuildingCount * Tuning.HouseUpkeep
             + city.Commercial.BuildingCount * Tuning.CommercialUpkeep
             + city.Industry.BuildingCount * Tuning.IndustryUpkeep
-            + city.Health.BuildingCount * Tuning.HospitalUpkeep;
-        economy.Expenses = economy.MaintenanceCost + city.Health.OperationalCost;
+            + city.Health.BuildingCount * Tuning.HospitalUpkeep
+            + Math.Max(0, city.Utilities.PlantCount) * Tuning.UtilityPlantUpkeep;
+        economy.Expenses = economy.MaintenanceCost + city.Health.OperationalCost + coverCost;
         economy.Budget += economy.Income - economy.Expenses;
 
         // M8
@@ -111,6 +116,67 @@ public sealed class CitySimulation
 
         // M11, Housing (spec 023 R2, R5)
         city.Housing.Demand = Eased(city.Housing.Demand, housingTarget);
+    }
+
+    /// <summary>
+    /// E, the month's utility (spec 035 D1, amended by D-114 and D-122). Negative counts count as 0. Returns the cost of
+    /// the utility bought by itself (the cover), paid at M7 in expenses.
+    /// </summary>
+    private static double Utility(CityState city)
+    {
+        var utilities = city.Utilities;
+        var plants = Math.Max(0, utilities.PlantCount);
+
+        // D-122: a city with a plant is self-supplied for good.
+        if (plants > 0)
+        {
+            utilities.SelfSupplied = true;
+        }
+
+        var essentialNeed = Math.Max(0, city.Health.BuildingCount) * Tuning.UtilityPerHospital;
+        var consumption = Math.Max(0, city.Housing.BuildingCount) * Tuning.UtilityPerHouse
+            + Math.Max(0, city.Commercial.BuildingCount) * Tuning.UtilityPerShop
+            + Math.Max(0, city.Industry.BuildingCount) * Tuning.UtilityPerWorkshop
+            + essentialNeed;
+        utilities.Consumption = consumption;
+        utilities.Production = plants * Tuning.UtilityPlantOutput;
+        utilities.Imported = utilities.Ordered;
+        utilities.Ordered = 0;
+        var available = Math.Max(0, utilities.Production + utilities.Imported);
+
+        // D-122: until the first plant, what is missing is bought by itself at the price of the moment.
+        double coverCost = 0;
+        if (!utilities.SelfSupplied && available < consumption)
+        {
+            var cover = consumption - available;
+            utilities.Imported += cover;
+            available = consumption;
+            coverCost = cover * city.Economy.UtilityImportPrice;
+        }
+
+        if (available >= consumption)
+        {
+            var surplus = available - consumption;
+            var sell = utilities.SurplusMode == SurplusMode.Sell;
+            utilities.Shortage = 0;
+            utilities.Supply = Percent;
+            utilities.EssentialSupply = Percent;
+            utilities.Exported = sell ? surplus : 0;
+            utilities.Wasted = sell ? 0 : surplus;
+        }
+        else
+        {
+            // D-114: hospitals are served first; the rest share what is left.
+            var others = consumption - essentialNeed;
+            utilities.Shortage = consumption - available;
+            utilities.EssentialSupply = available >= essentialNeed ? Percent : Percent * available / essentialNeed;
+            utilities.Supply = others > 0 ? Percent * Math.Max(0, available - essentialNeed) / others : Percent;
+            utilities.Exported = 0;
+            utilities.Wasted = 0;
+        }
+
+        utilities.ExportRevenue = utilities.Exported * city.Economy.UtilityExportPrice;
+        return coverCost;
     }
 
     /// <summary>

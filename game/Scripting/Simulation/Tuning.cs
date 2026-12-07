@@ -109,4 +109,34 @@ public static class Tuning
 
     /// <summary>What one hospital costs to build.</summary>
     public const double HospitalCost = 3000;
+
+    /// <summary>Utility one house uses a month, in units (spec 035).</summary>
+    public const double UtilityPerHouse = 1;
+
+    /// <summary>Utility one commercial building uses a month.</summary>
+    public const double UtilityPerShop = 3;
+
+    /// <summary>Utility one industry building uses a month.</summary>
+    public const double UtilityPerWorkshop = 6;
+
+    /// <summary>Utility one hospital uses a month.</summary>
+    public const double UtilityPerHospital = 10;
+
+    /// <summary>Utility one plant makes a month.</summary>
+    public const double UtilityPlantOutput = 20;
+
+    /// <summary>What one utility plant costs to build.</summary>
+    public const double UtilityPlantCost = 2000;
+
+    /// <summary>Monthly upkeep of one utility plant.</summary>
+    public const double UtilityPlantUpkeep = 20;
+
+    /// <summary>The utility import price a new City node starts with, money per unit.</summary>
+    public const double UtilityImportPrice = 15;
+
+    /// <summary>The utility export price a new City node starts with, money per unit.</summary>
+    public const double UtilityExportPrice = 5;
+
+    /// <summary>The smallest Chebyshev distance, in cells, between a utility plant and any house (D-116).</summary>
+    public const int PlantHouseDistance = 2;
 }

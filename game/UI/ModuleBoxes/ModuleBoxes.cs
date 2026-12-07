@@ -74,7 +74,8 @@ public partial class ModuleBoxes : GridContainer
             SizeFlagsVertical = SizeFlags.ExpandFill,
         };
 
-        var rows = new VBoxContainer { ThemeTypeVariation = "TightList" };
+        // Spec 035 F3: rows 2 px apart, so the 14 rows of Utilities fit a third of the sandbox at 1152 x 648.
+        var rows = new VBoxContainer { ThemeTypeVariation = "BoxRows" };
         box.AddChild(rows);
         rows.AddChild(new Label { Text = module.Name, ThemeTypeVariation = "BoxTitle" });
         rows.AddChild(new HSeparator());

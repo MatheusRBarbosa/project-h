@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using ProjectH.Scripting.Runtime;
 using ProjectH.Scripting.Simulation;
+using ProjectH.Scripting.World;
 
 namespace ProjectH.Scripting.API;
 
@@ -14,12 +15,12 @@ internal sealed class CityModule
     public CityModule(
         string name,
         string description,
-        (string Name, string Description, Func<CityState, double> Read)[] variables,
+        (string Name, string Description, Func<CityState, object?> Read)[] variables,
         (string Name, string Description, CityMethod Method)[] methods)
     {
         Name = name;
         Description = description;
-        Variables = variables.ToDictionary(variable => variable.Name, variable => variable.Read, StringComparer.Ordinal);
+        Variables = variables.ToDictionary(variable => variable.Name, variable => AsValue(variable.Read), StringComparer.Ordinal);
         Methods = methods.ToDictionary(method => method.Name, method => method.Method, StringComparer.Ordinal);
         MemberDescriptions = variables.Select(variable => (variable.Name, variable.Description))
             .Concat(methods.Select(method => (method.Name, method.Description)))
@@ -38,13 +39,24 @@ internal sealed class CityModule
     /// <summary>Member name (variable or method) -> what it means, in plain words (spec 009, table D).</summary>
     public IReadOnlyDictionary<string, string> MemberDescriptions { get; }
 
-    /// <summary>Variable name -> how to read it from the city. Scripts can never assign them.</summary>
-    public IReadOnlyDictionary<string, Func<CityState, double>> Variables { get; }
+    /// <summary>Variable name -> how to read it from the city, as a value of the language. Scripts can never assign them.</summary>
+    public IReadOnlyDictionary<string, Func<CityState, object?>> Variables { get; }
 
     public IReadOnlyDictionary<string, CityMethod> Methods { get; }
 
     /// <summary>The module as a host shows it, members in M1 order.</summary>
     public ModuleInfo Info { get; }
+
+    /// <summary>
+    /// A reader whose result is a value of the language: whole-number counts become numbers (double); bools,
+    /// strings and enum values stay as they are (spec 035: self_supplied, surplus_mode).
+    /// </summary>
+    private static Func<CityState, object?> AsValue(Func<CityState, object?> read) => city => read(city) switch
+    {
+        int count => (double)count,
+        long count => (double)count,
+        var value => value,
+    };
 }
 
 /// <summary>
@@ -78,13 +90,13 @@ internal sealed record CityMethod
     public Func<CityState, IReadOnlyList<object?>, bool> Run { get; }
 }
 
-/// <summary>The built-in city modules of spec 006 (and Administration, spec 033), by name, and their description for hosts (spec 007).</summary>
+/// <summary>The built-in city modules of spec 006 (Administration, spec 033, and Utilities, spec 035), by name, and their description for hosts (spec 007).</summary>
 public static class CityModules
 {
     /// <summary>The modules in the order of spec 006 M1. Everything else here is built from this list.</summary>
     private static readonly CityModule[] Ordered = Create();
 
-    /// <summary>The built-in modules (the six of spec 006, then Administration of spec 033) and their script-visible members, in the order of spec 006 M1. Read-only all the way down.</summary>
+    /// <summary>The built-in modules (the six of spec 006, then Administration of spec 033 and Utilities of spec 035) and their script-visible members, in the order of spec 006 M1. Read-only all the way down.</summary>
     public static IReadOnlyList<ModuleInfo> All { get; } = Array.AsReadOnly(Ordered.Select(module => module.Info).ToArray());
 
     /// <summary>
@@ -160,14 +172,16 @@ public static class CityModules
             "The city's money: what comes in, what goes out, and the tax rates you choose.",
             [
                 ("budget", "The money the city has available to spend right now.", city => city.Economy.Budget),
-                ("income", "The money that came into the city last month, from taxes.", city => city.Economy.Income),
-                ("expenses", "The money the city spent last month: upkeep of its buildings plus health care.", city => city.Economy.Expenses),
+                ("income", "The money that came into the city last month, from taxes and utility sold.", city => city.Economy.Income),
+                ("expenses", "The money the city spent last month: upkeep of its buildings, health care and utility bought by itself.", city => city.Economy.Expenses),
                 ("profit", "Income minus expenses. Below 0 means the city spends more than it earns.", city => city.Economy.Profit),
                 ("housing_tax_rate", "Tax on houses, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.HOUSING, rate).", city => city.Economy.HousingTaxRate),
                 ("commercial_tax_rate", "Tax on commercial buildings, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.COMMERCIAL, rate).", city => city.Economy.CommercialTaxRate),
                 ("industry_tax_rate", "Tax on industry, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.INDUSTRY, rate).", city => city.Economy.IndustryTaxRate),
                 ("tax_revenue", "The money the city collects from taxes.", city => city.Economy.TaxRevenue),
                 ("maintenance_cost", "What the city pays every month to keep its buildings standing.", city => city.Economy.MaintenanceCost),
+                ("utility_import_price", "Money paid for each unit of utility bought from outside.", city => city.Economy.UtilityImportPrice),
+                ("utility_export_price", "Money received for each unit of utility sold.", city => city.Economy.UtilityExportPrice),
             ],
             [
                 ("set_tax_rate", "Sets a tax rate, 0 to 100, for one TaxType. Example: Economy.set_tax_rate(TaxType.HOUSING, 8)", new CityMethod(["module", "rate"], SetTaxRate, BuiltinEnums.TaxType)),
@@ -261,10 +275,35 @@ public static class CityModules
                 ("create_district", "Creates a district called name on cells (x1, z1) to (x2, z2) for the zones given. False if the name or area is taken.", new CityMethod(["name", "x1", "z1", "x2", "z2", "...zones"], CreateDistrict)),
                 ("set_zones", "Changes the building types the district called name allows. Buildings already there stay. False if no such district.", new CityMethod(["name", "...zones"], SetZones)),
             ]),
+        new CityModule(
+            "Utilities",
+            "The city's energy and water as one resource. Buildings use it and plants make it; short of it, the city works less.",
+            [
+                ("consumption", "Utility the city's buildings used this month, in units.", city => city.Utilities.Consumption),
+                ("production", "Utility the city's plants made this month, in units.", city => city.Utilities.Production),
+                ("imported", "Utility bought from outside and used this month, in units, including what was bought by itself before the first plant.", city => city.Utilities.Imported),
+                ("exported", "Utility sold this month, in units.", city => city.Utilities.Exported),
+                ("wasted", "Utility left over this month that was neither used nor sold, in units.", city => city.Utilities.Wasted),
+                ("shortage", "Utility the city needed this month but did not have, in units. 0 when there was enough.", city => city.Utilities.Shortage),
+                ("supply", "Percentage of utility need met this month for all but essential buildings, 0 to 100. Shops and industry work at it.", city => city.Utilities.Supply),
+                ("essential_supply", "Percentage of utility need met this month for hospitals, fire and police stations, 0 to 100. They are served first.", city => city.Utilities.EssentialSupply),
+                ("self_supplied", "False until the first utility plant is built. Until then, missing utility is bought by itself and paid in expenses.", city => city.Utilities.SelfSupplied),
+                ("ordered", "Utility already bought for the next month, in units.", city => city.Utilities.Ordered),
+                ("plant_count", "Number of utility plants.", city => city.Utilities.PlantCount),
+                ("plant_cost", "What one utility plant costs to build.", _ => Tuning.UtilityPlantCost),
+                ("surplus_mode", "What happens to utility left over: SurplusMode.WASTE or SurplusMode.SELL.", city => SurplusValue(city.Utilities.SurplusMode)),
+                ("export_revenue", "Money made this month by selling utility.", city => city.Utilities.ExportRevenue),
+            ],
+            [
+                ("build_plant", "Builds one utility plant for its cost, at least 2 cells from every house. Returns false without the money or a cell.", new CityMethod([], BuildPlant)),
+                ("remove_plant", "Removes one utility plant. Returns false if there is none.", Shrink(city => city.Utilities.PlantCount, (city, count) => city.Utilities.PlantCount = count)),
+                ("buy", "Buys utility at Economy.utility_import_price, paid now, used next month only. Returns false if the budget is too small.", new CityMethod(["amount"], Buy)),
+                ("set_surplus", "Chooses what happens to utility left over each month: SurplusMode.SELL sells it, SurplusMode.WASTE lets it go.", new CityMethod(["mode"], SetSurplus)),
+            ]),
     ];
 
     /// <summary>The read-only build_cost of a module with buildings (spec 017 B5): always the Tuning cost, never a value of the city.</summary>
-    private static (string Name, string Description, Func<CityState, double> Read) BuildCost(string description, double cost)
+    private static (string Name, string Description, Func<CityState, object?> Read) BuildCost(string description, double cost)
         => ("build_cost", description, _ => cost);
 
     /// <summary>expand() and contract() of a module with buildings, with what each means for that module.</summary>
@@ -322,6 +361,72 @@ public static class CityModules
         set(city, count - 1);
         return true;
     });
+
+    /// <summary>
+    /// Utilities.build_plant() (spec 035 A3, D-116, D-122): at int.MaxValue plants or with less than the cost in the
+    /// budget, false. Until the grid is part of the city (spec 037) the plant needs a free cell, with no house on the 8
+    /// cells around it, in the layout a fresh CityGrid synced from the city would have; without one, false. Otherwise
+    /// the budget pays, the count rises and the city is self-supplied for good.
+    /// </summary>
+    private static bool BuildPlant(CityState city, IReadOnlyList<object?> _)
+    {
+        var utilities = city.Utilities;
+        if (utilities.PlantCount >= int.MaxValue || !(city.Economy.Budget >= Tuning.UtilityPlantCost))
+        {
+            return false;
+        }
+
+        var grid = new CityGrid();
+        grid.Sync(city);
+        if (!grid.HasRoomForPlant())
+        {
+            return false;
+        }
+
+        city.Economy.Budget -= Tuning.UtilityPlantCost;
+        utilities.PlantCount = Math.Max(0, utilities.PlantCount) + 1;
+        utilities.SelfSupplied = true;
+        return true;
+    }
+
+    /// <summary>
+    /// Utilities.buy(amount) (spec 035 A3): amount a finite number above 0; the cost, amount x the import price, is
+    /// paid at once when the budget holds it, and the amount is ordered for the next month step.
+    /// </summary>
+    private static bool Buy(CityState city, IReadOnlyList<object?> arguments)
+    {
+        if (arguments[0] is not double amount || !double.IsFinite(amount) || amount <= 0)
+        {
+            throw new BuiltinException($"An amount of utility to buy is a number greater than 0, but it was given {Given(arguments[0])}.");
+        }
+
+        var cost = amount * city.Economy.UtilityImportPrice;
+        if (!double.IsFinite(cost) || !(city.Economy.Budget >= cost))
+        {
+            return false;
+        }
+
+        city.Economy.Budget -= cost;
+        city.Utilities.Ordered += amount;
+        return true;
+    }
+
+    /// <summary>Utilities.set_surplus(mode) (spec 035 A3): mode a SurplusMode value, nothing else.</summary>
+    private static bool SetSurplus(CityState city, IReadOnlyList<object?> arguments)
+    {
+        if (arguments[0] is not EnumValue { Enum: BuiltinEnums.SurplusMode } value)
+        {
+            throw new BuiltinException(
+                $"'set_surplus' needs what to do with utility left over: {BuiltinEnums.Options(BuiltinEnums.SurplusMode)}, but it was given {Given(arguments[0])}.");
+        }
+
+        city.Utilities.SurplusMode = value.Member == "SELL" ? SurplusMode.Sell : SurplusMode.Waste;
+        return true;
+    }
+
+    /// <summary>The script value of a surplus mode: SurplusMode.WASTE or SurplusMode.SELL.</summary>
+    private static EnumValue SurplusValue(SurplusMode mode)
+        => new(BuiltinEnums.SurplusMode, mode == SurplusMode.Sell ? "SELL" : "WASTE");
 
     /// <summary>
     /// Economy.set_tax_rate(module, rate): module a TaxType member, or the old string of the same name in lower case

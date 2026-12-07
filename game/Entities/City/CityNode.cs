@@ -32,6 +32,9 @@ public partial class CityNode : Node
 		State.Economy.HousingTaxRate = Tuning.DefaultTaxRate;
 		State.Economy.CommercialTaxRate = Tuning.DefaultTaxRate;
 		State.Economy.IndustryTaxRate = Tuning.DefaultTaxRate;
+
+		// Spec 035 C2: the game's city starts at the utility prices of table G; a bare CityState keeps 0.
+		State.Economy.UseStartingUtilityPrices();
 	}
 
 	[ExportGroup("Population")]
@@ -71,6 +74,13 @@ public partial class CityNode : Node
 
 	[Export]
 	public double EconomyMaintenanceCost { get => State.Economy.MaintenanceCost; set => State.Economy.MaintenanceCost = Plain(value, EconomyMaintenanceCost); }
+
+	// Spec 035 C1, F1: money per unit of utility, amounts not below 0.
+	[Export(PropertyHint.Range, NotBelowZero)]
+	public double EconomyUtilityImportPrice { get => State.Economy.UtilityImportPrice; set => State.Economy.UtilityImportPrice = Plain(value, EconomyUtilityImportPrice); }
+
+	[Export(PropertyHint.Range, NotBelowZero)]
+	public double EconomyUtilityExportPrice { get => State.Economy.UtilityExportPrice; set => State.Economy.UtilityExportPrice = Plain(value, EconomyUtilityExportPrice); }
 
 	[ExportGroup("Housing")]
 	[Export]
@@ -157,6 +167,11 @@ public partial class CityNode : Node
 
 	[Export]
 	public double HealthTreatmentRate { get => State.Health.TreatmentRate; set => State.Health.TreatmentRate = Plain(value, HealthTreatmentRate); }
+
+	// Spec 035 F1: the utility plants; the other Utilities values are not inspector properties.
+	[ExportGroup("Utilities")]
+	[Export(PropertyHint.Range, WholeRange)]
+	public int UtilitiesPlantCount { get => State.Utilities.PlantCount; set => State.Utilities.PlantCount = value; }
 
 	// The properties read State, so the script's default value of each is 0 to Godot; the inspector reverts the three tax
 	// rates to the city's starting value instead (spec 022 T2).

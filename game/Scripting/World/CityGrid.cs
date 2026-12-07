@@ -1,21 +1,29 @@
 using System.Collections.ObjectModel;
 using ProjectH.Scripting.API;
+using ProjectH.Scripting.Simulation;
 
 namespace ProjectH.Scripting.World;
 
 /// <summary>
-/// Where every building of the city stands (spec 026 G1 to G11). Follows the four building_count values of a
-/// <see cref="CityState"/> through <see cref="Sync"/>; bookkeeping for the view only, it never changes the city.
+/// Where every building of the city stands (spec 026 G1 to G11). Follows the building_count values and the utility
+/// plant_count of a <see cref="CityState"/> through <see cref="Sync"/>; bookkeeping for the view only, it never changes
+/// the city. Spec 035 (D-116): a utility plant keeps a Chebyshev distance of at least
+/// <see cref="Tuning.PlantHouseDistance"/> from every house, both when it is placed and when houses are placed after it.
 /// </summary>
 public sealed class CityGrid
 {
     public const int DefaultSize = 41;
 
     private static readonly BuildingType[] ModuleOrder =
-        [BuildingType.Housing, BuildingType.Commercial, BuildingType.Industry, BuildingType.Health];
+        [BuildingType.Housing, BuildingType.Commercial, BuildingType.Industry, BuildingType.Health, BuildingType.UtilityPlant];
+
+    private static readonly Dictionary<int, IReadOnlyList<GridCell>> FillOrders = new();
 
     private readonly IReadOnlyList<GridCell> _order;
+    private readonly int[][] _near;               // by fill-order index: the cells closer than PlantHouseDistance
     private readonly bool[] _occupied;            // by fill-order index
+    private readonly int[] _housesNear;           // by fill-order index: houses on the cells of _near
+    private readonly int[] _plantsNear;           // by fill-order index: plants on the cells of _near
     private readonly List<(BuildingType Type, int Index)> _placed = []; // oldest placing first (G7)
     private readonly int[] _placedCount = new int[ModuleOrder.Length];
     private readonly int[] _unplacedCount = new int[ModuleOrder.Length]; // one number per type (G11)
@@ -25,8 +33,11 @@ public sealed class CityGrid
     /// <summary>ArgumentOutOfRangeException unless <paramref name="size"/> is odd and at least 1.</summary>
     public CityGrid(int size = DefaultSize)
     {
-        _order = FillOrder(size);
+        _order = CachedFillOrder(size);
         _occupied = new bool[_order.Count];
+        _housesNear = new int[_order.Count];
+        _plantsNear = new int[_order.Count];
+        _near = Neighbourhoods(_order, size, Tuning.PlantHouseDistance - 1);
         Size = size;
     }
 
@@ -40,7 +51,7 @@ public sealed class CityGrid
 
     public int UnplacedCount(BuildingType type) => _unplacedCount[(int)type];
 
-    /// <summary>Follows the city's four building counts (G3, G4); true when anything changed (G8).</summary>
+    /// <summary>Follows the city's building counts and plant count (G3, G4); true when anything changed (G8).</summary>
     public bool Sync(CityState state)
     {
         ArgumentNullException.ThrowIfNull(state);
@@ -51,6 +62,7 @@ public sealed class CityGrid
             Math.Max(0, state.Commercial.BuildingCount),
             Math.Max(0, state.Industry.BuildingCount),
             Math.Max(0, state.Health.BuildingCount),
+            Math.Max(0, state.Utilities.PlantCount),
         ];
 
         var changed = false;
@@ -76,6 +88,7 @@ public sealed class CityGrid
                 var index = _placed[i].Index;
                 _occupied[index] = false;
                 if (index < _searchFrom) _searchFrom = index;
+                Mark(type, index, -1);
                 _placed.RemoveAt(i);
                 _placedCount[t]--;
                 excess--;
@@ -93,16 +106,24 @@ public sealed class CityGrid
             changed = true;
         }
 
-        // Pass 3: placing, in module order, each on the first free cell it may take (spec 033 C1, C2).
+        // Pass 3: placing, in module order, each on the first free cell it may take (spec 033 C1, C2; spec 035 D-116).
         var zoning = Zoning(state.Administration.Districts);
         foreach (var type in ModuleOrder)
         {
             var t = (int)type;
             while (_unplacedCount[t] > 0 && _placed.Count < _occupied.Length)
             {
-                var index = zoning is null || type == BuildingType.Health ? FirstFree() : FirstFreeFor(type, zoning);
+                var index = type switch
+                {
+                    BuildingType.Health => FirstFree(),
+                    BuildingType.UtilityPlant => FirstFreeAwayFrom(_housesNear),
+                    BuildingType.Housing when zoning is null => FirstFreeAwayFrom(_plantsNear),
+                    _ when zoning is null => FirstFree(),
+                    _ => FirstFreeFor(type, zoning),
+                };
                 if (index < 0) break;
                 _occupied[index] = true;
+                Mark(type, index, 1);
                 _placed.Add((type, index));
                 _unplacedCount[t]--;
                 _placedCount[t]++;
@@ -114,11 +135,42 @@ public sealed class CityGrid
         return changed;
     }
 
+    /// <summary>
+    /// Spec 035 D-116: whether one more utility plant would find a cell here, a free cell with no house closer than
+    /// <see cref="Tuning.PlantHouseDistance"/>. build_plant() asks it of a fresh grid synced from the city.
+    /// </summary>
+    internal bool HasRoomForPlant() => FirstFreeAwayFrom(_housesNear) >= 0;
+
+    /// <summary>Counts a house or a plant on <paramref name="index"/> in the cells around it (+1 placed, -1 removed).</summary>
+    private void Mark(BuildingType type, int index, int change)
+    {
+        var counts = type switch
+        {
+            BuildingType.Housing => _housesNear,
+            BuildingType.UtilityPlant => _plantsNear,
+            _ => null,
+        };
+        if (counts is null) return;
+        foreach (var near in _near[index]) counts[near] += change;
+    }
+
     /// <summary>The first free cell in fill order, anywhere. Only called while a cell is free.</summary>
     private int FirstFree()
     {
         while (_occupied[_searchFrom]) _searchFrom++;
         return _searchFrom;
+    }
+
+    /// <summary>The first free cell in fill order whose count in <paramref name="near"/> is 0, else -1.</summary>
+    private int FirstFreeAwayFrom(int[] near)
+    {
+        while (_searchFrom < _occupied.Length && _occupied[_searchFrom]) _searchFrom++;
+        for (var i = _searchFrom; i < _occupied.Length; i++)
+        {
+            if (!_occupied[i] && near[i] == 0) return i;
+        }
+
+        return -1;
     }
 
     /// <summary>
@@ -137,7 +189,7 @@ public sealed class CityGrid
         var outside = -1;
         for (var i = _searchFrom; i < _occupied.Length; i++)
         {
-            if (_occupied[i]) continue;
+            if (_occupied[i] || (type == BuildingType.Housing && _plantsNear[i] > 0)) continue;
             var cell = zoning[i];
             if ((cell & allowedBy) != 0) return i;
             if (cell == ZoneMask.Outside && outside < 0) outside = i;
@@ -188,6 +240,53 @@ public sealed class CityGrid
         Housing = 2,
         Commercial = 4,
         Industry = 8,
+    }
+
+    /// <summary>The fill order of a grid of that size, worked out once per size.</summary>
+    private static IReadOnlyList<GridCell> CachedFillOrder(int size)
+    {
+        lock (FillOrders)
+        {
+            if (!FillOrders.TryGetValue(size, out var order))
+            {
+                order = FillOrder(size);
+                FillOrders[size] = order;
+            }
+
+            return order;
+        }
+    }
+
+    /// <summary>For each cell (by fill-order index), the other cells within <paramref name="reach"/> of it (Chebyshev).</summary>
+    private static int[][] Neighbourhoods(IReadOnlyList<GridCell> order, int size, int reach)
+    {
+        var half = size / 2;
+        var indexAt = new int[order.Count];
+        for (var i = 0; i < order.Count; i++)
+        {
+            indexAt[(order[i].Z + half) * size + order[i].X + half] = i;
+        }
+
+        var near = new int[order.Count][];
+        var cells = new List<int>();
+        for (var i = 0; i < order.Count; i++)
+        {
+            cells.Clear();
+            var cell = order[i];
+            for (var dz = -reach; dz <= reach; dz++)
+            {
+                for (var dx = -reach; dx <= reach; dx++)
+                {
+                    int x = cell.X + dx, z = cell.Z + dz;
+                    if ((dx == 0 && dz == 0) || x < -half || x > half || z < -half || z > half) continue;
+                    cells.Add(indexAt[(z + half) * size + x + half]);
+                }
+            }
+
+            near[i] = cells.ToArray();
+        }
+
+        return near;
     }
 
     /// <summary>The cells of a size x size grid, nearest the centre first (G2). Same exceptions as the constructor.</summary>
