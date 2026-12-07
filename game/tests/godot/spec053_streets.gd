@@ -10,11 +10,15 @@ extends "res://tests/godot/checks.gd"
 ## - grid corner (x, z) is the point (20x - 10, 0, 20z - 10); the centre of cell (X, Z) is (20X, 0, 20Z);
 ## - positions are compared within 0.01 m.
 ##
-## How %Streets is read: every child of %Streets is one piece, a VisualInstance3D (E1: "one flat strip per segment" and
+## How %Streets is read: every child of %Streets is one piece, a Node3D (E1: "one flat strip per segment" and
 ## "one 7 x 7 m square per crossing"; AC-12: "the strips that stayed are the same nodes"). A piece's place and size are
-## its global bounding box: a strip is 20 x 7 m (20 m along its segment), a square 7 x 7 m, both flat (at most 0.02 m
-## thick) with their top at y = 0.02. The colour is the albedo of the piece's material (its material_override, else its
-## surface override, else its mesh's surface material), which must be a BaseMaterial3D (StandardMaterial3D) to be read.
+## its "box", the world-space bounding box of every mesh under it (spec 062): a strip is 20 x 7 m (20 m along its
+## segment), a square 7 x 7 m, sizes within 0.05 m (spec 062's tolerance).
+##
+## Spec 062 B2 replaces the look parts of AC-11 and AC-12 (grey plane meshes centred at y = 0.02, colour #9C9C96): the
+## pieces are now instances of the street models, standing at y = 0 with their top at most 0.035, and no piece is drawn
+## in an untextured #9C9C96. Those two checks are restated here to spec 062's AC-5 and AC-6; the counts, X and Z
+## positions, sizes on the ground and node reuse are unchanged. Spec 062's own checks are in spec062_street_look.gd.
 ## The expected streets are worked out here from B1 to B5, written from the spec (the 027 checks do the same with the
 ## fill order), so these checks do not use CityStreets.
 ##
@@ -26,8 +30,12 @@ const HALF := 20
 const METRES := 0.01
 const ONE_FRAME := 1.0 / 60.0
 const STREET_WIDTH := 7.0
-const STREET_TOP := 0.02
-const STREET_COLOUR := "#9C9C96"
+## Spec 062 AC-5: every piece's top is at most this high (it was 0.02 under spec 053).
+const STREET_TOP_LIMIT := 0.035
+## Spec 053's grey, which spec 062 replaces (AC-6: no piece is drawn in it any more).
+const OLD_STREET_COLOUR := "#9C9C96"
+## Sizes on the ground are read within spec 062's 0.05 m (model boxes, not exact planes).
+const SIZE := 0.05
 
 const HOUSE := "res://assets/models/buildings/building_house_small.glb"
 
@@ -55,55 +63,59 @@ func AC11_E1_the_strips_and_squares_are_those_of_the_20_houses_blocks() -> void:
 	_expect_streets_of(pieces, _first_cells(20), "right after _Ready")
 
 
-func AC11_every_piece_is_flat_with_its_top_at_y_0_02() -> void:
+## Restated by spec 062 B2 / AC-5: was "flat, top at y = 0.02"; now bottom at y = 0 (within 0.005), top at most 0.035.
+func AC11_every_piece_lies_on_the_ground_with_its_top_at_most_0_035() -> void:
 	var streets := _streets(_open())
 	if streets == null:
 		return
 	var children := _live(streets)
 	expect(not children.is_empty(), "%Streets has no child right after _Ready.")
 	for child in children:
-		if not child is VisualInstance3D:
+		if _meshes_under(child).is_empty():
 			continue # reported by the count check
 		var box := _box(child)
-		expect(box.size.y <= 0.02, "%s is %.3f m thick; a street piece is flat." % [child.name, box.size.y])
-		expect(absf(box.end.y - STREET_TOP) <= 0.005, "%s has its top at y = %.3f; expected 0.02." % [child.name, box.end.y])
+		expect(absf(box.position.y) <= 0.005, "%s has its bottom at y = %.4f; expected 0 (spec 062 AC-5)." % [child.name, box.position.y])
+		expect(box.end.y <= STREET_TOP_LIMIT, "%s has its top at y = %.4f; at most 0.035 (spec 062 AC-5)." % [child.name, box.end.y])
 
 
-## "One strip is centred at (0, 0.02, -10), 20 m along X and 7 m along Z (segment (0, 0)-(1, 0))."
-func AC11_the_strip_of_segment_0_0_to_1_0_is_centred_at_0_0_02_minus_10_and_is_20_by_7() -> void:
+## "One strip is centred at (0, 0.02, -10), 20 m along X and 7 m along Z (segment (0, 0)-(1, 0))." The height is spec
+## 062's (AC-3, AC-5); X, Z and size are read here.
+func AC11_the_strip_of_segment_0_0_to_1_0_is_centred_on_0_minus_10_and_is_20_by_7() -> void:
 	var stage := _open()
 	var pieces := _pieces(stage)
 	if pieces.is_empty():
 		return
 	var key := _strip_key(Vector2(0, -10), true)
-	expect(pieces.strips.has(key), "%%Streets has no strip centred at (0, 0.02, -10) lying along X, 20 x 7 m. Strips: %s" % _show_keys(pieces.strips))
+	expect(pieces.strips.has(key), "%%Streets has no strip centred on (0, -10) lying along X, 20 x 7 m. Strips: %s" % _show_keys(pieces.strips))
 
 
-## "One square is centred at (-10, 0.02, -10), 7 x 7 m."
-func AC11_the_square_of_corner_0_0_is_centred_at_minus_10_0_02_minus_10_and_is_7_by_7() -> void:
+## "One square is centred at (-10, 0.02, -10), 7 x 7 m." The height is spec 062's (AC-4, AC-5).
+func AC11_the_square_of_corner_0_0_is_centred_on_minus_10_minus_10_and_is_7_by_7() -> void:
 	var stage := _open()
 	var pieces := _pieces(stage)
 	if pieces.is_empty():
 		return
 	var key := _square_key(Vector2(-10, -10))
-	expect(pieces.squares.has(key), "%%Streets has no 7 x 7 m square centred at (-10, 0.02, -10). Squares: %s" % _show_keys(pieces.squares))
+	expect(pieces.squares.has(key), "%%Streets has no 7 x 7 m square centred on (-10, -10). Squares: %s" % _show_keys(pieces.squares))
 
 
-func AC11_the_colour_of_every_piece_is_9C9C96() -> void:
+## Restated by spec 062 B2 / A1 / AC-6: was "the colour of every piece is #9C9C96"; now no mesh under %Streets is a
+## PlaneMesh or drawn in an untextured #9C9C96 material (the colours are the street models' own).
+func AC11_no_piece_is_a_grey_plane_any_more() -> void:
 	var streets := _streets(_open())
 	if streets == null:
 		return
 	var children := _live(streets)
 	expect(not children.is_empty(), "%Streets has no child right after _Ready.")
-	for child in children:
-		if not child is GeometryInstance3D:
-			problem("%s, a child of %%Streets, is a %s: its colour cannot be read." % [child.name, child.get_class()])
-			continue
-		var material := _material_of(child as GeometryInstance3D)
-		if material == null:
-			problem("%s has no BaseMaterial3D (material_override, surface override or mesh material): its colour cannot be read." % child.name)
-			continue
-		expect_colour(material.albedo_color, STREET_COLOUR, "Albedo of %s" % child.name)
+	var grey := Color.html(OLD_STREET_COLOUR)
+	for mesh_instance in _meshes_under(streets):
+		var where := streets.get_path_to(mesh_instance)
+		if mesh_instance.mesh is PlaneMesh:
+			problem("%s is a PlaneMesh; spec 062 draws the streets from the street models." % where)
+		for surface in mesh_instance.mesh.get_surface_count():
+			var material := mesh_instance.get_active_material(surface) as BaseMaterial3D
+			if material != null and material.albedo_texture == null and _same_colour(material.albedo_color, grey):
+				problem("%s is drawn in an untextured %s material (spec 062 AC-6)." % [where, OLD_STREET_COLOUR])
 
 
 ## E1: "No collision, no reaction to the mouse."
@@ -398,18 +410,18 @@ func _pieces(stage: Node) -> Dictionary:
 	var squares := {}
 	var others: Array[String] = []
 	for child in _live(streets):
-		if not child is VisualInstance3D:
-			others.append("%s (a %s, not a VisualInstance3D)" % [child.name, child.get_class()])
+		if not child is Node3D or _meshes_under(child).is_empty():
+			others.append("%s (a %s with no mesh under it)" % [child.name, child.get_class()])
 			continue
 		var box := _box(child)
 		var centre := Vector2(box.get_center().x, box.get_center().z)
-		var on_metre := absf(centre.x - roundf(centre.x)) <= METRES and absf(centre.y - roundf(centre.y)) <= METRES
+		var on_metre := absf(centre.x - roundf(centre.x)) <= SIZE and absf(centre.y - roundf(centre.y)) <= SIZE
 		var key := ""
-		if _near(box.size.x, CELL) and _near(box.size.z, STREET_WIDTH):
+		if _near_size(box.size.x, CELL) and _near_size(box.size.z, STREET_WIDTH):
 			key = _strip_key(centre, true)
-		elif _near(box.size.x, STREET_WIDTH) and _near(box.size.z, CELL):
+		elif _near_size(box.size.x, STREET_WIDTH) and _near_size(box.size.z, CELL):
 			key = _strip_key(centre, false)
-		elif _near(box.size.x, STREET_WIDTH) and _near(box.size.z, STREET_WIDTH):
+		elif _near_size(box.size.x, STREET_WIDTH) and _near_size(box.size.z, STREET_WIDTH):
 			key = _square_key(centre)
 		if key == "" or not on_metre:
 			others.append("%s (%.2f x %.2f m centred at (%.2f, %.2f))" % [child.name, box.size.x, box.size.z, centre.x, centre.y])
@@ -461,20 +473,29 @@ func _streets(stage: Node) -> Node3D:
 	return node as Node3D
 
 
-func _box(piece: VisualInstance3D) -> AABB:
-	return piece.global_transform * piece.get_aabb()
+## Spec 062: a piece's box is the world-space bounding box of every mesh under it (the piece itself included).
+func _box(piece: Node) -> AABB:
+	var box := AABB()
+	var first := true
+	for mesh_instance in _meshes_under(piece):
+		var part := mesh_instance.global_transform * mesh_instance.get_aabb()
+		box = part if first else box.merge(part)
+		first = false
+	return box
 
 
-func _material_of(piece: GeometryInstance3D) -> BaseMaterial3D:
-	if piece.material_override is BaseMaterial3D:
-		return piece.material_override
-	var mesh_instance := piece as MeshInstance3D
-	if mesh_instance != null and mesh_instance.mesh != null and mesh_instance.mesh.get_surface_count() > 0:
-		if mesh_instance.get_surface_override_material(0) is BaseMaterial3D:
-			return mesh_instance.get_surface_override_material(0)
-		if mesh_instance.mesh.surface_get_material(0) is BaseMaterial3D:
-			return mesh_instance.mesh.surface_get_material(0)
-	return null
+func _meshes_under(node: Node) -> Array[MeshInstance3D]:
+	var found: Array[MeshInstance3D] = []
+	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+		found.append(node)
+	for child in node.find_children("*", "MeshInstance3D", true, false):
+		if not child.is_queued_for_deletion() and (child as MeshInstance3D).mesh != null:
+			found.append(child)
+	return found
+
+
+func _near_size(a: float, b: float) -> bool:
+	return absf(a - b) <= SIZE
 
 
 func _near(a: float, b: float) -> bool:

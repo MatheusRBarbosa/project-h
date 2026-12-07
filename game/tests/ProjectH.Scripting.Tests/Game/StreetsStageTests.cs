@@ -7,6 +7,10 @@ namespace ProjectH.Scripting.Tests.Game;
 //
 // Where each criterion is checked:
 // - AC-11 to AC-14, AC-16: StreetsStageTests below (game/tests/godot/spec053_streets.gd).
+// - Spec 062 B2 replaced the look parts of AC-11 and AC-12 (grey planes centred at y = 0.02, colour #9C9C96): the
+//   checks of the flat top and of the colour are restated to spec 062 AC-5 (bottom at y = 0, top at most 0.035) and
+//   AC-6 (no PlaneMesh, no untextured #9C9C96), and pieces are read as model instances (box of every mesh under them).
+//   Spec 062's own checks: StreetLookGameTests (spec062_street_look.gd).
 // - Spec 027's checks restated with 20 m cells (ground -430 to 430, camera start 170, one wheel step in to 144.5, houses
 //   on (20X, 0, 20Z)): CityStageAndCameraTests (spec027_city_stage_and_camera.gd), changed by this spec.
 //
@@ -28,10 +32,10 @@ public class StreetsStageTests
 
     [Fact] public void AC11_by_the_first_frame_Streets_holds_exactly_44_strips_and_15_squares_and_nothing_else() => Check();
     [Fact] public void AC11_E1_the_strips_and_squares_are_those_of_the_20_houses_blocks() => Check();
-    [Fact] public void AC11_every_piece_is_flat_with_its_top_at_y_0_02() => Check();
-    [Fact] public void AC11_the_strip_of_segment_0_0_to_1_0_is_centred_at_0_0_02_minus_10_and_is_20_by_7() => Check();
-    [Fact] public void AC11_the_square_of_corner_0_0_is_centred_at_minus_10_0_02_minus_10_and_is_7_by_7() => Check();
-    [Fact] public void AC11_the_colour_of_every_piece_is_9C9C96() => Check();
+    [Fact] public void AC11_every_piece_lies_on_the_ground_with_its_top_at_most_0_035() => Check();
+    [Fact] public void AC11_the_strip_of_segment_0_0_to_1_0_is_centred_on_0_minus_10_and_is_20_by_7() => Check();
+    [Fact] public void AC11_the_square_of_corner_0_0_is_centred_on_minus_10_minus_10_and_is_7_by_7() => Check();
+    [Fact] public void AC11_no_piece_is_a_grey_plane_any_more() => Check();
     [Fact] public void AC11_E1_streets_have_no_collision() => Check();
     [Fact] public void AC12_25_houses_give_48_strips_and_16_squares_within_one_frame_with_a_square_at_70_70() => Check();
     [Fact] public void AC12_back_to_20_houses_gives_44_strips_and_15_squares_within_one_frame() => Check();
