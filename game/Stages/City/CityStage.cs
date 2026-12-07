@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using ProjectH.Entities;
+using ProjectH.Scripting.API;
 using ProjectH.Scripting.Simulation;
 using ProjectH.Scripting.World;
 using ProjectH.UI;
@@ -39,7 +40,16 @@ public partial class CityStage : Node3D
         [BuildingType.Office] = "res://assets/models/buildings/building_office.glb",
         [BuildingType.PoliceStation] = "res://assets/models/buildings/building_police_station.glb",
         [BuildingType.Prison] = "res://assets/models/buildings/building_prison.glb",
+        [BuildingType.FireStation] = "res://assets/models/buildings/building_fire_station.glb",
     };
+
+    // Spec 041 G2: a flame marker on the roof of the house of every active fire, at scale 1, under %Fires. Look only.
+    private const string FlameModelPath = "res://assets/models/effects/effect_fire.glb";
+    private static readonly StringName FlameAnimation = "Scene";
+    private readonly Dictionary<int, Node3D> _flameNodes = new(); // by incident id
+    private PackedScene _flameModel = null!;
+    private Node3D _fires = null!;
+    private float _roofHeight;
 
     // Spec 016: the one simulation of the stage, seeded at launch.
     private readonly CitySimulation _simulation = new(new SeededRandom(unchecked((int)GD.Randi())));
@@ -125,6 +135,12 @@ public partial class CityStage : Node3D
         }
 
         _siteModel = GD.Load<PackedScene>(SiteModelPath);
+        _flameModel = GD.Load<PackedScene>(FlameModelPath);
+        _roofHeight = RoofHeight(_models[BuildingType.Housing]);
+        _fires = new Node3D { Name = "Fires" };
+        AddChild(_fires);
+        _fires.Owner = this;
+        _fires.UniqueNameInOwner = true;
 
         _window.Editor.UseCity(_city.State);
         // Spec 031 B6: the clock's time goes to the editor's runner, and every month that begins runs the month step
@@ -405,6 +421,7 @@ public partial class CityStage : Node3D
 
         var grid = _city.State.Grid;
         grid.Sync(_city.State);
+        UpdateFires();
         var changed = !ReferenceEquals(grid.Buildings, _drawnBuildings);
         _drawnBuildings = grid.Buildings;
         if (changed)
@@ -459,21 +476,118 @@ public partial class CityStage : Node3D
     }
 
     /// <summary>
-    /// B2: the site's crane plays its animation from the start, looping, at normal speed whatever the game speed. The
-    /// model imports with no loop, so the loop is set here.
+    /// Spec 041 G2: %Fires holds one flame marker per active fire, on the roof straight above its cell's centre; a marker
+    /// whose incident has ended goes. A marker that stays keeps its node and its animation.
     /// </summary>
-    private static void PlayCrane(Node site)
+    private void UpdateFires()
     {
-        foreach (var child in site.FindChildren("*", nameof(AnimationPlayer), true, false))
+        var active = new HashSet<int>();
+        foreach (var incident in _city.State.Emergency.ActiveIncidents)
         {
-            if (child is not AnimationPlayer player || !player.HasAnimation(CraneAnimation))
+            if (incident.Kind != IncidentKind.Fire)
             {
                 continue;
             }
 
-            player.GetAnimation(CraneAnimation).LoopMode = Animation.LoopModeEnum.Linear;
+            active.Add(incident.Id);
+            if (_flameNodes.ContainsKey(incident.Id))
+            {
+                continue;
+            }
+
+            var flame = _flameModel.Instantiate<Node3D>();
+            var (x, z) = CityLayout.CellCentre(new GridCell(incident.X, incident.Z));
+            flame.Transform = new Transform3D(Basis.Identity, new Vector3((float)x, _roofHeight, (float)z));
+            _fires.AddChild(flame);
+            _flameNodes[incident.Id] = flame;
+            PlayLooping(flame, FlameAnimation);
+        }
+
+        foreach (var (id, node) in _flameNodes.ToList())
+        {
+            if (active.Contains(id))
+            {
+                continue;
+            }
+
+            _fires.RemoveChild(node);
+            node.QueueFree();
+            _flameNodes.Remove(id);
+        }
+    }
+
+    /// <summary>
+    /// Spec 041 G2: the roof height of a building model, the highest point where the vertical line through its origin (the
+    /// cell's centre) meets the triangles of its meshes, so a rooftop part beside the centre does not count. The model's
+    /// top when the line meets none.
+    /// </summary>
+    private static float RoofHeight(PackedScene model)
+    {
+        var root = model.Instantiate<Node3D>();
+        var best = float.NegativeInfinity;
+        var top = 0f;
+        var hasTop = false;
+        foreach (var child in root.FindChildren("*", nameof(MeshInstance3D), true, false))
+        {
+            if (child is not MeshInstance3D { Mesh: { } mesh } instance)
+            {
+                continue;
+            }
+
+            var toRoot = ToRoot(instance, root);
+            var bounds = toRoot * mesh.GetAabb();
+            top = hasTop ? Mathf.Max(top, bounds.End.Y) : bounds.End.Y;
+            hasTop = true;
+            var faces = mesh.GetFaces();
+            for (var f = 0; f + 2 < faces.Length; f += 3)
+            {
+                var hit = Geometry3D.RayIntersectsTriangle(
+                    new Vector3(0, 1000, 0), Vector3.Down, toRoot * faces[f], toRoot * faces[f + 1], toRoot * faces[f + 2]);
+                if (hit.VariantType == Variant.Type.Vector3)
+                {
+                    best = Mathf.Max(best, hit.AsVector3().Y);
+                }
+            }
+        }
+
+        root.Free();
+        return float.IsNegativeInfinity(best) ? top : best;
+    }
+
+    /// <summary>The transform from a node of an instance not in the tree to the instance's root.</summary>
+    private static Transform3D ToRoot(Node3D node, Node3D root)
+    {
+        var transform = Transform3D.Identity;
+        for (Node? at = node; at != null && at != root; at = at.GetParent())
+        {
+            if (at is Node3D spatial)
+            {
+                transform = spatial.Transform * transform;
+            }
+        }
+
+        return transform;
+    }
+
+    /// <summary>
+    /// B2: the site's crane plays its animation from the start, looping, at normal speed whatever the game speed. The
+    /// model imports with no loop, so the loop is set here.
+    /// </summary>
+    private static void PlayCrane(Node site) => PlayLooping(site, CraneAnimation);
+
+    /// <summary>Plays a model's animation from the start, looping, at normal speed (the models import with no loop).</summary>
+    private static void PlayLooping(Node model, StringName animation)
+    {
+        foreach (var child in model.FindChildren("*", nameof(AnimationPlayer), true, false))
+        {
+            if (child is not AnimationPlayer player || !player.HasAnimation(animation))
+            {
+                continue;
+            }
+
+            player.GetAnimation(animation).LoopMode = Animation.LoopModeEnum.Linear;
             player.SpeedScale = 1;
-            player.Play(CraneAnimation);
+            player.Play(animation);
         }
     }
 

@@ -18,6 +18,9 @@ public partial class ModuleBoxes : GridContainer
     /// <summary>Seconds between automatic refreshes while the game runs.</summary>
     public double RefreshInterval { get; } = 0.5;
 
+    /// <summary>Spec 041 G4: the room, in units, between the values and a box's vertical scroll bar while it shows.</summary>
+    private const int ScrollBarClearance = 4;
+
     private readonly List<ValueRow> _values = [];
     private CityState? _city;
     private double _sinceRefresh;
@@ -92,7 +95,16 @@ public partial class ModuleBoxes : GridContainer
 
         // G3d: rows 4 units apart, like the Modules panel.
         var rows = new VBoxContainer { ThemeTypeVariation = "TightList", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        scroll.AddChild(rows);
+
+        // Spec 041 G4: while the vertical scroll bar shows, the rows leave room for it, so no value ends under or against
+        // it; without the bar the values reach the box's edge.
+        var clearOfBar = new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        clearOfBar.AddChild(rows);
+        scroll.AddChild(clearOfBar);
+        var bar = scroll.GetVScrollBar();
+        void LeaveRoom() => clearOfBar.AddThemeConstantOverride("margin_right", bar.Visible ? ScrollBarClearance : 0);
+        LeaveRoom();
+        bar.VisibilityChanged += LeaveRoom;
 
         foreach (var variable in module.Variables)
         {

@@ -212,6 +212,23 @@ public partial class CityNode : Node
 	[Export(PropertyHint.Range, WholeRange)]
 	public int SecurityPrisonCount { get => State.Security.PrisonCount; set => State.Security.PrisonCount = value; }
 
+	// Spec 041 G3: the hints of their Health counterparts. The incidents stay hidden in State.Emergency.
+	[ExportGroup("Emergency")]
+	[Export]
+	public double EmergencyCapacity { get => State.Emergency.Capacity; set => State.Emergency.Capacity = Plain(value, EmergencyCapacity); }
+
+	[Export(PropertyHint.Range, WholeRange)]
+	public int EmergencyBuildingCount { get => State.Emergency.BuildingCount; set => State.Emergency.BuildingCount = value; }
+
+	[Export(PropertyHint.Range, WholeRange)]
+	public int EmergencyStaffCount { get => State.Emergency.StaffCount; set => State.Emergency.StaffCount = value; }
+
+	/// <summary>
+	/// Spec 041 Contract, for the Godot checks only: starts a fire on the house at cell (x, z) of the city's grid as last
+	/// synced and returns the new incident's id, or 0. Nothing in the game calls it, and the player cannot.
+	/// </summary>
+	public int StartFire(int x, int z) => CitySimulation.StartFire(State, x, z);
+
 	// The properties read State, so the script's default value of each is 0 to Godot; the inspector reverts the three tax
 	// rates to the city's starting value instead (spec 022 T2).
 	public override bool _PropertyCanRevert(StringName property) => IsTaxRate(property) || base._PropertyCanRevert(property);

@@ -3,7 +3,7 @@ using ProjectH.Scripting.API;
 namespace ProjectH.Scripting.Simulation;
 
 /// <summary>
-/// The month step of docs/modules.md section 3. Spec 035 adds item E (utility) before M0; spec 037 item T (telecom) between M2 and M3; spec 040 item S (security) right after M4. Spec 016 builds M0, M4 to M8 and the Commercial and Industry part of
+/// The month step of docs/modules.md section 3. Spec 035 adds item E (utility) before M0; spec 037 item T (telecom) between M2 and M3; spec 040 item S (security) right after M4; spec 041 item F (fire service) right after S. Spec 016 builds M0, M4 to M8 and the Commercial and Industry part of
 /// M11; spec 018 builds M2 and M3 (the health queue and happiness); spec 019 builds M1, M9, M10 and the Housing part of M11. Spec 023 eases the three building demands toward monthly targets. Every number of the rules comes from <see cref="Tuning"/>.
 /// Counts are worked out in long so large inspector values cannot wrap round.
 /// </summary>
@@ -21,11 +21,33 @@ public sealed class CitySimulation
     }
 
     /// <summary>
-    /// Spec 041 B2 (host only): starts a fire on the house at cell (x, z) of the city's grid as last synced, and returns the
-    /// new incident's id, or 0 (nothing changes) when the cell holds no house or that house is already on fire. Then the
-    /// dispatch check runs (C1). Contract written by the qa-agent at RED.
+    /// Spec 041 B2 (host only): starts a fire on the house at cell (x, z) of the city's grid as last synced (the grid is not
+    /// synced here), and returns the new incident's id, or 0 (nothing changes) when the cell holds no house or that house is
+    /// already on fire. Then the dispatch check runs (C1). ArgumentNullException for null.
     /// </summary>
-    public static int StartFire(CityState city, int x, int z) => throw new NotImplementedException();
+    public static int StartFire(CityState city, int x, int z)
+    {
+        ArgumentNullException.ThrowIfNull(city);
+        if (!city.Grid.HasHouseOn(x, z) || city.Emergency.HasIncidentOn(x, z))
+        {
+            return 0;
+        }
+
+        var incident = city.Emergency.Start(IncidentKind.Fire, x, z);
+        Dispatch(city);
+        return incident.Id;
+    }
+
+    /// <summary>
+    /// Spec 041 C1, the dispatch check, on the city's grid as last synced: incidents whose house is gone end, trucks above
+    /// the crewed ones are recalled, free crewed trucks are sent.
+    /// </summary>
+    internal static void Dispatch(CityState city)
+        => city.Emergency.Check(incident => city.Grid.HasHouseOn(incident.X, incident.Z));
+
+    /// <summary>Spec 041 E1: the active fires whose house still stands on its cell in the grid as last synced.</summary>
+    private static int BurningFires(CityState city)
+        => city.Emergency.ActiveIncidents.Count(incident => incident.Kind == IncidentKind.Fire && city.Grid.HasHouseOn(incident.X, incident.Z));
 
     /// <summary>One month (docs/modules.md section 3). ArgumentNullException for null.</summary>
     public void Step(CityState city)
@@ -41,6 +63,7 @@ public sealed class CitySimulation
         city.Health.Capacity = Tuning.Capacity * city.Utilities.EssentialSupply / Percent;
         city.Offices.Capacity = Tuning.Capacity * city.Utilities.Supply / Percent;
         city.Security.Capacity = Tuning.Capacity * city.Utilities.EssentialSupply / Percent;
+        city.Emergency.Capacity = Tuning.Capacity * city.Utilities.EssentialSupply / Percent;
 
         // M1: last month's forecast moves in or out; nobody lives above the houses' places. Prisoners take no house place
         // (spec 040 C3, D-130), so the count may reach places + prisoners.
@@ -62,13 +85,14 @@ public sealed class CitySimulation
         Telecom(city);
 
         // M3 (spec 037 C2): a city with no signal tops out at 100 - TelecomMaxBonus. Spec 040 E1: the crime of the previous
-        // month step lowers it.
+        // month step lowers it. Spec 041 E1: so do the fires whose house still stands on the grid item T has just synced.
         var crimeBefore = CrimeIndex(city.Security.Crime);
         var queueShare = people > 0 ? Percent * city.Health.UnattendedPatients / people : 0;
         city.Population.Happiness = Math.Clamp(
             Percent - Tuning.TelecomMaxBonus + city.Telecom.HappinessBonus
                 - Tuning.WaitPenalty * city.Health.WaitingTime - Tuning.QueuePenalty * queueShare
-                - Tuning.CrimePenalty * crimeBefore,
+                - Tuning.CrimePenalty * crimeBefore
+                - Math.Min(Tuning.FirePenaltyMax, Tuning.FireBurningPenalty * BurningFires(city)),
             0,
             Percent);
 
@@ -77,6 +101,12 @@ public sealed class CitySimulation
 
         // S (spec 040 D): released prisoners who find no house place leave, so every later item reads the lowered count.
         Security(city, places, crimeBefore);
+
+        // F (spec 041 F1): the dispatch check; the month's counts of fires start again. Incidents carry on.
+        Dispatch(city);
+        city.Emergency.FiresPutOut = 0;
+        city.Emergency.HousesLost = 0;
+
         people = city.Population.Count;
         var employed = Employed(city);
         var residents = Math.Max(0, people - city.Security.Inmates.Count);
@@ -120,8 +150,10 @@ public sealed class CitySimulation
             + city.Telecom.TowerCount * Tuning.TelecomTowerUpkeep
             + city.Offices.BuildingCount * Tuning.OfficeUpkeep
             + Math.Max(0, city.Security.BuildingCount) * Tuning.StationUpkeep
-            + Math.Max(0, city.Security.PrisonCount) * Tuning.PrisonUpkeep;
-        economy.Expenses = economy.MaintenanceCost + city.Health.OperationalCost + city.Security.OperationalCost + coverCost;
+            + Math.Max(0, city.Security.PrisonCount) * Tuning.PrisonUpkeep
+            + Math.Max(0, city.Emergency.BuildingCount) * Tuning.FireStationUpkeep;
+        economy.Expenses = economy.MaintenanceCost + city.Health.OperationalCost + city.Security.OperationalCost
+            + city.Emergency.OperationalCost + coverCost;
         economy.Budget += economy.Income - economy.Expenses;
 
         // M8
@@ -169,9 +201,11 @@ public sealed class CitySimulation
             utilities.SelfSupplied = true;
         }
 
-        // Spec 040 F2: police stations are essential too; prisons count with the other buildings.
+        // Spec 040 F2: police stations are essential too; prisons count with the other buildings. Spec 041 F5: fire stations
+        // are essential.
         var essentialNeed = Math.Max(0, city.Health.BuildingCount) * Tuning.UtilityPerHospital
-            + Math.Max(0, city.Security.BuildingCount) * Tuning.UtilityPerStation;
+            + Math.Max(0, city.Security.BuildingCount) * Tuning.UtilityPerStation
+            + Math.Max(0, city.Emergency.BuildingCount) * Tuning.UtilityPerFireStation;
         var consumption = Math.Max(0, city.Housing.BuildingCount) * Tuning.UtilityPerHouse
             + Math.Max(0, city.Commercial.BuildingCount) * Tuning.UtilityPerShop
             + Math.Max(0, city.Industry.BuildingCount) * Tuning.UtilityPerWorkshop
@@ -337,9 +371,10 @@ public sealed class CitySimulation
         return numerator < 0 ? -quotient : quotient;
     }
 
-    /// <summary>Spec 039 C1, spec 040 C1: everyone with a job, office workers and police officers included.</summary>
+    /// <summary>Spec 039 C1, spec 040 C1, spec 041 F3: everyone with a job, office workers, police officers and firefighters included.</summary>
     internal static long Employed(CityState city)
-        => (long)city.Commercial.Jobs + city.Industry.Jobs + city.Health.StaffCount + city.Offices.Jobs + city.Security.StaffCount;
+        => (long)city.Commercial.Jobs + city.Industry.Jobs + city.Health.StaffCount + city.Offices.Jobs + city.Security.StaffCount
+            + city.Emergency.StaffCount;
 
     /// <summary>
     /// Spec 040 C1: count − prisoners − employed, never below 0. Prisoners count in the population but cannot work.
@@ -460,12 +495,14 @@ public sealed class CitySimulation
         // 1. Jobs above the positions are let go; office jobs also above the educated people; officers above the stations' jobs.
         var officerPositions = Math.Max(0, (long)city.Security.BuildingCount * Tuning.CarsPerStation * Tuning.OfficersPerCar);
         city.Security.StaffCount = (int)Math.Max(0, Math.Min(city.Security.StaffCount, officerPositions));
+        var firefighterPositions = Math.Max(0, (long)city.Emergency.BuildingCount * Tuning.TrucksPerStation * Tuning.FirefightersPerTruck);
+        city.Emergency.StaffCount = (int)Math.Max(0, Math.Min(city.Emergency.StaffCount, firefighterPositions));
         city.Commercial.Jobs = (int)Math.Min(city.Commercial.Jobs, commercialPositions);
         city.Industry.Jobs = (int)Math.Min(city.Industry.Jobs, industryPositions);
         city.Offices.Jobs = (int)Math.Max(0, Math.Min(city.Offices.Jobs, officePositions));
 
         // 2. More workers than people free to work (prisoners cannot): commercial first, then industry, then health staff,
-        // then officers, then offices last.
+        // then officers, then firefighters (spec 041 F3), then offices last.
         var excess = Employed(city) - (people - inmates.Count);
         if (excess > 0)
         {
@@ -473,6 +510,7 @@ public sealed class CitySimulation
             city.Industry.Jobs = LetGo(city.Industry.Jobs, ref excess);
             city.Health.StaffCount = LetGo(city.Health.StaffCount, ref excess);
             city.Security.StaffCount = LetGo(city.Security.StaffCount, ref excess);
+            city.Emergency.StaffCount = LetGo(city.Emergency.StaffCount, ref excess);
             city.Offices.Jobs = LetGo(city.Offices.Jobs, ref excess);
         }
 

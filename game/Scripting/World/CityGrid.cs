@@ -11,7 +11,8 @@ namespace ProjectH.Scripting.World;
 /// <see cref="Tuning.PlantHouseDistance"/> from every house, both when it is placed and when houses are placed after it.
 /// Spec 037: the city owns one (<see cref="CityState.Grid"/>); towers stand on the cells the code chose, placed before
 /// every fill-order building. Spec 040 G1 (D-116): police stations take the first free cell, ignoring districts; a prison
-/// takes the first free cell among the 8 around any police station, and waits unplaced while there is none.
+/// takes the first free cell among the 8 around any police station, and waits unplaced while there is none. Spec 041 G1:
+/// fire stations, placed after prisons, take the first free cell, ignoring districts.
 /// </summary>
 public sealed class CityGrid
 {
@@ -20,7 +21,7 @@ public sealed class CityGrid
     private static readonly BuildingType[] ModuleOrder =
         [
             BuildingType.Housing, BuildingType.Commercial, BuildingType.Industry, BuildingType.Health, BuildingType.UtilityPlant,
-            BuildingType.Office, BuildingType.PoliceStation, BuildingType.Prison,
+            BuildingType.Office, BuildingType.PoliceStation, BuildingType.Prison, BuildingType.FireStation,
         ];
 
     private static readonly Dictionary<int, IReadOnlyList<GridCell>> FillOrders = new();
@@ -84,6 +85,7 @@ public sealed class CityGrid
         targets[(int)BuildingType.Office] = Math.Max(0, state.Offices.BuildingCount);
         targets[(int)BuildingType.PoliceStation] = Math.Max(0, state.Security.BuildingCount);
         targets[(int)BuildingType.Prison] = Math.Max(0, state.Security.PrisonCount);
+        targets[(int)BuildingType.FireStation] = Math.Max(0, state.Emergency.BuildingCount);
 
         var changed = RemoveTowers(state.Telecom);
 
@@ -138,7 +140,7 @@ public sealed class CityGrid
             {
                 var index = type switch
                 {
-                    BuildingType.Health or BuildingType.PoliceStation => FirstFree(),
+                    BuildingType.Health or BuildingType.PoliceStation or BuildingType.FireStation => FirstFree(),
                     BuildingType.Prison => FirstFreeNextToStation(),
                     BuildingType.UtilityPlant => FirstFreeAwayFrom(_housesNear),
                     BuildingType.Housing when zoning is null => FirstFreeAwayFrom(_plantsNear),
@@ -170,6 +172,19 @@ public sealed class CityGrid
     /// station. Security.build_prison() asks it of CityState.Grid after syncing it.
     /// </summary>
     public bool HasCellForPrison() => FirstFreeNextToStation() >= 0;
+
+    /// <summary>Spec 041 B2, C1: whether a house stands on the cell (x, z) of this grid as last synced.</summary>
+    internal bool HasHouseOn(int x, int z)
+    {
+        var index = IndexOf(new GridCell(x, z));
+        if (index < 0 || !_occupied[index]) return false;
+        foreach (var (type, at) in _placed)
+        {
+            if (at == index) return type == BuildingType.Housing;
+        }
+
+        return false;
+    }
 
     /// <summary>The number of cells; fill-order indices run from 0 to CellCount - 1.</summary>
     internal int CellCount => _order.Count;

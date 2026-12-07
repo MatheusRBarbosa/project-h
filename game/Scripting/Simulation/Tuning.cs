@@ -194,7 +194,7 @@ public static class Tuning
     /// <summary>Officers one patrol car needs to be on duty.</summary>
     public const int OfficersPerCar = 2;
 
-    /// <summary>Money a service worker earns a month (D-126): police officers for now.</summary>
+    /// <summary>Money a service worker earns a month (D-126): police officers and firefighters.</summary>
     public const double ServiceSalary = 100;
 
     /// <summary>People one patrolling car covers.</summary>
@@ -235,4 +235,25 @@ public static class Tuning
 
     /// <summary>Utility one prison uses a month.</summary>
     public const double UtilityPerPrison = 8;
+
+    /// <summary>What one fire station costs to build (spec 041).</summary>
+    public const double FireStationCost = 2500;
+
+    /// <summary>Monthly upkeep of one fire station, its fire trucks included.</summary>
+    public const double FireStationUpkeep = 60;
+
+    /// <summary>Fire trucks that come with one fire station.</summary>
+    public const int TrucksPerStation = 2;
+
+    /// <summary>Firefighters one fire truck needs to be on duty (a station has TrucksPerStation x FirefightersPerTruck jobs).</summary>
+    public const int FirefightersPerTruck = 3;
+
+    /// <summary>Utility one fire station uses a month (an essential building).</summary>
+    public const double UtilityPerFireStation = 5;
+
+    /// <summary>Happiness points lost per fire burning at the month step.</summary>
+    public const double FireBurningPenalty = 2;
+
+    /// <summary>The most happiness points fires can take away.</summary>
+    public const double FirePenaltyMax = 20;
 }

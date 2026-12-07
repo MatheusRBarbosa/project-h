@@ -64,15 +64,25 @@ internal sealed class CityModule
 /// <see cref="Parameters"/> (the interpreter checks the number). A last parameter written "...zones" takes any number
 /// of values, so then at least the parameters before it are needed (<see cref="FixedCount"/>, spec 033 A5).
 /// It returns whether it did its job, or throws a <see cref="BuiltinException"/> for a typo, before changing anything.
+/// A method made with <see cref="Returning"/> gives back a value of the language instead (spec 041: incident_id).
 /// </summary>
 internal sealed record CityMethod
 {
     public CityMethod(string[] parameters, Func<CityState, IReadOnlyList<object?>, bool> run, string? firstArgumentEnum = null)
+        : this(parameters, firstArgumentEnum, (city, arguments) => run(city, arguments))
+    {
+    }
+
+    private CityMethod(string[] parameters, string? firstArgumentEnum, Func<CityState, IReadOnlyList<object?>, object?> run)
     {
         Parameters = Array.AsReadOnly(parameters);
         Run = run;
         FirstArgumentEnum = firstArgumentEnum;
     }
+
+    /// <summary>A method whose result is any value of the language (a number, a bool), not only whether it did its job.</summary>
+    public static CityMethod Returning(string[] parameters, Func<CityState, IReadOnlyList<object?>, object?> run)
+        => new(parameters, null, run);
 
     public IReadOnlyList<string> Parameters { get; }
 
@@ -87,10 +97,11 @@ internal sealed record CityMethod
     /// <summary>The built-in enum whose values the first argument takes (spec 020 N6), offered by the editor (spec 021 A4); null for none.</summary>
     public string? FirstArgumentEnum { get; }
 
-    public Func<CityState, IReadOnlyList<object?>, bool> Run { get; }
+    /// <summary>Runs the method on the city with its arguments; the result is a value of the language.</summary>
+    public Func<CityState, IReadOnlyList<object?>, object?> Run { get; }
 }
 
-/// <summary>The built-in city modules of spec 006 (Administration, spec 033, Utilities, spec 035, Telecom, spec 037, Offices, spec 039, and Security, spec 040), by name, and their description for hosts (spec 007).</summary>
+/// <summary>The built-in city modules of spec 006 (Administration, spec 033, Utilities, spec 035, Telecom, spec 037, Offices, spec 039, Security, spec 040, and Emergency, spec 041), by name, and their description for hosts (spec 007).</summary>
 public static class CityModules
 {
     /// <summary>The modules in the order of spec 006 M1. Everything else here is built from this list.</summary>
@@ -163,7 +174,7 @@ public static class CityModules
             [
                 ("count", "How many people live in the city. It changes at the start of every month.", city => city.Population.Count),
                 ("growth", "People expected to move in at the start of next month (below 0: to leave). Houses limit how many can come.", city => city.Population.Growth),
-                ("happiness", "How happy people are, from 0 to 100. Telecom signal raises it; long waits for a hospital and crime lower it.", city => city.Population.Happiness),
+                ("happiness", "How happy people are, from 0 to 100. Telecom signal raises it; long waits for a hospital, crime and fires lower it.", city => city.Population.Happiness),
                 ("employment_rate", "The percentage of people who have a job.", city => city.Population.EmploymentRate),
             ],
             []),
@@ -173,7 +184,7 @@ public static class CityModules
             [
                 ("budget", "The money the city has available to spend right now.", city => city.Economy.Budget),
                 ("income", "The money that came into the city last month, from taxes and utility sold.", city => city.Economy.Income),
-                ("expenses", "The money the city spent last month: upkeep of its buildings, health care, police and utility bought by itself.", city => city.Economy.Expenses),
+                ("expenses", "The money the city spent last month: building upkeep, health care, police, fire service and utility bought by itself.", city => city.Economy.Expenses),
                 ("profit", "Income minus expenses. Below 0 means the city spends more than it earns.", city => city.Economy.Profit),
                 ("housing_tax_rate", "Tax on houses, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.HOUSING, rate).", city => city.Economy.HousingTaxRate),
                 ("commercial_tax_rate", "Tax on commercial buildings, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.COMMERCIAL, rate).", city => city.Economy.CommercialTaxRate),
@@ -366,7 +377,91 @@ public static class CityModules
                 ("build_prison", "Builds one prison next to a police station. Returns false if no station has a free cell next to it, or money is short.", new CityMethod([], BuildPrison)),
                 ("remove_prison", "Removes one prison. Returns false if there is none. Prisoners who no longer fit are released.", Shrink(city => city.Security.PrisonCount, (city, count) => city.Security.PrisonCount = count)),
             ]),
+        new CityModule(
+            "Emergency",
+            "The city's fire service: fire stations with fire trucks crewed by firefighters. Crews go to fires by themselves.",
+            [
+                ("capacity", "How hard the fire service works, as a percentage. It follows the utility supply of essential buildings, served first.", city => city.Emergency.Capacity),
+                ("building_count", "Number of fire stations.", city => city.Emergency.BuildingCount),
+                ("staff_count", "Firefighters employed. They crew the fire trucks.", city => city.Emergency.StaffCount),
+                ("truck_count", "Fire trucks of all fire stations. Each station comes with its own trucks.", city => city.Emergency.TruckCount),
+                ("trucks_on_duty", "Fire trucks with a full crew, ready to go out.", city => city.Emergency.TrucksOnDuty),
+                ("trucks_busy", "Fire trucks on their way to an emergency or fighting it right now.", city => city.Emergency.TrucksBusy),
+                ("incidents", "Emergencies happening right now, such as fires.", city => city.Emergency.Incidents),
+                ("fires", "Fires burning right now.", city => city.Emergency.Fires),
+                ("fires_put_out", "Fires put out since the month began.", city => city.Emergency.FiresPutOut),
+                ("houses_lost", "Houses burnt down since the month began.", city => city.Emergency.HousesLost),
+                ("operational_cost", "What the fire service costs each month in firefighters' salaries.", city => city.Emergency.OperationalCost),
+                BuildCost("What one fire station costs to build.", Tuning.FireStationCost),
+            ],
+            [
+                ("expand", "Builds one fire station, with its fire trucks, for its build cost. Returns false if the budget is too small.",
+                    Dispatched(Build(city => city.Emergency.BuildingCount, (city, count) => city.Emergency.BuildingCount = count, Tuning.FireStationCost))),
+                ("contract", "Removes one fire station. Returns false if there is none.",
+                    Dispatched(Shrink(city => city.Emergency.BuildingCount, (city, count) => city.Emergency.BuildingCount = count))),
+                ("hire_staff", "Hires one firefighter, when a station has a free place and someone is unemployed. Returns false otherwise.",
+                    Dispatched(new CityMethod([], HireFirefighter))),
+                ("fire_staff", "Lets one firefighter go. Returns false if there is none.",
+                    Dispatched(Shrink(city => city.Emergency.StaffCount, (city, count) => city.Emergency.StaffCount = count))),
+                ("prioritize", "Sends the next free fire truck to this emergency first. Returns false if the emergency is over.",
+                    Incident("prioritize", "id", (emergency, id) => emergency.Prioritize(id))),
+                ("incident_id", "The id of the emergency at this place in the order fire trucks are sent (0 is the first). Returns 0 if none.",
+                    Incident("incident_id", "index", (emergency, index) => (double)(emergency.At(index)?.Id ?? 0))),
+                ("incident_stage", "How big a fire is: always 1 for now. Returns 0 if the emergency is over.",
+                    Incident("incident_stage", "id", (emergency, id) => (double)(emergency.Find(id)?.Stage ?? 0))),
+                ("incident_has_truck", "Whether a fire truck is on its way to this emergency or fighting it.",
+                    Incident("incident_has_truck", "id", (emergency, id) => emergency.Find(id)?.HasTruck ?? false)),
+            ]),
     ];
+
+    /// <summary>
+    /// Spec 041 C1: an Emergency method with the dispatch check right before it (so it answers for the grid as last synced)
+    /// and right after it (so what it changed takes effect at once). Its result comes from its own work, between the two.
+    /// </summary>
+    private static CityMethod Dispatched(CityMethod method) => CityMethod.Returning(
+        method.Parameters.ToArray(),
+        (city, arguments) =>
+        {
+            CitySimulation.Dispatch(city);
+            var result = method.Run(city, arguments);
+            CitySimulation.Dispatch(city);
+            return result;
+        });
+
+    /// <summary>
+    /// Spec 041 A3, D: an Emergency method taking one whole number (written with a point or not, of any size); anything else
+    /// is an error naming the method, before anything changes. The dispatch check runs around its work (C1).
+    /// </summary>
+    private static CityMethod Incident(string name, string parameter, Func<EmergencyState, double, object?> work)
+        => CityMethod.Returning([parameter], (city, arguments) =>
+        {
+            if (arguments[0] is not double number || !double.IsFinite(number) || number != Math.Floor(number))
+            {
+                throw new BuiltinException($"'{name}' takes a whole number, but it was given {Given(arguments[0])}.");
+            }
+
+            CitySimulation.Dispatch(city);
+            var result = work(city.Emergency, number);
+            CitySimulation.Dispatch(city);
+            return result;
+        });
+
+    /// <summary>
+    /// Emergency.hire_staff() (spec 041 A3): one more firefighter only when a station job is free
+    /// (building_count x TrucksPerStation x FirefightersPerTruck) and someone is unemployed.
+    /// </summary>
+    private static bool HireFirefighter(CityState city, IReadOnlyList<object?> _)
+    {
+        long staff = city.Emergency.StaffCount;
+        var jobs = (long)city.Emergency.BuildingCount * Tuning.TrucksPerStation * Tuning.FirefightersPerTruck;
+        if (staff >= jobs || CitySimulation.Unemployed(city) <= 0 || staff >= int.MaxValue)
+        {
+            return false;
+        }
+
+        city.Emergency.StaffCount = (int)(staff + 1);
+        return true;
+    }
 
     /// <summary>The read-only build_cost of a module with buildings (spec 017 B5): always the Tuning cost, never a value of the city.</summary>
     private static (string Name, string Description, Func<CityState, object?> Read) BuildCost(string description, double cost)
