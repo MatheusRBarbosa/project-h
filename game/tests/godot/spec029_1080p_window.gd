@@ -17,6 +17,9 @@ extends "res://tests/godot/checks.gd"
 ## gives is exactly 1, which is also what no stretch at all gives, and at 1152 x 648 with no stretch the point of AC-8 is
 ## on the city too. They guard those sizes; AC-1, AC-4, AC-5 and AC-7 are the ones that need the stretch.
 ##
+## Spec 053 (Streets: 20 m cells) changed the camera's start distance to 170 (was 120), so AC-8's one wheel step in gives
+## 170 x 0.85 = 144.5 (was 102); the rest of AC-8 is unchanged.
+##
 ##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec029_1080p_window.gd
 
 const SCALE_TOLERANCE := 0.001
@@ -225,7 +228,8 @@ func AC7_the_new_file_dialog_is_the_same_size_in_game_units_and_0_6_as_big_on_sc
 
 # --- AC-8: the camera still finds the ground ---------------------------------------------------------
 
-## At 1152 x 648, one wheel step up at the window pixel (24, 324) zooms as spec 027 AC-23 says: Distance 102, and the ground
+## At 1152 x 648, one wheel step up at the window pixel (24, 324) zooms as spec 027 AC-23 says: Distance 144.5
+## (170 x 0.85, spec 053 A4), and the ground
 ## point under the mouse stays under it within 0.5 m. The ground point "under the mouse" is the one under the game-unit
 ## point the window pixel shows (to_game), which is where the game reads the mouse.
 func AC8_at_1152_by_648_a_wheel_step_left_of_the_editor_window_zooms_toward_the_ground_under_the_mouse() -> void:
@@ -245,7 +249,7 @@ func AC8_at_1152_by_648_a_wheel_step_left_of_the_editor_window_zooms_toward_the_
 	_send(_wheel_event(AC8_POINT, true))
 	_send(_wheel_event(AC8_POINT, false))
 	await process_frame
-	_expect_near(_distance(camera), 102.0, 0.01, "Distance after one wheel step up at the window pixel %s" % AC8_POINT)
+	_expect_near(_distance(camera), 144.5, 0.01, "Distance after one wheel step up at the window pixel %s" % AC8_POINT)
 	var now: Variant = _ground_under(camera, AC8_POINT)
 	if now == null:
 		problem("After the wheel step, no ground point is under the window pixel %s." % AC8_POINT)

@@ -200,6 +200,7 @@ public class StreetsTests
     [InlineData(1)]
     [InlineData(21)]
     [InlineData(22)]
+    [InlineData(-22)]
     public void AC3_odd_lines_and_lines_off_the_grid_are_not_street_lines(int coordinate)
         => Assert.False(CityStreets.IsStreetLine(coordinate), $"IsStreetLine({coordinate}) is true; expected false.");
 
@@ -424,6 +425,19 @@ public class StreetsTests
 
         Segments(CityStreets.Segments(forward), CityStreets.Segments(backward), "Segments of the first 25 cells, given last first");
         Crossings(CityStreets.Crossings(forward), CityStreets.Crossings(backward), "Crossings of the first 25 cells, given last first");
+    }
+
+    /// <summary>
+    /// Added in VERIFY: a cell given twice, and every cell of one block given, still frames the block once ("compared as
+    /// sets, with no duplicates"; B4 "a street between two built blocks is there once").
+    /// </summary>
+    [Fact]
+    public void AC6_a_cell_given_twice_gives_each_segment_and_crossing_once()
+    {
+        var taken = new[] { C(0, 0), C(0, 0), C(1, 1), C(0, 0) };
+
+        Segments(CityStreets.Segments(new[] { C(0, 0) }), CityStreets.Segments(taken), "Segments of cell (0, 0) given three times and (1, 1)");
+        Crossings(CityStreets.Crossings(new[] { C(0, 0) }), CityStreets.Crossings(taken), "Crossings of cell (0, 0) given three times and (1, 1)");
     }
 
     // ---- AC-10 From the grid ----
