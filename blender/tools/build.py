@@ -216,9 +216,12 @@ def save_blend(objects, path):
     return path
 
 
-def export_glb(objects, path):
+def export_glb(objects, path, animations=False):
     """Export `objects` to a .glb with the conventions' settings: glTF binary, +Y up, modifiers
-    applied, no cameras or lights, the palette texture embedded, TEXCOORD_0 only."""
+    applied, no cameras or lights, the palette texture embedded, TEXCOORD_0 only.
+    With animations=True each action of the objects is exported as one glTF animation named
+    after the action (name it "Scene" for the game), over the scene's frame range, sampled every
+    frame, not slid to zero (frame 1 at 1/fps s)."""
     import bpy
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -243,7 +246,10 @@ def export_glb(objects, path):
         export_vertex_color="NONE",
         export_attributes=False,
         export_extras=False,
-        export_animations=False,
+        export_animations=animations,
+        **({"export_animation_mode": "ACTIONS", "export_frame_range": True,
+            "export_force_sampling": True, "export_anim_slide_to_zero": False}
+           if animations else {}),
         export_skins=False,
         export_morph=False,
     )
