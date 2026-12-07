@@ -90,13 +90,13 @@ internal sealed record CityMethod
     public Func<CityState, IReadOnlyList<object?>, bool> Run { get; }
 }
 
-/// <summary>The built-in city modules of spec 006 (Administration, spec 033, and Utilities, spec 035), by name, and their description for hosts (spec 007).</summary>
+/// <summary>The built-in city modules of spec 006 (Administration, spec 033, Utilities, spec 035, and Telecom, spec 037), by name, and their description for hosts (spec 007).</summary>
 public static class CityModules
 {
     /// <summary>The modules in the order of spec 006 M1. Everything else here is built from this list.</summary>
     private static readonly CityModule[] Ordered = Create();
 
-    /// <summary>The built-in modules (the six of spec 006, then Administration of spec 033 and Utilities of spec 035) and their script-visible members, in the order of spec 006 M1. Read-only all the way down.</summary>
+    /// <summary>The built-in modules (the six of spec 006, then Administration of spec 033, Utilities of spec 035 and Telecom of spec 037) and their script-visible members, in the order of spec 006 M1. Read-only all the way down.</summary>
     public static IReadOnlyList<ModuleInfo> All { get; } = Array.AsReadOnly(Ordered.Select(module => module.Info).ToArray());
 
     /// <summary>
@@ -300,6 +300,23 @@ public static class CityModules
                 ("buy", "Buys utility at Economy.utility_import_price, paid now, used next month only. Returns false if the budget is too small.", new CityMethod(["amount"], Buy)),
                 ("set_surplus", "Chooses what happens to utility left over each month: SurplusMode.SELL sells it, SurplusMode.WASTE lets it go.", new CityMethod(["mode"], SetSurplus)),
             ]),
+        new CityModule(
+            "Telecom",
+            "The city's communications: towers bring signal, like the internet, to nearby houses, making people a little happier.",
+            [
+                ("tower_count", "Number of telecom towers.", city => city.Telecom.TowerCount),
+                ("tower_cost", "What one telecom tower costs to build.", _ => Tuning.TelecomTowerCost),
+                ("tower_radius", "How far a tower's signal reaches, in grid cells, in every direction.", _ => Tuning.TelecomRadius),
+                ("covered_houses", "Houses within reach of at least one tower.", city => city.Telecom.CoveredHouses),
+                ("coverage", "Percentage of the city's houses that have signal, from 0 to 100.", city => city.Telecom.Coverage),
+                ("happiness_bonus", "Happiness points the signal added this month.", city => city.Telecom.HappinessBonus),
+            ],
+            [
+                ("expand", "Builds a tower where it reaches the most houses without signal. Returns false if none is in reach or money is short.", new CityMethod([], ExpandTelecom)),
+                ("contract", "Removes the most recently built tower. Returns false if there is none.", new CityMethod([], ContractTelecom)),
+                ("build_tower", "Builds a tower on grid cell (x, z), each from -20 to 20. Returns false if the cell is taken or money is short.", new CityMethod(["x", "z"], BuildTower)),
+                ("remove_tower", "Removes the tower on the grid cell (x, z). Returns false if there is no tower there.", new CityMethod(["x", "z"], RemoveTower)),
+            ]),
     ];
 
     /// <summary>The read-only build_cost of a module with buildings (spec 017 B5): always the Tuning cost, never a value of the city.</summary>
@@ -363,10 +380,9 @@ public static class CityModules
     });
 
     /// <summary>
-    /// Utilities.build_plant() (spec 035 A3, D-116, D-122): at int.MaxValue plants or with less than the cost in the
-    /// budget, false. Until the grid is part of the city (spec 037) the plant needs a free cell, with no house on the 8
-    /// cells around it, in the layout a fresh CityGrid synced from the city would have; without one, false. Otherwise
-    /// the budget pays, the count rises and the city is self-supplied for good.
+    /// Utilities.build_plant() (spec 035 A3, D-116, D-122; spec 037 A5): at int.MaxValue plants or with less than the cost
+    /// in the budget, false. The plant needs a free cell, with no house on the 8 cells around it, on the city's grid once
+    /// synced; without one, false. Otherwise the budget pays, the count rises and the city is self-supplied for good.
     /// </summary>
     private static bool BuildPlant(CityState city, IReadOnlyList<object?> _)
     {
@@ -376,9 +392,8 @@ public static class CityModules
             return false;
         }
 
-        var grid = new CityGrid();
-        grid.Sync(city);
-        if (!grid.HasRoomForPlant())
+        city.Grid.Sync(city);
+        if (!city.Grid.HasCellForPlant())
         {
             return false;
         }
@@ -388,6 +403,120 @@ public static class CityModules
         utilities.SelfSupplied = true;
         return true;
     }
+
+    /// <summary>
+    /// Telecom.build_tower(x, z) (spec 037 B4): the grid is synced first (A2); a cell holding a building or a tower, or a
+    /// budget below the cost, gives false and changes nothing.
+    /// </summary>
+    private static bool BuildTower(CityState city, IReadOnlyList<object?> arguments)
+    {
+        city.Grid.Sync(city);
+        var cell = new GridCell(GridCoordinate(arguments[0]), GridCoordinate(arguments[1]));
+        return city.Grid.IsFree(city.Grid.IndexOf(cell)) && PutTower(city, cell);
+    }
+
+    /// <summary>Telecom.remove_tower(x, z) (spec 037 B4): false and nothing changes when no tower stands there; no money back.</summary>
+    private static bool RemoveTower(CityState city, IReadOnlyList<object?> arguments)
+    {
+        city.Grid.Sync(city);
+        var cell = new GridCell(GridCoordinate(arguments[0]), GridCoordinate(arguments[1]));
+        if (!city.Telecom.HasTowerOn(cell))
+        {
+            return false;
+        }
+
+        city.Telecom.Remove(cell);
+        TowersChanged(city);
+        return true;
+    }
+
+    /// <summary>Telecom.contract() (spec 037 B4): removes the most recently built tower still standing; false at 0.</summary>
+    private static bool ContractTelecom(CityState city, IReadOnlyList<object?> _)
+    {
+        city.Grid.Sync(city);
+        if (city.Telecom.TowerCount == 0)
+        {
+            return false;
+        }
+
+        city.Telecom.RemoveLast();
+        TowersChanged(city);
+        return true;
+    }
+
+    /// <summary>
+    /// Telecom.expand() (spec 037 B4): a tower on the free cell that reaches the most houses still without signal, the
+    /// first in fill order between equals. False and nothing changes without the money, without a free cell or when no
+    /// such cell reaches any house without signal.
+    /// </summary>
+    private static bool ExpandTelecom(CityState city, IReadOnlyList<object?> _)
+    {
+        var grid = city.Grid;
+        grid.Sync(city);
+        if (!(city.Economy.Budget >= Tuning.TelecomTowerCost))
+        {
+            return false;
+        }
+
+        // Each house without signal adds 1 to the gain of every cell a tower would reach it from.
+        var gain = new int[grid.CellCount];
+        var radius = Tuning.TelecomRadius;
+        foreach (var building in grid.Buildings)
+        {
+            var house = building.Cell;
+            if (building.Type != BuildingType.Housing || city.Telecom.Covers(house.X, house.Z)) continue;
+            for (var dz = -radius; dz <= radius; dz++)
+            {
+                for (var dx = -radius; dx <= radius; dx++)
+                {
+                    if (dx * dx + dz * dz > radius * radius) continue;
+                    var index = grid.IndexOf(new GridCell(house.X + dx, house.Z + dz));
+                    if (index >= 0) gain[index]++;
+                }
+            }
+        }
+
+        var best = -1;
+        for (var index = 0; index < gain.Length; index++)
+        {
+            if (gain[index] > 0 && grid.IsFree(index) && (best < 0 || gain[index] > gain[best]))
+            {
+                best = index;
+            }
+        }
+
+        return best >= 0 && PutTower(city, grid.CellAt(best));
+    }
+
+    /// <summary>A tower on a free cell, paid from the budget; false and nothing changes when the budget is below the cost.</summary>
+    private static bool PutTower(CityState city, GridCell cell)
+    {
+        if (!(city.Economy.Budget >= Tuning.TelecomTowerCost))
+        {
+            return false;
+        }
+
+        city.Economy.Budget -= Tuning.TelecomTowerCost;
+        city.Telecom.Add(cell);
+        TowersChanged(city);
+        return true;
+    }
+
+    /// <summary>
+    /// After a tower is built or removed: the grid follows (a freed cell may go to a waiting building) and
+    /// covered_houses and coverage are worked out again from the grid as it now stands (B6).
+    /// </summary>
+    private static void TowersChanged(CityState city)
+    {
+        city.Grid.Sync(city);
+        city.Telecom.Recount(city.Grid, city.Housing.BuildingCount);
+    }
+
+    /// <summary>A cell coordinate of a Telecom method (spec 037 B4): a whole number from -20 to 20, as a district corner.</summary>
+    private static int GridCoordinate(object? argument)
+        => argument is double number && AdministrationState.IsValidCorner(number)
+            ? (int)number
+            : throw new BuiltinException($"A grid cell is given by whole numbers from -20 to 20, but it was given {Given(argument)}.");
 
     /// <summary>
     /// Utilities.buy(amount) (spec 035 A3): amount a finite number above 0; the cost, amount x the import price, is

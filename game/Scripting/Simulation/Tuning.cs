@@ -139,4 +139,19 @@ public static class Tuning
 
     /// <summary>The smallest Chebyshev distance, in cells, between a utility plant and any house (D-116).</summary>
     public const int PlantHouseDistance = 2;
+
+    /// <summary>What one telecom tower costs to build (spec 037).</summary>
+    public const double TelecomTowerCost = 800;
+
+    /// <summary>Monthly upkeep of one telecom tower.</summary>
+    public const double TelecomTowerUpkeep = 10;
+
+    /// <summary>How far a telecom tower reaches, in grid cells, between cell centres.</summary>
+    public const int TelecomRadius = 5;
+
+    /// <summary>Happiness points full signal coverage gives at full utility supply; a city with no signal loses them.</summary>
+    public const double TelecomMaxBonus = 5;
+
+    /// <summary>Utility one telecom tower uses a month.</summary>
+    public const double UtilityPerTower = 2;
 }

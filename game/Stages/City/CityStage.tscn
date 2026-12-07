@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://UI/ClockBar/ClockBar.tscn" id="4_clock"]
 [ext_resource type="Script" path="res://Entities/City/DistrictOverlay.cs" id="5_districts"]
 [ext_resource type="PackedScene" path="res://UI/CellLabel/CellLabel.tscn" id="6_cell_label"]
+[ext_resource type="Script" path="res://Entities/City/TelecomOverlay.cs" id="7_telecom"]
 
 [sub_resource type="Shader" id="Shader_ground"]
 code = "// W4, spec 063 B1: a Lime ground with faint, slightly darker lines along every cell border of the grid.
@@ -122,6 +123,10 @@ script = ExtResource("5_districts")
 
 [node name="Buildings" type="Node3D" parent="."]
 unique_name_in_owner = true
+
+[node name="TelecomOverlay" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("7_telecom")
 
 [node name="Camera" type="Camera3D" parent="."]
 unique_name_in_owner = true

@@ -11,7 +11,7 @@ namespace ProjectH.Stages;
 /// <summary>
 /// The 3D city stage, the main scene (spec 027): the city's buildings on the ground, a city-builder camera, and over
 /// them the clock bar and the code editor window, wired as on the sandbox (spec 011 and later). The rules live in
-/// Scripting: <see cref="CityGrid"/> says where each building stands, <see cref="CityLayout"/> where a cell is in the
+/// Scripting: the city's own <see cref="CityGrid"/> (CityState.Grid, spec 037 A1) says where each building stands, <see cref="CityLayout"/> where a cell is in the
 /// world, and <see cref="CameraRig"/> where the camera is. This script only turns input into rig calls and shows state.
 /// </summary>
 public partial class CityStage : Node3D
@@ -35,14 +35,18 @@ public partial class CityStage : Node3D
         [BuildingType.Industry] = "res://assets/models/buildings/building_workshop_small.glb",
         [BuildingType.Health] = "res://assets/models/buildings/building_hospital_small.glb",
         [BuildingType.UtilityPlant] = "res://assets/models/buildings/building_utility_plant.glb",
+        [BuildingType.TelecomTower] = "res://assets/models/buildings/building_telecom_tower.glb",
     };
 
     // Spec 016: the one simulation of the stage, seeded at launch.
     private readonly CitySimulation _simulation = new(new SeededRandom(unchecked((int)GD.Randi())));
-    private readonly CityGrid _grid = new();
     private readonly CameraRig _rig = new(CityLayout.HalfExtent(CityGrid.DefaultSize));
     private readonly Dictionary<PlacedBuilding, Node3D> _buildingNodes = new();
     private readonly Dictionary<BuildingType, PackedScene> _models = new();
+
+    // The grid's snapshot of placed buildings last drawn: a new snapshot means the grid changed, whoever synced it (the
+    // view, a script method or the month step).
+    private IReadOnlyList<PlacedBuilding>? _drawnBuildings;
 
     // Spec 064: a new building shows a construction site for a few seconds of real time first. Look only (A3).
     private const string SiteModelPath = "res://assets/models/effects/site_construction.glb";
@@ -68,6 +72,7 @@ public partial class CityStage : Node3D
     private Node3D _buildings = null!;
     private Node3D _streets = null!;
     private DistrictOverlay _districtOverlay = null!;
+    private TelecomOverlay _telecomOverlay = null!;
     private Camera3D _camera = null!;
     private EditorWindow _window = null!;
     private ClockBar _clockBar = null!;
@@ -103,6 +108,7 @@ public partial class CityStage : Node3D
         _buildings = GetNode<Node3D>("%Buildings");
         _streets = GetNode<Node3D>("%Streets");
         _districtOverlay = GetNode<DistrictOverlay>("%DistrictOverlay");
+        _telecomOverlay = GetNode<TelecomOverlay>("%TelecomOverlay");
         _segmentModel = GD.Load<PackedScene>(SegmentModelPath);
         _crossingModel = GD.Load<PackedScene>(CrossingModelPath);
         _camera = GetNode<Camera3D>("%Camera");
@@ -382,28 +388,33 @@ public partial class CityStage : Node3D
     }
 
     /// <summary>
-    /// W3: syncs the grid with the city and makes %Buildings match it, one node per building: its construction site
+    /// W3: syncs the city's grid and makes %Buildings match it, one node per building: its construction site
     /// while <see cref="ConstructionSites"/> says it is under construction (spec 064 B1), its model after (B5). A
     /// building that stays keeps its node; only new buildings get one, only removed ones lose theirs, and a site is
     /// swapped for the model in the frame its time is up. The buildings of launch (<paramref name="built"/>) stand
-    /// built (A2).
+    /// built (A2). Spec 037 D4: the telecom circles and markers follow the grid at the same moments, without waiting
+    /// for sites.
     /// </summary>
     private void UpdateBuildings(bool built = false)
     {
         // Spec 034 C1: the districts follow at the same moments as the buildings.
         _districtOverlay.Update(_city.State.Administration);
 
-        var changed = _grid.Sync(_city.State);
+        var grid = _city.State.Grid;
+        grid.Sync(_city.State);
+        var changed = !ReferenceEquals(grid.Buildings, _drawnBuildings);
+        _drawnBuildings = grid.Buildings;
         if (changed)
         {
-            _sites.Track(_grid.Buildings, built);
+            _sites.Track(grid.Buildings, built);
+            _telecomOverlay.Update(_city.State);
         }
         else if (!_shownAsSite.Any(building => !_sites.IsUnderConstruction(building)))
         {
             return;
         }
 
-        var standing = new HashSet<PlacedBuilding>(_grid.Buildings);
+        var standing = new HashSet<PlacedBuilding>(grid.Buildings);
         foreach (var (building, node) in _buildingNodes.ToList())
         {
             var stays = standing.Contains(building);
@@ -418,7 +429,7 @@ public partial class CityStage : Node3D
             _shownAsSite.Remove(building);
         }
 
-        foreach (var building in _grid.Buildings)
+        foreach (var building in grid.Buildings)
         {
             if (_buildingNodes.ContainsKey(building))
             {
@@ -440,7 +451,7 @@ public partial class CityStage : Node3D
 
         if (changed)
         {
-            UpdateStreets();
+            UpdateStreets(grid);
         }
     }
 
@@ -469,10 +480,10 @@ public partial class CityStage : Node3D
     /// runs along Z; each crossing a street_crossing model on its corner. Pieces stand at y = 0: the models carry their
     /// own height and colours.
     /// </summary>
-    private void UpdateStreets()
+    private void UpdateStreets(CityGrid grid)
     {
-        var segments = new HashSet<StreetSegment>(CityStreets.Segments(_grid));
-        var crossings = new HashSet<GridCorner>(CityStreets.Crossings(_grid));
+        var segments = new HashSet<StreetSegment>(CityStreets.Segments(grid));
+        var crossings = new HashSet<GridCorner>(CityStreets.Crossings(grid));
         RemoveGone(_segmentNodes, segments);
         RemoveGone(_crossingNodes, crossings);
 

@@ -5,10 +5,12 @@ using ProjectH.Scripting.Simulation;
 namespace ProjectH.Scripting.World;
 
 /// <summary>
-/// Where every building of the city stands (spec 026 G1 to G11). Follows the building_count values and the utility
-/// plant_count of a <see cref="CityState"/> through <see cref="Sync"/>; bookkeeping for the view only, it never changes
-/// the city. Spec 035 (D-116): a utility plant keeps a Chebyshev distance of at least
+/// Where every building of the city stands (spec 026 G1 to G11). Follows the building_count values, the utility
+/// plant_count and the telecom towers of a <see cref="CityState"/> through <see cref="Sync"/>; it never changes the city's
+/// values. Spec 035 (D-116): a utility plant keeps a Chebyshev distance of at least
 /// <see cref="Tuning.PlantHouseDistance"/> from every house, both when it is placed and when houses are placed after it.
+/// Spec 037: the city owns one (<see cref="CityState.Grid"/>); towers stand on the cells the code chose, placed before
+/// every fill-order building.
 /// </summary>
 public sealed class CityGrid
 {
@@ -19,14 +21,18 @@ public sealed class CityGrid
 
     private static readonly Dictionary<int, IReadOnlyList<GridCell>> FillOrders = new();
 
+    private static readonly int TypeCount = Enum.GetValues<BuildingType>().Length;
+
     private readonly IReadOnlyList<GridCell> _order;
+    private readonly int[] _indexAt;              // by (z + half) * size + x + half: the fill-order index of that cell
     private readonly int[][] _near;               // by fill-order index: the cells closer than PlantHouseDistance
     private readonly bool[] _occupied;            // by fill-order index
+    private readonly bool[] _tower;               // by fill-order index: a tower stands there (spec 037)
     private readonly int[] _housesNear;           // by fill-order index: houses on the cells of _near
     private readonly int[] _plantsNear;           // by fill-order index: plants on the cells of _near
     private readonly List<(BuildingType Type, int Index)> _placed = []; // oldest placing first (G7)
-    private readonly int[] _placedCount = new int[ModuleOrder.Length];
-    private readonly int[] _unplacedCount = new int[ModuleOrder.Length]; // one number per type (G11)
+    private readonly int[] _placedCount = new int[TypeCount];
+    private readonly int[] _unplacedCount = new int[TypeCount]; // one number per type (G11)
     private int _searchFrom;                      // no free cell exists before this fill-order index
     private ReadOnlyCollection<PlacedBuilding>? _snapshot;
 
@@ -35,9 +41,11 @@ public sealed class CityGrid
     {
         _order = CachedFillOrder(size);
         _occupied = new bool[_order.Count];
+        _tower = new bool[_order.Count];
         _housesNear = new int[_order.Count];
         _plantsNear = new int[_order.Count];
-        _near = Neighbourhoods(_order, size, Tuning.PlantHouseDistance - 1);
+        _indexAt = IndexAt(_order, size);
+        _near = Neighbourhoods(_order, _indexAt, size, Tuning.PlantHouseDistance - 1);
         Size = size;
     }
 
@@ -51,7 +59,9 @@ public sealed class CityGrid
 
     public int UnplacedCount(BuildingType type) => _unplacedCount[(int)type];
 
-    /// <summary>Follows the city's building counts and plant count (G3, G4); true when anything changed (G8).</summary>
+    /// <summary>
+    /// Follows the city's building counts, plant count and towers (G3, G4; spec 037 A4); true when anything changed (G8).
+    /// </summary>
     public bool Sync(CityState state)
     {
         ArgumentNullException.ThrowIfNull(state);
@@ -65,7 +75,7 @@ public sealed class CityGrid
             Math.Max(0, state.Utilities.PlantCount),
         ];
 
-        var changed = false;
+        var changed = RemoveTowers(state.Telecom);
 
         // Pass 1: removals, unplaced first, then the most recently placed of that type.
         foreach (var type in ModuleOrder)
@@ -106,6 +116,9 @@ public sealed class CityGrid
             changed = true;
         }
 
+        // Spec 037 A4: towers stand on their cells before any fill-order building is placed.
+        changed |= PlaceTowers(state.Telecom);
+
         // Pass 3: placing, in module order, each on the first free cell it may take (spec 033 C1, C2; spec 035 D-116).
         var zoning = Zoning(state.Administration.Districts);
         foreach (var type in ModuleOrder)
@@ -136,17 +149,83 @@ public sealed class CityGrid
     }
 
     /// <summary>
-    /// Spec 035 D-116: whether one more utility plant would find a cell here, a free cell with no house closer than
-    /// <see cref="Tuning.PlantHouseDistance"/>. build_plant() asks it of a fresh grid synced from the city.
+    /// Spec 037 A5: whether one more utility plant would find a cell on this grid, a free cell with no house closer than
+    /// <see cref="Tuning.PlantHouseDistance"/> (D-116). Utilities.build_plant() asks it of CityState.Grid after syncing it.
     /// </summary>
-    internal bool HasRoomForPlant() => FirstFreeAwayFrom(_housesNear) >= 0;
+    public bool HasCellForPlant() => FirstFreeAwayFrom(_housesNear) >= 0;
+
+    /// <summary>The number of cells; fill-order indices run from 0 to CellCount - 1.</summary>
+    internal int CellCount => _order.Count;
+
+    /// <summary>The cell at a fill-order index.</summary>
+    internal GridCell CellAt(int index) => _order[index];
+
+    /// <summary>The fill-order index of a cell, or -1 when it is outside the grid.</summary>
+    internal int IndexOf(GridCell cell)
+    {
+        var half = Size / 2;
+        if (cell.X < -half || cell.X > half || cell.Z < -half || cell.Z > half) return -1;
+        return _indexAt[(cell.Z + half) * Size + cell.X + half];
+    }
+
+    /// <summary>Whether nothing (no building, no tower) stands on the cell at that fill-order index.</summary>
+    internal bool IsFree(int index) => !_occupied[index];
+
+    /// <summary>Spec 037 A4: towers that are no longer the city's leave their cells. True when one did.</summary>
+    private bool RemoveTowers(TelecomState telecom)
+    {
+        const int t = (int)BuildingType.TelecomTower;
+        var changed = false;
+        for (var i = _placed.Count - 1; i >= 0; i--)
+        {
+            if (_placed[i].Type != BuildingType.TelecomTower || telecom.HasTowerOn(_order[_placed[i].Index])) continue;
+            var index = _placed[i].Index;
+            _occupied[index] = false;
+            _tower[index] = false;
+            if (index < _searchFrom) _searchFrom = index;
+            _placed.RemoveAt(i);
+            _placedCount[t]--;
+            changed = true;
+        }
+
+        return changed;
+    }
 
     /// <summary>
-    /// Spec 037 A5 (Contract): whether one more utility plant would find a cell on this grid (a free cell with no house on
-    /// the 8 cells around it, D-116). Utilities.build_plant() asks it of CityState.Grid after syncing it. Stub written by
-    /// the qa-agent at RED.
+    /// Spec 037 A4: every tower of the city not yet on the grid takes its own cell. A tower whose cell is outside the grid
+    /// or already taken stays unplaced, counted in UnplacedCount, and is tried again at the next sync. True when one moved in.
     /// </summary>
-    public bool HasCellForPlant() => throw new NotImplementedException();
+    private bool PlaceTowers(TelecomState telecom)
+    {
+        const int t = (int)BuildingType.TelecomTower;
+        var changed = false;
+        var unplaced = 0;
+        foreach (var cell in telecom.Towers)
+        {
+            var index = IndexOf(cell);
+            if (index >= 0 && _tower[index]) continue;
+            if (index < 0 || _occupied[index])
+            {
+                unplaced++;
+                continue;
+            }
+
+            _occupied[index] = true;
+            _tower[index] = true;
+            _placed.Add((BuildingType.TelecomTower, index));
+            _placedCount[t]++;
+            changed = true;
+        }
+
+        if (_unplacedCount[t] != unplaced)
+        {
+            _unplacedCount[t] = unplaced;
+            changed = true;
+        }
+
+        return changed;
+    }
+
 
     /// <summary>Counts a house or a plant on <paramref name="index"/> in the cells around it (+1 placed, -1 removed).</summary>
     private void Mark(BuildingType type, int index, int change)
@@ -264,8 +343,8 @@ public sealed class CityGrid
         }
     }
 
-    /// <summary>For each cell (by fill-order index), the other cells within <paramref name="reach"/> of it (Chebyshev).</summary>
-    private static int[][] Neighbourhoods(IReadOnlyList<GridCell> order, int size, int reach)
+    /// <summary>The fill-order index of every cell, by (z + half) * size + x + half.</summary>
+    private static int[] IndexAt(IReadOnlyList<GridCell> order, int size)
     {
         var half = size / 2;
         var indexAt = new int[order.Count];
@@ -274,6 +353,13 @@ public sealed class CityGrid
             indexAt[(order[i].Z + half) * size + order[i].X + half] = i;
         }
 
+        return indexAt;
+    }
+
+    /// <summary>For each cell (by fill-order index), the other cells within <paramref name="reach"/> of it (Chebyshev).</summary>
+    private static int[][] Neighbourhoods(IReadOnlyList<GridCell> order, int[] indexAt, int size, int reach)
+    {
+        var half = size / 2;
         var near = new int[order.Count][];
         var cells = new List<int>();
         for (var i = 0; i < order.Count; i++)

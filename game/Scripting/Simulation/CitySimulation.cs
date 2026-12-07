@@ -3,7 +3,7 @@ using ProjectH.Scripting.API;
 namespace ProjectH.Scripting.Simulation;
 
 /// <summary>
-/// The month step of docs/modules.md section 3. Spec 035 adds item E (utility) before M0. Spec 016 builds M0, M4 to M8 and the Commercial and Industry part of
+/// The month step of docs/modules.md section 3. Spec 035 adds item E (utility) before M0; spec 037 item T (telecom) between M2 and M3. Spec 016 builds M0, M4 to M8 and the Commercial and Industry part of
 /// M11; spec 018 builds M2 and M3 (the health queue and happiness); spec 019 builds M1, M9, M10 and the Housing part of M11. Spec 023 eases the three building demands toward monthly targets. Every number of the rules comes from <see cref="Tuning"/>.
 /// Counts are worked out in long so large inspector values cannot wrap round.
 /// </summary>
@@ -47,10 +47,16 @@ public sealed class CitySimulation
         // M2
         Health(city.Health, people);
 
-        // M3
+        // T (spec 037 C1): signal from the grid as it stands, scaled by the utility supply of E.
+        Telecom(city);
+
+        // M3 (spec 037 C2): a city with no signal tops out at 100 - TelecomMaxBonus.
         var queueShare = people > 0 ? Percent * city.Health.UnattendedPatients / people : 0;
         city.Population.Happiness = Math.Clamp(
-            Percent - Tuning.WaitPenalty * city.Health.WaitingTime - Tuning.QueuePenalty * queueShare, 0, Percent);
+            Percent - Tuning.TelecomMaxBonus + city.Telecom.HappinessBonus
+                - Tuning.WaitPenalty * city.Health.WaitingTime - Tuning.QueuePenalty * queueShare,
+            0,
+            Percent);
 
         // M4
         Jobs(city, people);
@@ -87,7 +93,8 @@ public sealed class CitySimulation
             + city.Commercial.BuildingCount * Tuning.CommercialUpkeep
             + city.Industry.BuildingCount * Tuning.IndustryUpkeep
             + city.Health.BuildingCount * Tuning.HospitalUpkeep
-            + Math.Max(0, city.Utilities.PlantCount) * Tuning.UtilityPlantUpkeep;
+            + Math.Max(0, city.Utilities.PlantCount) * Tuning.UtilityPlantUpkeep
+            + city.Telecom.TowerCount * Tuning.TelecomTowerUpkeep;
         economy.Expenses = economy.MaintenanceCost + city.Health.OperationalCost + coverCost;
         economy.Budget += economy.Income - economy.Expenses;
 
@@ -137,7 +144,8 @@ public sealed class CitySimulation
         var consumption = Math.Max(0, city.Housing.BuildingCount) * Tuning.UtilityPerHouse
             + Math.Max(0, city.Commercial.BuildingCount) * Tuning.UtilityPerShop
             + Math.Max(0, city.Industry.BuildingCount) * Tuning.UtilityPerWorkshop
-            + essentialNeed;
+            + essentialNeed
+            + city.Telecom.TowerCount * Tuning.UtilityPerTower;
         utilities.Consumption = consumption;
         utilities.Production = plants * Tuning.UtilityPlantOutput;
         utilities.Imported = utilities.Ordered;
@@ -177,6 +185,17 @@ public sealed class CitySimulation
 
         utilities.ExportRevenue = utilities.Exported * city.Economy.UtilityExportPrice;
         return coverCost;
+    }
+
+    /// <summary>
+    /// T, telecom (spec 037 C1): the grid is synced, covered_houses and coverage are worked out from it, and the bonus is
+    /// TelecomMaxBonus x coverage / 100 x supply / 100.
+    /// </summary>
+    private static void Telecom(CityState city)
+    {
+        city.Grid.Sync(city);
+        city.Telecom.Recount(city.Grid, city.Housing.BuildingCount);
+        city.Telecom.HappinessBonus = Tuning.TelecomMaxBonus * city.Telecom.Coverage / Percent * city.Utilities.Supply / Percent;
     }
 
     /// <summary>

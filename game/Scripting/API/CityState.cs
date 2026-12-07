@@ -27,14 +27,14 @@ public sealed class CityState
     /// <summary>Spec 035: the city's utility.</summary>
     public UtilitiesState Utilities { get; } = new();
 
-    /// <summary>Spec 037: the city's telecom towers. Stub written by the qa-agent at RED.</summary>
-    public TelecomState Telecom => throw new NotImplementedException();
+    /// <summary>Spec 037: the city's telecom towers.</summary>
+    public TelecomState Telecom { get; } = new();
 
     /// <summary>
-    /// Spec 037 A1: the building grid (CityGrid.DefaultSize), owned by the city; the City stage draws from it. Stub written
-    /// by the qa-agent at RED.
+    /// Spec 037 A1: the building grid (CityGrid.DefaultSize), owned by the city; the City stage draws from it. It follows
+    /// the counts, the plants and the towers whenever it is synced (A2) and is never saved.
     /// </summary>
-    public World.CityGrid Grid => throw new NotImplementedException();
+    public World.CityGrid Grid { get; } = new();
 }
 
 public sealed class PopulationState
