@@ -3,8 +3,7 @@ namespace ProjectH.Scripting.API;
 /// <summary>
 /// Spec 040: the city's police (stations, officers, patrol cars) and its prisons. The script methods of the Security module
 /// and the month step (M0, M4, M7, item S) change it. new CityState(): every value 0, no prisoner.
-/// Contract written by the qa-agent at RED: the values the host sets are plain properties (no rule lives here); the
-/// values worked out from them are stubs for the game-agent.
+/// The values the host sets are plain properties; the read-only ones are worked out from them on every read.
 /// </summary>
 public sealed class SecurityState
 {
@@ -33,19 +32,19 @@ public sealed class SecurityState
     public List<Prisoner> Inmates { get; set; } = new();
 
     /// <summary>People in prison: the number of <see cref="Inmates"/>.</summary>
-    public int Prisoners => throw new NotImplementedException();
+    public int Prisoners => Inmates.Count;
 
     /// <summary>BuildingCount x CarsPerStation.</summary>
-    public int CarCount => throw new NotImplementedException();
+    public int CarCount => (int)Math.Clamp((long)BuildingCount * Simulation.Tuning.CarsPerStation, 0, int.MaxValue);
 
     /// <summary>min(car_count, floor(staff_count / OfficersPerCar)).</summary>
-    public int CarsOnDuty => throw new NotImplementedException();
+    public int CarsOnDuty => Math.Max(0, Math.Min(CarCount, StaffCount / Simulation.Tuning.OfficersPerCar));
 
     /// <summary>PrisonCount x PrisonPlaces.</summary>
-    public int PrisonPlaces => throw new NotImplementedException();
+    public int PrisonPlaces => (int)Math.Clamp((long)PrisonCount * Simulation.Tuning.PrisonPlaces, 0, int.MaxValue);
 
     /// <summary>StaffCount x ServiceSalary.</summary>
-    public double OperationalCost => throw new NotImplementedException();
+    public double OperationalCost => StaffCount * Simulation.Tuning.ServiceSalary;
 }
 
 /// <summary>Spec 040 A4: one prisoner, with the months left of its sentence.</summary>

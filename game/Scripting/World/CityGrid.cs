@@ -10,14 +10,18 @@ namespace ProjectH.Scripting.World;
 /// values. Spec 035 (D-116): a utility plant keeps a Chebyshev distance of at least
 /// <see cref="Tuning.PlantHouseDistance"/> from every house, both when it is placed and when houses are placed after it.
 /// Spec 037: the city owns one (<see cref="CityState.Grid"/>); towers stand on the cells the code chose, placed before
-/// every fill-order building.
+/// every fill-order building. Spec 040 G1 (D-116): police stations take the first free cell, ignoring districts; a prison
+/// takes the first free cell among the 8 around any police station, and waits unplaced while there is none.
 /// </summary>
 public sealed class CityGrid
 {
     public const int DefaultSize = 41;
 
     private static readonly BuildingType[] ModuleOrder =
-        [BuildingType.Housing, BuildingType.Commercial, BuildingType.Industry, BuildingType.Health, BuildingType.UtilityPlant, BuildingType.Office];
+        [
+            BuildingType.Housing, BuildingType.Commercial, BuildingType.Industry, BuildingType.Health, BuildingType.UtilityPlant,
+            BuildingType.Office, BuildingType.PoliceStation, BuildingType.Prison,
+        ];
 
     private static readonly Dictionary<int, IReadOnlyList<GridCell>> FillOrders = new();
 
@@ -30,6 +34,8 @@ public sealed class CityGrid
     private readonly bool[] _tower;               // by fill-order index: a tower stands there (spec 037)
     private readonly int[] _housesNear;           // by fill-order index: houses on the cells of _near
     private readonly int[] _plantsNear;           // by fill-order index: plants on the cells of _near
+    private readonly int[][] _around;             // by fill-order index: the 8 cells around it (spec 040, D-116)
+    private readonly int[] _stationsAround;       // by fill-order index: police stations on the cells of _around
     private readonly List<(BuildingType Type, int Index)> _placed = []; // oldest placing first (G7)
     private readonly int[] _placedCount = new int[TypeCount];
     private readonly int[] _unplacedCount = new int[TypeCount]; // one number per type (G11)
@@ -46,6 +52,8 @@ public sealed class CityGrid
         _plantsNear = new int[_order.Count];
         _indexAt = IndexAt(_order, size);
         _near = Neighbourhoods(_order, _indexAt, size, Tuning.PlantHouseDistance - 1);
+        _around = Neighbourhoods(_order, _indexAt, size, 1);
+        _stationsAround = new int[_order.Count];
         Size = size;
     }
 
@@ -74,6 +82,8 @@ public sealed class CityGrid
         targets[(int)BuildingType.Health] = Math.Max(0, state.Health.BuildingCount);
         targets[(int)BuildingType.UtilityPlant] = Math.Max(0, state.Utilities.PlantCount);
         targets[(int)BuildingType.Office] = Math.Max(0, state.Offices.BuildingCount);
+        targets[(int)BuildingType.PoliceStation] = Math.Max(0, state.Security.BuildingCount);
+        targets[(int)BuildingType.Prison] = Math.Max(0, state.Security.PrisonCount);
 
         var changed = RemoveTowers(state.Telecom);
 
@@ -128,7 +138,8 @@ public sealed class CityGrid
             {
                 var index = type switch
                 {
-                    BuildingType.Health => FirstFree(),
+                    BuildingType.Health or BuildingType.PoliceStation => FirstFree(),
+                    BuildingType.Prison => FirstFreeNextToStation(),
                     BuildingType.UtilityPlant => FirstFreeAwayFrom(_housesNear),
                     BuildingType.Housing when zoning is null => FirstFreeAwayFrom(_plantsNear),
                     _ when zoning is null => FirstFree(),
@@ -153,6 +164,12 @@ public sealed class CityGrid
     /// <see cref="Tuning.PlantHouseDistance"/> (D-116). Utilities.build_plant() asks it of CityState.Grid after syncing it.
     /// </summary>
     public bool HasCellForPlant() => FirstFreeAwayFrom(_housesNear) >= 0;
+
+    /// <summary>
+    /// Spec 040 G1 (D-116): whether one more prison would find a cell on this grid, a free cell among the 8 around a police
+    /// station. Security.build_prison() asks it of CityState.Grid after syncing it.
+    /// </summary>
+    public bool HasCellForPrison() => FirstFreeNextToStation() >= 0;
 
     /// <summary>The number of cells; fill-order indices run from 0 to CellCount - 1.</summary>
     internal int CellCount => _order.Count;
@@ -227,17 +244,18 @@ public sealed class CityGrid
     }
 
 
-    /// <summary>Counts a house or a plant on <paramref name="index"/> in the cells around it (+1 placed, -1 removed).</summary>
+    /// <summary>Counts a house, a plant or a police station on <paramref name="index"/> in the cells around it (+1 placed, -1 removed).</summary>
     private void Mark(BuildingType type, int index, int change)
     {
-        var counts = type switch
+        var (counts, cells) = type switch
         {
-            BuildingType.Housing => _housesNear,
-            BuildingType.UtilityPlant => _plantsNear,
-            _ => null,
+            BuildingType.Housing => (_housesNear, _near),
+            BuildingType.UtilityPlant => (_plantsNear, _near),
+            BuildingType.PoliceStation => (_stationsAround, _around),
+            _ => (null, null),
         };
-        if (counts is null) return;
-        foreach (var near in _near[index]) counts[near] += change;
+        if (counts is null || cells is null) return;
+        foreach (var near in cells[index]) counts[near] += change;
     }
 
     /// <summary>The first free cell in fill order, anywhere. Only called while a cell is free.</summary>
@@ -254,6 +272,17 @@ public sealed class CityGrid
         for (var i = _searchFrom; i < _occupied.Length; i++)
         {
             if (!_occupied[i] && near[i] == 0) return i;
+        }
+
+        return -1;
+    }
+
+    /// <summary>Spec 040 G1: the first free cell in fill order with a police station on one of the 8 cells around it, else -1.</summary>
+    private int FirstFreeNextToStation()
+    {
+        for (var i = _searchFrom; i < _occupied.Length; i++)
+        {
+            if (!_occupied[i] && _stationsAround[i] > 0) return i;
         }
 
         return -1;

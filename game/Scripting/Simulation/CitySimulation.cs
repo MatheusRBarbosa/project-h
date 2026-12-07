@@ -3,7 +3,7 @@ using ProjectH.Scripting.API;
 namespace ProjectH.Scripting.Simulation;
 
 /// <summary>
-/// The month step of docs/modules.md section 3. Spec 035 adds item E (utility) before M0; spec 037 item T (telecom) between M2 and M3. Spec 016 builds M0, M4 to M8 and the Commercial and Industry part of
+/// The month step of docs/modules.md section 3. Spec 035 adds item E (utility) before M0; spec 037 item T (telecom) between M2 and M3; spec 040 item S (security) right after M4. Spec 016 builds M0, M4 to M8 and the Commercial and Industry part of
 /// M11; spec 018 builds M2 and M3 (the health queue and happiness); spec 019 builds M1, M9, M10 and the Housing part of M11. Spec 023 eases the three building demands toward monthly targets. Every number of the rules comes from <see cref="Tuning"/>.
 /// Counts are worked out in long so large inspector values cannot wrap round.
 /// </summary>
@@ -33,16 +33,19 @@ public sealed class CitySimulation
         city.Industry.Capacity = Tuning.Capacity * city.Utilities.Supply / Percent;
         city.Health.Capacity = Tuning.Capacity * city.Utilities.EssentialSupply / Percent;
         city.Offices.Capacity = Tuning.Capacity * city.Utilities.Supply / Percent;
+        city.Security.Capacity = Tuning.Capacity * city.Utilities.EssentialSupply / Percent;
 
-        // M1: last month's forecast moves in or out; nobody lives above the houses' places.
+        // M1: last month's forecast moves in or out; nobody lives above the houses' places. Prisoners take no house place
+        // (spec 040 C3, D-130), so the count may reach places + prisoners.
         var places = Math.Max(0, (long)city.Housing.BuildingCount * Tuning.PeoplePerHouse);
+        long prisoners = city.Security.Inmates.Count;
 
         // Spec 023 R2, before anyone moves: the share of the newcomers who find no home is the housing target.
         var newcomers = Math.Max(0, (long)city.Population.Growth);
-        var housed = Math.Min(newcomers, Math.Max(0, places - city.Population.Count));
+        var housed = Math.Min(newcomers, Math.Max(0, places - (city.Population.Count - prisoners)));
         var housingTarget = newcomers > 0 ? Percent * (newcomers - housed) / newcomers : 0;
 
-        var people = Math.Min(Math.Clamp((long)city.Population.Count + city.Population.Growth, 0, places), int.MaxValue);
+        var people = Math.Min(Math.Clamp((long)city.Population.Count + city.Population.Growth, 0, places + prisoners), int.MaxValue);
         city.Population.Count = (int)people;
 
         // M2
@@ -51,17 +54,25 @@ public sealed class CitySimulation
         // T (spec 037 C1): signal from the grid as it stands, scaled by the utility supply of E.
         Telecom(city);
 
-        // M3 (spec 037 C2): a city with no signal tops out at 100 - TelecomMaxBonus.
+        // M3 (spec 037 C2): a city with no signal tops out at 100 - TelecomMaxBonus. Spec 040 E1: the crime of the previous
+        // month step lowers it.
+        var crimeBefore = CrimeIndex(city.Security.Crime);
         var queueShare = people > 0 ? Percent * city.Health.UnattendedPatients / people : 0;
         city.Population.Happiness = Math.Clamp(
             Percent - Tuning.TelecomMaxBonus + city.Telecom.HappinessBonus
-                - Tuning.WaitPenalty * city.Health.WaitingTime - Tuning.QueuePenalty * queueShare,
+                - Tuning.WaitPenalty * city.Health.WaitingTime - Tuning.QueuePenalty * queueShare
+                - Tuning.CrimePenalty * crimeBefore,
             0,
             Percent);
 
         // M4
         Jobs(city, people);
+
+        // S (spec 040 D): released prisoners who find no house place leave, so every later item reads the lowered count.
+        Security(city, places, crimeBefore);
+        people = city.Population.Count;
         var employed = Employed(city);
+        var residents = Math.Max(0, people - city.Security.Inmates.Count);
 
         // M5
         var production = (long)Math.Floor(city.Industry.Jobs * city.Industry.Capacity / Percent * Tuning.ItemsPerIndustryWorker);
@@ -100,8 +111,10 @@ public sealed class CitySimulation
             + city.Health.BuildingCount * Tuning.HospitalUpkeep
             + Math.Max(0, city.Utilities.PlantCount) * Tuning.UtilityPlantUpkeep
             + city.Telecom.TowerCount * Tuning.TelecomTowerUpkeep
-            + city.Offices.BuildingCount * Tuning.OfficeUpkeep;
-        economy.Expenses = economy.MaintenanceCost + city.Health.OperationalCost + coverCost;
+            + city.Offices.BuildingCount * Tuning.OfficeUpkeep
+            + Math.Max(0, city.Security.BuildingCount) * Tuning.StationUpkeep
+            + Math.Max(0, city.Security.PrisonCount) * Tuning.PrisonUpkeep;
+        economy.Expenses = economy.MaintenanceCost + city.Health.OperationalCost + city.Security.OperationalCost + coverCost;
         economy.Budget += economy.Income - economy.Expenses;
 
         // M8
@@ -119,9 +132,9 @@ public sealed class CitySimulation
         // M11, Offices (spec 039 C6): the target is 0 until Education exists (D-089).
         city.Offices.Demand = Eased(city.Offices.Demand, 0);
 
-        // M9
-        city.Housing.Capacity = places > 0 ? Percent * people / places : 0;
-        var lived = (people + Tuning.PeoplePerHouse - 1) / Tuning.PeoplePerHouse;
+        // M9 (spec 040 C3): residents, not prisoners, live in the houses.
+        city.Housing.Capacity = places > 0 ? Percent * residents / places : 0;
+        var lived = (residents + Tuning.PeoplePerHouse - 1) / Tuning.PeoplePerHouse;
         city.Housing.Availability = (int)Math.Clamp(city.Housing.BuildingCount - lived, 0, int.MaxValue);
 
         // M10: rounded to 9 decimals first so a half that binary fractions miss by a hair still rounds away from zero.
@@ -149,13 +162,16 @@ public sealed class CitySimulation
             utilities.SelfSupplied = true;
         }
 
-        var essentialNeed = Math.Max(0, city.Health.BuildingCount) * Tuning.UtilityPerHospital;
+        // Spec 040 F2: police stations are essential too; prisons count with the other buildings.
+        var essentialNeed = Math.Max(0, city.Health.BuildingCount) * Tuning.UtilityPerHospital
+            + Math.Max(0, city.Security.BuildingCount) * Tuning.UtilityPerStation;
         var consumption = Math.Max(0, city.Housing.BuildingCount) * Tuning.UtilityPerHouse
             + Math.Max(0, city.Commercial.BuildingCount) * Tuning.UtilityPerShop
             + Math.Max(0, city.Industry.BuildingCount) * Tuning.UtilityPerWorkshop
             + essentialNeed
             + city.Telecom.TowerCount * Tuning.UtilityPerTower
-            + Math.Max(0, city.Offices.BuildingCount) * Tuning.UtilityPerOffice;
+            + Math.Max(0, city.Offices.BuildingCount) * Tuning.UtilityPerOffice
+            + Math.Max(0, city.Security.PrisonCount) * Tuning.UtilityPerPrison;
         utilities.Consumption = consumption;
         utilities.Production = plants * Tuning.UtilityPlantOutput;
         utilities.Imported = utilities.Ordered;
@@ -314,9 +330,103 @@ public sealed class CitySimulation
         return numerator < 0 ? -quotient : quotient;
     }
 
-    /// <summary>Spec 039 C1: everyone with a job, office workers included.</summary>
+    /// <summary>Spec 039 C1, spec 040 C1: everyone with a job, office workers and police officers included.</summary>
     internal static long Employed(CityState city)
-        => (long)city.Commercial.Jobs + city.Industry.Jobs + city.Health.StaffCount + city.Offices.Jobs;
+        => (long)city.Commercial.Jobs + city.Industry.Jobs + city.Health.StaffCount + city.Offices.Jobs + city.Security.StaffCount;
+
+    /// <summary>
+    /// Spec 040 C1: count − prisoners − employed, never below 0. Prisoners count in the population but cannot work.
+    /// </summary>
+    internal static long Unemployed(CityState city)
+        => Math.Max(0, (long)city.Population.Count - city.Security.Inmates.Count - Employed(city));
+
+    /// <summary>A crime index as the rules read it: 0 to 100; NaN (only a host can set it) counts as 0.</summary>
+    private static double CrimeIndex(double crime) => double.IsNaN(crime) ? 0 : Math.Clamp(crime, 0, Percent);
+
+    /// <summary>
+    /// S, security (spec 040 D), after M4: sentences, room in the prisons, arrests, then the crime index eases toward its
+    /// target. <paramref name="crimeBefore"/> is the crime of the previous month step, already read as an index.
+    /// </summary>
+    private static void Security(CityState city, long places, double crimeBefore)
+    {
+        var security = city.Security;
+        var inmates = security.Inmates;
+
+        // 1. Sentences: one month less; those at 0 are released, in admission order.
+        var prisonersBefore = inmates.Count;
+        for (var index = 0; index < inmates.Count; index++)
+        {
+            inmates[index] = inmates[index] with { MonthsLeft = inmates[index].MonthsLeft - 1 };
+        }
+
+        var released = inmates.RemoveAll(prisoner => prisoner.MonthsLeft <= 0);
+        Release(city, places, prisonersBefore, released);
+
+        // 2. Room: the most recently admitted go while there are more prisoners than places.
+        var room = security.PrisonPlaces;
+        if (inmates.Count > room)
+        {
+            prisonersBefore = inmates.Count;
+            var over = inmates.Count - Math.Max(0, room);
+            inmates.RemoveRange(inmates.Count - over, over);
+            Release(city, places, prisonersBefore, over);
+        }
+
+        long people = city.Population.Count;
+        var educated = Math.Min(Educated(city), Math.Max(0, people));
+
+        // 3. Arrests, from the low-educated unemployed only (E5: all of them until Education exists).
+        var patrol = security.CarsOnDuty * security.Capacity / Percent;
+        var possible = (long)Math.Floor(Math.Round(patrol * Tuning.ArrestsPerCar * crimeBefore / Percent, 9));
+        var arrests = Math.Max(0, Math.Min(Math.Max(0, Unemployed(city) - educated), possible));
+
+        // 4. Prison: the jailed serve a full sentence; the others are let go.
+        var jailed = Math.Max(0, Math.Min(arrests, (long)room - inmates.Count));
+        for (var index = 0L; index < jailed; index++)
+        {
+            inmates.Add(new Prisoner(Tuning.PrisonSentence));
+        }
+
+        security.Arrests = (int)arrests;
+        security.LetGo = (int)(arrests - jailed);
+
+        if (people <= 0)
+        {
+            // 7. No people, no crime target.
+            security.Crime = Eased(crimeBefore, 0);
+            return;
+        }
+
+        // 5. Causes, with the jailed no longer unemployed.
+        var unemployedShare = Percent * Unemployed(city) / people;
+        var raw = Math.Clamp(
+            Tuning.CrimeUnemploymentWeight * unemployedShare
+                + Tuning.CrimeUnhappinessWeight * (Percent - city.Population.Happiness)
+                + Math.Min(Tuning.CrimeSizeMax, people / Tuning.CrimePeoplePerPoint),
+            0,
+            Percent);
+
+        // 6. Police: coverage of the patrols, less effect when the arrests are let go.
+        var coverage = Math.Min(1, patrol * Tuning.PeoplePerCar / people);
+        var jailShare = arrests == 0 ? 1 : (double)jailed / arrests;
+        var police = Tuning.PoliceEffect * coverage * (Tuning.PoliceDeterrence + (1 - Tuning.PoliceDeterrence) * jailShare);
+
+        // 7. and 8. The target, scaled by the low-educated share, and the index eases toward it.
+        var lowEducationShare = (double)(people - educated) / people;
+        security.Crime = Eased(crimeBefore, raw * lowEducationShare * (1 - police));
+    }
+
+    /// <summary>
+    /// Spec 040 D steps 1 and 2 (D-130): released prisoners go home while the houses have free places
+    /// (places − (count − prisoners before the release)); the others leave the city.
+    /// </summary>
+    private static void Release(CityState city, long places, long prisonersBefore, long released)
+    {
+        if (released <= 0) return;
+        var free = Math.Max(0, places - (city.Population.Count - prisonersBefore));
+        var leaving = Math.Max(0, released - free);
+        city.Population.Count = (int)Math.Max(0, city.Population.Count - leaving);
+    }
 
     /// <summary>
     /// Spec 039 B1: the people who may work in offices. The Education module will provide them; until it exists nobody
@@ -332,23 +442,35 @@ public sealed class CitySimulation
         var educated = Educated(city);
         var officePositions = Math.Max(0, Math.Min((long)city.Offices.BuildingCount * Tuning.OfficeJobsPerBuilding, educated));
 
-        // 1. Jobs above the positions are let go; office jobs also above the educated people.
+        // 0. (spec 040 C2) No more prisoners than people: the most recently admitted go.
+        var inmates = city.Security.Inmates;
+        var extraPrisoners = inmates.Count - Math.Max(0, people);
+        if (extraPrisoners > 0)
+        {
+            inmates.RemoveRange((int)(inmates.Count - extraPrisoners), (int)extraPrisoners);
+        }
+
+        // 1. Jobs above the positions are let go; office jobs also above the educated people; officers above the stations' jobs.
+        var officerPositions = Math.Max(0, (long)city.Security.BuildingCount * Tuning.CarsPerStation * Tuning.OfficersPerCar);
+        city.Security.StaffCount = (int)Math.Max(0, Math.Min(city.Security.StaffCount, officerPositions));
         city.Commercial.Jobs = (int)Math.Min(city.Commercial.Jobs, commercialPositions);
         city.Industry.Jobs = (int)Math.Min(city.Industry.Jobs, industryPositions);
         city.Offices.Jobs = (int)Math.Max(0, Math.Min(city.Offices.Jobs, officePositions));
 
-        // 2. More workers than people: commercial first, then industry, then health staff, then offices last.
-        var excess = Employed(city) - people;
+        // 2. More workers than people free to work (prisoners cannot): commercial first, then industry, then health staff,
+        // then officers, then offices last.
+        var excess = Employed(city) - (people - inmates.Count);
         if (excess > 0)
         {
             city.Commercial.Jobs = LetGo(city.Commercial.Jobs, ref excess);
             city.Industry.Jobs = LetGo(city.Industry.Jobs, ref excess);
             city.Health.StaffCount = LetGo(city.Health.StaffCount, ref excess);
+            city.Security.StaffCount = LetGo(city.Security.StaffCount, ref excess);
             city.Offices.Jobs = LetGo(city.Offices.Jobs, ref excess);
         }
 
         // 3. Offices hire first: from the unemployed, then from the shops, then from industry (D-125).
-        var unemployed = Math.Max(0, people - Employed(city));
+        var unemployed = Math.Max(0, people - inmates.Count - Employed(city));
         var officeHires = Math.Min(
             Math.Min(officePositions - city.Offices.Jobs, Math.Max(0, (long)city.Offices.BuildingCount) * Tuning.OfficeHiresPerBuilding),
             Math.Min(educated - city.Offices.Jobs, unemployed + city.Commercial.Jobs + city.Industry.Jobs));

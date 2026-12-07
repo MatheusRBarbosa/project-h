@@ -195,6 +195,23 @@ public partial class CityNode : Node
 	[Export]
 	public double OfficesRevenue { get => State.Offices.Revenue; set => State.Offices.Revenue = Plain(value, OfficesRevenue); }
 
+	// Spec 040 G2: the hints of their Health counterparts. The prisoners stay hidden in State.Security.
+	[ExportGroup("Security")]
+	[Export]
+	public double SecurityCrime { get => State.Security.Crime; set => State.Security.Crime = Plain(value, SecurityCrime); }
+
+	[Export]
+	public double SecurityCapacity { get => State.Security.Capacity; set => State.Security.Capacity = Plain(value, SecurityCapacity); }
+
+	[Export(PropertyHint.Range, WholeRange)]
+	public int SecurityBuildingCount { get => State.Security.BuildingCount; set => State.Security.BuildingCount = value; }
+
+	[Export(PropertyHint.Range, WholeRange)]
+	public int SecurityStaffCount { get => State.Security.StaffCount; set => State.Security.StaffCount = value; }
+
+	[Export(PropertyHint.Range, WholeRange)]
+	public int SecurityPrisonCount { get => State.Security.PrisonCount; set => State.Security.PrisonCount = value; }
+
 	// The properties read State, so the script's default value of each is 0 to Godot; the inspector reverts the three tax
 	// rates to the city's starting value instead (spec 022 T2).
 	public override bool _PropertyCanRevert(StringName property) => IsTaxRate(property) || base._PropertyCanRevert(property);

@@ -175,4 +175,64 @@ public static class Tuning
 
     /// <summary>Utility one office building uses a month.</summary>
     public const double UtilityPerOffice = 4;
+
+    /// <summary>What one police station costs to build (spec 040).</summary>
+    public const double StationCost = 2500;
+
+    /// <summary>Monthly upkeep of one police station, its patrol cars included.</summary>
+    public const double StationUpkeep = 60;
+
+    /// <summary>What one prison costs to build.</summary>
+    public const double PrisonCost = 4000;
+
+    /// <summary>Monthly upkeep of one prison.</summary>
+    public const double PrisonUpkeep = 120;
+
+    /// <summary>Patrol cars that come with one police station.</summary>
+    public const int CarsPerStation = 3;
+
+    /// <summary>Officers one patrol car needs to be on duty.</summary>
+    public const int OfficersPerCar = 2;
+
+    /// <summary>Money a service worker earns a month (D-126): police officers for now.</summary>
+    public const double ServiceSalary = 100;
+
+    /// <summary>People one patrolling car covers.</summary>
+    public const double PeoplePerCar = 50;
+
+    /// <summary>Share of the crime target that full police coverage removes.</summary>
+    public const double PoliceEffect = 0.8;
+
+    /// <summary>Share of the police effect kept when no arrest fits in prison.</summary>
+    public const double PoliceDeterrence = 0.5;
+
+    /// <summary>People one patrolling car arrests a month at crime 100.</summary>
+    public const double ArrestsPerCar = 2;
+
+    /// <summary>Prisoners one prison holds.</summary>
+    public const int PrisonPlaces = 20;
+
+    /// <summary>Months a prisoner stays in prison.</summary>
+    public const int PrisonSentence = 6;
+
+    /// <summary>Crime points per percent of people unemployed.</summary>
+    public const double CrimeUnemploymentWeight = 0.5;
+
+    /// <summary>Crime points per happiness point below 100.</summary>
+    public const double CrimeUnhappinessWeight = 0.3;
+
+    /// <summary>People per crime point that city size adds.</summary>
+    public const double CrimePeoplePerPoint = 100;
+
+    /// <summary>The most crime points city size adds.</summary>
+    public const double CrimeSizeMax = 20;
+
+    /// <summary>Happiness points lost per crime point. CrimePenalty x CrimeUnhappinessWeight must stay below 1 (spec 040 E2).</summary>
+    public const double CrimePenalty = 0.2;
+
+    /// <summary>Utility one police station uses a month (an essential building).</summary>
+    public const double UtilityPerStation = 5;
+
+    /// <summary>Utility one prison uses a month.</summary>
+    public const double UtilityPerPrison = 8;
 }

@@ -90,7 +90,7 @@ internal sealed record CityMethod
     public Func<CityState, IReadOnlyList<object?>, bool> Run { get; }
 }
 
-/// <summary>The built-in city modules of spec 006 (Administration, spec 033, Utilities, spec 035, Telecom, spec 037, and Offices, spec 039), by name, and their description for hosts (spec 007).</summary>
+/// <summary>The built-in city modules of spec 006 (Administration, spec 033, Utilities, spec 035, Telecom, spec 037, Offices, spec 039, and Security, spec 040), by name, and their description for hosts (spec 007).</summary>
 public static class CityModules
 {
     /// <summary>The modules in the order of spec 006 M1. Everything else here is built from this list.</summary>
@@ -163,7 +163,7 @@ public static class CityModules
             [
                 ("count", "How many people live in the city. It changes at the start of every month.", city => city.Population.Count),
                 ("growth", "People expected to move in at the start of next month (below 0: to leave). Houses limit how many can come.", city => city.Population.Growth),
-                ("happiness", "How happy people are, from 0 to 100. For now it drops when sick people wait long for a hospital.", city => city.Population.Happiness),
+                ("happiness", "How happy people are, from 0 to 100. Telecom signal raises it; long waits for a hospital and crime lower it.", city => city.Population.Happiness),
                 ("employment_rate", "The percentage of people who have a job.", city => city.Population.EmploymentRate),
             ],
             []),
@@ -173,7 +173,7 @@ public static class CityModules
             [
                 ("budget", "The money the city has available to spend right now.", city => city.Economy.Budget),
                 ("income", "The money that came into the city last month, from taxes and utility sold.", city => city.Economy.Income),
-                ("expenses", "The money the city spent last month: upkeep of its buildings, health care and utility bought by itself.", city => city.Economy.Expenses),
+                ("expenses", "The money the city spent last month: upkeep of its buildings, health care, police and utility bought by itself.", city => city.Economy.Expenses),
                 ("profit", "Income minus expenses. Below 0 means the city spends more than it earns.", city => city.Economy.Profit),
                 ("housing_tax_rate", "Tax on houses, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.HOUSING, rate).", city => city.Economy.HousingTaxRate),
                 ("commercial_tax_rate", "Tax on commercial buildings, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.COMMERCIAL, rate).", city => city.Economy.CommercialTaxRate),
@@ -245,7 +245,7 @@ public static class CityModules
             "Hospitals and the staff who take care of sick people.",
             [
                 ("demand", "The percentage of people who fell ill this month.", city => city.Health.Demand),
-                ("capacity", "How hard health care works, as a percentage. Always 100 for now.", city => city.Health.Capacity),
+                ("capacity", "How hard health care works, as a percentage. It follows the utility supply of essential buildings, served first.", city => city.Health.Capacity),
                 ("building_count", "How many hospitals the city has.", city => city.Health.BuildingCount),
                 ("staff_count", "How many people work in health care.", city => city.Health.StaffCount),
                 ("waiting_time", "How many months, on average, the people in the queue have been waiting.", city => city.Health.WaitingTime),
@@ -335,6 +335,37 @@ public static class CityModules
                 Tuning.OfficeCost,
                 "Builds one office building for its build cost. Returns false if the budget is too small.",
                 "Removes one office building. Returns false if there is none.")),
+        new CityModule(
+            "Security",
+            "The city's police: stations with patrol cars, and prisons. Patrols lower crime, and crime makes people less happy.",
+            [
+                ("crime", "How much crime there is, from 0 to 100. Unemployment, unhappiness and city size raise it; police patrols lower it.", city => city.Security.Crime),
+                ("capacity", "How hard the police works, as a percentage. It follows the utility supply of essential buildings, served first.", city => city.Security.Capacity),
+                ("building_count", "Number of police stations.", city => city.Security.BuildingCount),
+                ("staff_count", "Police officers employed. They crew the patrol cars.", city => city.Security.StaffCount),
+                ("car_count", "Patrol cars of all police stations. Each station comes with its own cars.", city => city.Security.CarCount),
+                ("cars_on_duty", "Patrol cars with a full crew of officers. Every one of them patrols each month.", city => city.Security.CarsOnDuty),
+                ("prison_count", "Number of prisons.", city => city.Security.PrisonCount),
+                ("prison_places", "How many prisoners the prisons can hold.", city => city.Security.PrisonPlaces),
+                ("prisoners", "People in prison. They do not work, and are released when their sentence ends.", city => city.Security.Prisoners),
+                ("arrests", "People the patrols arrested this month.", city => city.Security.Arrests),
+                ("let_go", "People arrested this month who were let go because the prisons were full.", city => city.Security.LetGo),
+                ("operational_cost", "What the police costs each month in officers' salaries.", city => city.Security.OperationalCost),
+                BuildCost("What one police station costs to build.", Tuning.StationCost),
+                ("prison_cost", "What one prison costs to build.", _ => Tuning.PrisonCost),
+            ],
+            [
+                .. Buildings(
+                    city => city.Security.BuildingCount,
+                    (city, count) => city.Security.BuildingCount = count,
+                    Tuning.StationCost,
+                    "Builds one police station, with its patrol cars, for its build cost. Returns false if the budget is too small.",
+                    "Removes one police station. Returns false if there is none."),
+                ("hire_staff", "Hires one police officer, when a station has a free place and someone is unemployed. Returns false otherwise.", new CityMethod([], HireOfficer)),
+                ("fire_staff", "Lets one police officer go. Returns false if there is none.", Shrink(city => city.Security.StaffCount, (city, count) => city.Security.StaffCount = count)),
+                ("build_prison", "Builds one prison next to a police station. Returns false if no station has a free cell next to it, or money is short.", new CityMethod([], BuildPrison)),
+                ("remove_prison", "Removes one prison. Returns false if there is none. Prisoners who no longer fit are released.", Shrink(city => city.Security.PrisonCount, (city, count) => city.Security.PrisonCount = count)),
+            ]),
     ];
 
     /// <summary>The read-only build_cost of a module with buildings (spec 017 B5): always the Tuning cost, never a value of the city.</summary>
@@ -374,13 +405,55 @@ public static class CityModules
     {
         long staff = city.Health.StaffCount;
         var jobs = (long)city.Health.BuildingCount * Tuning.StaffPerHospital;
-        var unemployed = city.Population.Count - CitySimulation.Employed(city);
-        if (staff >= jobs || unemployed <= 0 || staff >= int.MaxValue)
+        if (staff >= jobs || CitySimulation.Unemployed(city) <= 0 || staff >= int.MaxValue)
         {
             return false;
         }
 
         city.Health.StaffCount = (int)(staff + 1);
+        return true;
+    }
+
+    /// <summary>
+    /// Security.hire_staff() (spec 040 A3): one more officer only when a station job is free
+    /// (building_count x CarsPerStation x OfficersPerCar) and someone is unemployed (prisoners are not, C1).
+    /// </summary>
+    private static bool HireOfficer(CityState city, IReadOnlyList<object?> _)
+    {
+        long staff = city.Security.StaffCount;
+        var jobs = (long)city.Security.BuildingCount * Tuning.CarsPerStation * Tuning.OfficersPerCar;
+        if (staff >= jobs || CitySimulation.Unemployed(city) <= 0 || staff >= int.MaxValue)
+        {
+            return false;
+        }
+
+        city.Security.StaffCount = (int)(staff + 1);
+        return true;
+    }
+
+    /// <summary>
+    /// Security.build_prison() (spec 040 A3, G1, D-116): the grid is synced first, so stations built earlier in the run
+    /// stand on their cells; with less than the cost in the budget, or no free cell around any police station, false and
+    /// nothing changes. Otherwise the budget pays, the count rises and the grid is synced again so the prison takes its
+    /// cell at once.
+    /// </summary>
+    private static bool BuildPrison(CityState city, IReadOnlyList<object?> _)
+    {
+        var security = city.Security;
+        if (security.PrisonCount >= int.MaxValue || !(city.Economy.Budget >= Tuning.PrisonCost))
+        {
+            return false;
+        }
+
+        city.Grid.Sync(city);
+        if (!city.Grid.HasCellForPrison())
+        {
+            return false;
+        }
+
+        city.Economy.Budget -= Tuning.PrisonCost;
+        security.PrisonCount = Math.Max(0, security.PrisonCount) + 1;
+        city.Grid.Sync(city);
         return true;
     }
 
