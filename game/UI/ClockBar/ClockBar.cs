@@ -49,6 +49,9 @@ public partial class ClockBar : PanelContainer
 
     public override void _Process(double delta) => Advance(delta);
 
+    /// <summary>Whether the clock is paused (spec 064 B4: construction sites wait while it is).</summary>
+    public bool IsPaused => _clock.IsPaused;
+
     /// <summary>
     /// Moves the clock on by <paramref name="realSeconds"/> of real time and shows the date and the month's progress
     /// (what every frame does). Spec 031 B6: the clock time that passed is raised as <see cref="Ticked"/>, split at

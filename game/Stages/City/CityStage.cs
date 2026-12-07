@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using ProjectH.Entities;
 using ProjectH.Scripting.Simulation;
@@ -41,6 +42,13 @@ public partial class CityStage : Node3D
     private readonly CameraRig _rig = new(CityLayout.HalfExtent(CityGrid.DefaultSize));
     private readonly Dictionary<PlacedBuilding, Node3D> _buildingNodes = new();
     private readonly Dictionary<BuildingType, PackedScene> _models = new();
+
+    // Spec 064: a new building shows a construction site for a few seconds of real time first. Look only (A3).
+    private const string SiteModelPath = "res://assets/models/effects/site_construction.glb";
+    private static readonly StringName CraneAnimation = "Scene";
+    private readonly ConstructionSites _sites = new();
+    private readonly HashSet<PlacedBuilding> _shownAsSite = new();
+    private PackedScene _siteModel = null!;
 
     // Spec 053 E1, spec 062 A1: one instance of a street model per segment and per crossing; a piece that stays keeps
     // its node (spec 053 E2).
@@ -99,6 +107,8 @@ public partial class CityStage : Node3D
             _models[type] = GD.Load<PackedScene>(path);
         }
 
+        _siteModel = GD.Load<PackedScene>(SiteModelPath);
+
         _window.Editor.UseCity(_city.State);
         // Spec 031 B6: the clock's time goes to the editor's runner, and every month that begins runs the month step
         // (spec 016), then tells the runner. The buildings follow before each returns (W3).
@@ -116,7 +126,7 @@ public partial class CityStage : Node3D
         // The console shows what the program printed once per clock step, however many months it crossed.
         _clockBar.Advanced += _window.Editor.ShowConsole;
 
-        UpdateBuildings();
+        UpdateBuildings(built: true);
         PlaceCamera();
     }
 
@@ -146,6 +156,12 @@ public partial class CityStage : Node3D
     /// </summary>
     public override void _Process(double delta)
     {
+        // Spec 064 B3, B4: sites count real time, whatever the speed, and wait while the clock is paused.
+        if (!_clockBar.IsPaused)
+        {
+            _sites.Advance(delta);
+        }
+
         UpdateBuildings();
 
         if (CameraKeysAllowed())
@@ -291,31 +307,37 @@ public partial class CityStage : Node3D
     }
 
     /// <summary>
-    /// W3: syncs the grid with the city and makes %Buildings match it. A building that stays keeps its node; only new
-    /// buildings get one, and only removed ones lose theirs.
+    /// W3: syncs the grid with the city and makes %Buildings match it, one node per building: its construction site
+    /// while <see cref="ConstructionSites"/> says it is under construction (spec 064 B1), its model after (B5). A
+    /// building that stays keeps its node; only new buildings get one, only removed ones lose theirs, and a site is
+    /// swapped for the model in the frame its time is up. The buildings of launch (<paramref name="built"/>) stand
+    /// built (A2).
     /// </summary>
-    private void UpdateBuildings()
+    private void UpdateBuildings(bool built = false)
     {
-        if (!_grid.Sync(_city.State))
+        var changed = _grid.Sync(_city.State);
+        if (changed)
+        {
+            _sites.Track(_grid.Buildings, built);
+        }
+        else if (!_shownAsSite.Any(building => !_sites.IsUnderConstruction(building)))
         {
             return;
         }
 
         var standing = new HashSet<PlacedBuilding>(_grid.Buildings);
-        var gone = new List<PlacedBuilding>();
-        foreach (var (building, node) in _buildingNodes)
+        foreach (var (building, node) in _buildingNodes.ToList())
         {
-            if (!standing.Contains(building))
+            var stays = standing.Contains(building);
+            if (stays && _shownAsSite.Contains(building) == _sites.IsUnderConstruction(building))
             {
-                _buildings.RemoveChild(node);
-                node.QueueFree();
-                gone.Add(building);
+                continue;
             }
-        }
 
-        foreach (var building in gone)
-        {
+            _buildings.RemoveChild(node);
+            node.QueueFree();
             _buildingNodes.Remove(building);
+            _shownAsSite.Remove(building);
         }
 
         foreach (var building in _grid.Buildings)
@@ -325,14 +347,42 @@ public partial class CityStage : Node3D
                 continue;
             }
 
-            var node = _models[building.Type].Instantiate<Node3D>();
+            var site = _sites.IsUnderConstruction(building);
+            var node = (site ? _siteModel : _models[building.Type]).Instantiate<Node3D>();
             var (x, z) = CityLayout.CellCentre(building.Cell);
             node.Transform = new Transform3D(Basis.Identity, new Vector3((float)x, 0, (float)z));
             _buildings.AddChild(node);
             _buildingNodes[building] = node;
+            if (site)
+            {
+                _shownAsSite.Add(building);
+                PlayCrane(node);
+            }
         }
 
-        UpdateStreets();
+        if (changed)
+        {
+            UpdateStreets();
+        }
+    }
+
+    /// <summary>
+    /// B2: the site's crane plays its animation from the start, looping, at normal speed whatever the game speed. The
+    /// model imports with no loop, so the loop is set here.
+    /// </summary>
+    private static void PlayCrane(Node site)
+    {
+        foreach (var child in site.FindChildren("*", nameof(AnimationPlayer), true, false))
+        {
+            if (child is not AnimationPlayer player || !player.HasAnimation(CraneAnimation))
+            {
+                continue;
+            }
+
+            player.GetAnimation(CraneAnimation).LoopMode = Animation.LoopModeEnum.Linear;
+            player.SpeedScale = 1;
+            player.Play(CraneAnimation);
+        }
     }
 
     /// <summary>
