@@ -11,3 +11,7 @@ TestResults/
 
 # Claude Code local-only settings
 .claude/settings.local.json
+
+# Python bytecode (Blender tool scripts)
+__pycache__/
+*.pyc
