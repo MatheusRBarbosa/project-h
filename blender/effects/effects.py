@@ -4,6 +4,12 @@
                         (3D 38, spec 064): bare earth, a foundation slab, Cream hoarding with a
                         hazard band, columns and beams, scaffolding, a site office, stacks of
                         timber and blocks, and a 12 m Sun tower crane whose jib swings +-25 deg.
+    marker_no_signal    the badge floating over a house without telecom signal (3D 34, spec 037,
+                        D-160): a round badge 2.4 m across, a Cream face with a Coral rim, three
+                        Anchor Wi-Fi arcs and a dot, crossed by a Coral slash. Origin at the
+                        badge centre, standing upright in the XZ plane, its face toward -Y
+                        (Godot +Z), so a billboard that copies the camera's basis shows its face.
+                        The game floats its centre 12 m above the house's cell.
 
 The site stands on the 12.8 x 12.8 m lot of a building (it must fit its 20 m cell like the
 buildings, D-104), origin at the centre of the base, bottom at z = 0, front toward -Y (Godot +Z).
@@ -320,6 +326,43 @@ def swept_bounds(site, jib):
     return lo, hi
 
 
+
+# --- 3D 34: no-signal marker --------------------------------------------------------------------
+
+BADGE_R = 1.2              # 2.4 m across
+BADGE_SEGMENTS = 16
+
+
+def marker_no_signal():
+    """The no-signal badge. Drawn in a local frame turned so local +Z points to -Y (the face)
+    and local +Y points up."""
+    b = Free()
+    with b.at((0, 0, 0), rx=math.pi / 2):
+        b.cyl((0, 0), BADGE_R, -0.12, 0.12, "Coral", segments=BADGE_SEGMENTS, rotation=0.0)
+        b.cyl((0, 0), 1.0, 0.12, 0.15, "Cream", segments=BADGE_SEGMENTS, rotation=0.0, skip=("bottom",))
+        b.cyl((0, 0), 1.0, -0.15, -0.12, "Cream", segments=BADGE_SEGMENTS, rotation=0.0, skip=("top",))
+        # three Wi-Fi arcs and a dot, Anchor, around a centre low on the face
+        cy, z0, z1 = -0.5, 0.15, 0.21
+        for r_in, r_out in ((0.27, 0.41), (0.54, 0.68), (0.81, 0.95)):
+            n = 5
+            angs = [math.radians(42 + (138 - 42) * k / n) for k in range(n + 1)]
+            ins = [(r_in * math.cos(a), cy + r_in * math.sin(a)) for a in angs]
+            outs = [(r_out * math.cos(a), cy + r_out * math.sin(a)) for a in angs]
+            for k in range(n):
+                (ax, ay), (bx, by) = ins[k], ins[k + 1]
+                (cx, cy2), (dx, dy) = outs[k], outs[k + 1]
+                b.face([(ax, ay, z1), (cx, cy2, z1), (dx, dy, z1), (bx, by, z1)], "Anchor")
+                b.face([(cx, cy2, z0), (dx, dy, z0), (dx, dy, z1), (cx, cy2, z1)], "Anchor")
+                b.face([(bx, by, z0), (ax, ay, z0), (ax, ay, z1), (bx, by, z1)], "Anchor")
+            for (ix, iy), (ox, oy) in ((ins[0], outs[0]), (outs[-1], ins[-1])):
+                b.face([(ix, iy, z0), (ix, iy, z1), (ox, oy, z1), (ox, oy, z0)], "Anchor")
+        b.cyl((0, cy), 0.15, z0, z1, "Anchor", segments=8, skip=("bottom",))
+        # the Coral slash, from the upper left to the lower right
+        with b.at((0, 0, 0), rz=-math.pi / 4):
+            b.box((-1.02, -0.13, 0.12), (1.02, 0.13, 0.28), "Coral", skip=("bottom",))
+    return b.finish("marker_no_signal")
+
+
 def build_all():
     build.clear_scene()
     site, jib = site_construction()
@@ -331,8 +374,13 @@ def build_all():
     line = (f"{site.name}: {size.x:.2f} x {size.y:.2f} x {size.z:.2f} m with the swing "
             f"(x {lo.x:.2f}..{hi.x:.2f}, y {lo.y:.2f}..{hi.y:.2f}, z {lo.z:.2f}..{hi.z:.2f}), "
             f"{tris} tris -> {blend.relative_to(build.ROOT)}, {glb.relative_to(build.ROOT)}")
-    print(line)
-    return [line]
+    lines = [line]
+    build.clear_scene()
+    marker = marker_no_signal()
+    lines.append(build.publish(marker, CATEGORY))
+    for line in lines:
+        print(line)
+    return lines
 
 
 if __name__ == "__main__":
