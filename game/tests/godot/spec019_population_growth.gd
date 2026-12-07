@@ -9,9 +9,9 @@ extends "res://tests/godot/checks.gd"
 ##
 ## As in spec 015's to 018's checks: every check builds its own copy of the sandbox (open_sandbox in checks.gd) with a
 ## save folder of its own; the passing of time is %ClockBar.Advance(seconds), 10 seconds a month at 1x. Run headless with
-## a temporary APPDATA (the xUnit side does):
+## a temporary user data folder (the xUnit side does):
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec019_population_growth.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec019_population_growth.gd
 
 ## Spec 007 N2, spec 016 AC-21, spec 018 AC-15 and spec 019 AC-12: every exported property of %City, by inspector group.
 const PROPERTIES := {

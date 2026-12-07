@@ -17,7 +17,7 @@ extends "res://tests/godot/checks.gd"
 ## gives is exactly 1, which is also what no stretch at all gives, and at 1152 x 648 with no stretch the point of AC-8 is
 ## on the city too. They guard those sizes; AC-1, AC-4, AC-5 and AC-7 are the ones that need the stretch.
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec029_1080p_window.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec029_1080p_window.gd
 
 const SCALE_TOLERANCE := 0.001
 const PX := 1.0

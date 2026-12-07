@@ -11,8 +11,8 @@ extends SceneTree
 ## (`dotnet test` does both before it runs the scripts):
 ##
 ##   dotnet build game/ProjectH.sln
-##   ./game/tools/godot.ps1 --headless --path game --import
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/<script>.gd
+##   ./game/tools/godot.sh --headless --path game --import
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/<script>.gd
 ##
 ## The exit code is 0 when every check passed, 1 when at least one failed, 2 when the watchdog fired.
 ## `dotnet test game/ProjectH.sln` runs the same scripts and shows each check as one test

@@ -16,7 +16,7 @@ extends "res://tests/godot/spec012_clock_bar.gd"
 ##
 ## This script reuses the helpers of spec012_clock_bar.gd but runs only its own checks (_is_check_name below).
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec013_month_progress.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec013_month_progress.gd
 
 const ACCENT := "#007AFF"
 const BAR_RADIUS := 2

@@ -4,7 +4,7 @@ namespace ProjectH.Scripting.Tests.Game;
 
 // Spec 017 - Build costs: expand() spends the budget. The [xUnit] criteria (AC-1 to AC-10) and what a file search can see
 // of AC-13 are in CityModules/BuildCostsTests.cs. The Godot side is checked as described in GodotProject.cs; every Godot
-// run there has a temporary APPDATA, never the player's user:// folder.
+// run there has a temporary user data folder, never the player's user:// folder.
 //
 // Where each criterion is checked:
 // - AC-11 [Scriptable]: BuildCostsGameTests below (game/tests/godot/spec017_build_costs.gd), plus the updated lists of

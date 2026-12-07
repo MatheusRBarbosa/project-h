@@ -8,7 +8,7 @@ extends "res://tests/godot/checks.gd"
 ## a text) as the running scene has them: AC-1, AC-8, AC-9, AC-11, AC-15, AC-16, AC-17, AC-19, AC-20,
 ## AC-21, AC-24, AC-26. Such a check passing means the value is right, not that the screen looks right.
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec003_macos_look_and_caret.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec003_macos_look_and_caret.gd
 
 const EDITOR_SCENE := "res://UI/CodeEditor/CodeEditor.tscn"
 const THEME_PATH := "res://UI/Theme/ProjectTheme.tres"

@@ -19,7 +19,7 @@ extends "res://tests/godot/checks.gd"
 ## The checks see the highlight only through %CodeInput; they never read the runner's CurrentFile or CurrentLine (a
 ## ProgramRunner cannot be read from GDScript). The mode is read from %CodeEditor.RunnerMode (spec 031 contract).
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec032_highlight_running_line.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec032_highlight_running_line.gd
 
 const BUDGET := 100000.0
 

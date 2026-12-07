@@ -9,9 +9,9 @@ extends "res://tests/godot/checks.gd"
 ##
 ## As in spec 015's checks: every check builds its own copy of the sandbox (open_sandbox in checks.gd) with a save folder
 ## of its own, so "a fresh sandbox" has an empty one and the sample main.ai is applied at launch; the passing of time is
-## %ClockBar.Advance(seconds), 10 seconds a month at 1x. Run headless with a temporary APPDATA (the xUnit side does):
+## %ClockBar.Advance(seconds), 10 seconds a month at 1x. Run headless with a temporary user data folder (the xUnit side does):
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec016_month_step.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec016_month_step.gd
 
 ## Spec 007 N2 and spec 016 AC-21: every exported property of %City, by inspector group (with spec 018's two and spec
 ## 019's HousingAvailability).

@@ -2,10 +2,10 @@ extends "res://tests/godot/checks.gd"
 ## Spec 023 - Demand eases down after expand(), the Godot side: AC-10 [Scriptable].
 ##
 ## As in spec 015's to 022's checks: every check that needs a sandbox builds its own copy with a save folder of its own;
-## the passing of time is %ClockBar.Advance(seconds), 10 seconds a month at 1x. Run headless with a temporary APPDATA
+## the passing of time is %ClockBar.Advance(seconds), 10 seconds a month at 1x. Run headless with a temporary user data folder
 ## (the xUnit side does):
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec023_demand_eases.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec023_demand_eases.gd
 
 const TAX_RATES: Array[String] = ["EconomyHousingTaxRate", "EconomyCommercialTaxRate", "EconomyIndustryTaxRate"]
 

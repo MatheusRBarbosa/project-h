@@ -9,10 +9,10 @@ extends "res://tests/godot/checks.gd"
 ## (spec016_month_step.gd).
 ##
 ## As in spec 015's to 019's checks: every check that needs a sandbox builds its own copy with a save folder of its own;
-## the passing of time is %ClockBar.Advance(seconds), 10 seconds a month at 1x. Run headless with a temporary APPDATA
+## the passing of time is %ClockBar.Advance(seconds), 10 seconds a month at 1x. Run headless with a temporary user data folder
 ## (the xUnit side does):
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec022_default_tax_rate.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec022_default_tax_rate.gd
 
 const CITY_SCRIPT := "res://Entities/City/CityNode.cs"
 

@@ -18,7 +18,7 @@ extends "res://tests/godot/spec011_sandbox_and_editor_window.gd"
 ## another one left behind. Like spec012_clock_live.gd, this script runs only its own checks (`_run_all` below),
 ## reusing the helpers of the script it extends.
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec014_window_fit.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec014_window_fit.gd
 const BIG := Vector2i(1920, 1080)
 ## Spec 029: a window as tall as BIG and 640 px wider; its screen is 2560 x 1080 game units.
 const WIDE := Vector2i(2560, 1080)

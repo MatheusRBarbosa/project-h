@@ -21,8 +21,8 @@ game/                               the game itself (Godot project root)
     API/                            what the player's scripts can use (e.g. GlobalVariables.cs)
   UI/                               UI components, one folder each (UI/CodeEditor/)
   Entities/                         things the player interacts with in the world (models etc.)
-  tests/ProjectH.Scripting.Tests/   xUnit, net9.0
-  tools/godot.ps1                   wrapper around the Godot .NET console build
+  tests/ProjectH.Scripting.Tests/   xUnit, net10.0
+  tools/godot.sh                    wrapper around the Godot .NET build
   assets/models/                    exported .glb models
 blender/                            Blender sources (.blend) and asset briefs
 .claude/agents/                     agent definitions
@@ -63,6 +63,8 @@ You (the main session) are the orchestrator. Subagents cannot call each other or
 5. **context-agent, fold** — once the spec is `VERIFIED`, ask it to fold the spec into its feature pages. It returns `STATUS: FOLDED`. A spec is not done until its feature pages describe it.
 6. **blender-agent** — call it when a spec lists a 3D asset under "Assets needed". It can run alongside steps 2–4.
 
+After every step that changes files (2, 3, 4 and 6), commit on `main` and push to GitHub before moving on; commit to another branch only when the user asks for one. Never end a session with uncommitted work: everything that was not pushed was lost once already.
+
 Do not skip or reorder steps, and do not write game code or tests yourself: tests exist before the code they check, and the spec exists before the tests. If an agent reports that a test or a spec is wrong, take it back to the agent that owns it instead of patching around it.
 
 Exempt from the pipeline: answering questions, editing knowledge-base pages, typo-level fixes, and changes to tooling or agent definitions.
@@ -82,19 +84,17 @@ Exempt from the pipeline: answering questions, editing knowledge-base pages, typ
 
 Run from the repository root.
 
-```powershell
+```bash
 dotnet build game/ProjectH.sln                                         # compile everything
 dotnet test game/ProjectH.sln                                          # run all tests
-./game/tools/godot.ps1 --headless --path game --build-solutions --quit # Godot builds its C# assembly
-./game/tools/godot.ps1 --headless --path game --import                 # import new assets
+./game/tools/godot.sh --headless --path game --build-solutions --quit  # Godot builds its C# assembly
+./game/tools/godot.sh --headless --path game --import                  # import new assets
 ```
-
-From the Bash tool, call the wrapper as `pwsh -File game/tools/godot.ps1 <args>`.
 
 ## Environment
 
-- Godot 4.7.2 .NET build. Not on PATH: always go through `game/tools/godot.ps1` (override the location with `GODOT4_MONO`).
-- .NET SDK 9. Only the .NET 9 runtime is installed, which is why the test project targets `net9.0` while Scripting and the Godot project target `net8.0`.
-- Windows, PowerShell 7. Renderer is Forward+ on D3D12, physics is Jolt.
+- Godot 4.7.2 .NET build. Lives at `/mnt/M2/Godot/`, not on PATH: always go through `game/tools/godot.sh` (override the location with `GODOT4_MONO`).
+- .NET SDK 10. Only the .NET 10 runtime is installed, which is why the test project targets `net10.0` while Scripting and the Godot project target `net8.0`.
+- Linux (CachyOS), bash. Renderer is Forward+ on Vulkan, physics is Jolt.
 - Notion through the `notion` MCP server (`https://mcp.notion.com/mcp`, registered in `.mcp.json`). If its tools are missing or unauthenticated, run `/mcp` to sign in before any pipeline step.
-- Blender 5.3 at `E:\Blender`, connected through the `blender` MCP server (`uvx blender-mcp`, registered in `.mcp.json`). Its tools are `mcp__blender__*`. Blender must be open with the MCP for Blender add-on's server running (it auto-starts; port 9876) before those tools work.
+- Blender 5.3 at `/mnt/M2/Blender/blender`, connected through the `blender` MCP server (`uvx blender-mcp`, registered in `.mcp.json`). Its tools are `mcp__blender__*`. Blender must be open with the MCP for Blender add-on's server running (it auto-starts; port 9876) before those tools work.

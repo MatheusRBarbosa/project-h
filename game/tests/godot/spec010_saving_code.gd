@@ -30,7 +30,7 @@ extends "res://tests/godot/checks.gd"
 ## Expected bytes are written out here: GDScript cannot call SavedProject.Encode, so a text without a \r is
 ## encoded as its UTF-8 bytes, which is what S4 says Encode gives (AC-11 checks Encode itself).
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec010_saving_code.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec010_saving_code.gd
 
 const EDITOR_SCENE := "res://UI/CodeEditor/CodeEditor.tscn"
 

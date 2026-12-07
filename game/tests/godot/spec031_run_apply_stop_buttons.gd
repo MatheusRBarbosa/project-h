@@ -20,7 +20,7 @@ extends "res://tests/godot/checks.gd"
 ## (_expect_state). That the editor exposes `Runner` is checked by a file search (RunApplyStopFilesTests).
 ## AC-11 subscribes to %ClockBar's Ticked and MonthBegan, Godot signals since the amended B6.
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec031_run_apply_stop_buttons.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec031_run_apply_stop_buttons.gd
 
 const BUDGET := 100000.0
 

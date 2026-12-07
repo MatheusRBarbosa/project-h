@@ -8,7 +8,7 @@ extends "res://tests/godot/checks.gd"
 ## The description is K2's, written out here (GDScript cannot call CodeAssist); the xUnit criterion AC-2 checks that
 ## CodeAssist gives the same text.
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec025_wait_month_code_assistance.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec025_wait_month_code_assistance.gd
 
 const EDITOR_SCENE := "res://UI/CodeEditor/CodeEditor.tscn"
 

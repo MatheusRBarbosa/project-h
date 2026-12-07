@@ -14,7 +14,7 @@ extends "res://tests/godot/checks.gd"
 ## The description texts are table D's, written out here (GDScript cannot call CityModules.Describe); the xUnit
 ## criterion AC-22 checks that CityModules.Describe returns the same texts.
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec009_code_suggestions.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec009_code_suggestions.gd
 
 const EDITOR_SCENE := "res://UI/CodeEditor/CodeEditor.tscn"
 

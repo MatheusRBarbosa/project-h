@@ -12,7 +12,7 @@ extends "res://tests/godot/checks.gd"
 ## Changed by spec 031: Run is back (%RunButton); without a clock nothing advances, so AC-6 checks only that Run and
 ## Apply show their start lines. "Press Apply" applies (press_apply in checks.gd stops a playing applied program first).
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec011_editor_alone.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec011_editor_alone.gd
 
 const CITY_SCRIPT := "res://Entities/City/CityNode.cs"
 const PROGRAM := "import Housing\nHousing.expand()\nprint(Housing.building_count)"

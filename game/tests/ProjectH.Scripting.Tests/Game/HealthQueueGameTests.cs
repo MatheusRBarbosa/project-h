@@ -7,7 +7,7 @@ namespace ProjectH.Scripting.Tests.Game;
 // Spec 018 - Health queue and happiness. The month step (AC-1 to AC-10, AC-14) and Tuning (AC-13) are tested in
 // Simulation/HealthQueueTests.cs, the script side (AC-11, AC-12) in CityModules/HealthModuleTests.cs, with the description
 // table of spec 009 (CodeAssistance/DescriptionsTests.cs). The Godot side is checked as described in GodotProject.cs;
-// every Godot run there has a temporary APPDATA, never the player's user:// folder.
+// every Godot run there has a temporary user data folder, never the player's user:// folder.
 //
 // Where each criterion is checked:
 // - AC-15 [Scriptable]: HealthQueueGameTests below (game/tests/godot/spec018_health_queue.gd), plus the updated lists of

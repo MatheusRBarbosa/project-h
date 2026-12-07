@@ -9,7 +9,7 @@ extends "res://tests/godot/checks.gd"
 ## The description text is spec 020 N7's, written out here (GDScript cannot call BuiltinEnums.Describe); the xUnit
 ## criterion spec 020 AC-12 checks that BuiltinEnums.Describe returns the same text.
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec021_enum_code_assistance.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec021_enum_code_assistance.gd
 
 const EDITOR_SCENE := "res://UI/CodeEditor/CodeEditor.tscn"
 

@@ -23,7 +23,7 @@ extends "res://tests/godot/checks.gd"
 ## Pitch = asin(-forward.y), Yaw = atan2(-forward.x, -forward.z), Distance = y / sin(Pitch) and the focus is
 ## position + forward x Distance. Expected states come from Rig, a copy of C1 and C4 written here from the spec.
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec027_city_stage_and_camera.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec027_city_stage_and_camera.gd
 
 const CITY_STAGE_SCRIPT := "res://Stages/City/CityStage.cs"
 const CITY_NODE_SCRIPT := "res://Entities/City/CityNode.cs"

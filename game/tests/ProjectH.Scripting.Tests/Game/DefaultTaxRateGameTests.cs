@@ -4,7 +4,7 @@ namespace ProjectH.Scripting.Tests.Game;
 
 // Spec 022 - Default tax rate of 5 %. Tuning (AC-1) and the unchanged Scripting city (AC-2) are tested in
 // Simulation/DefaultTaxRateTests.cs. The Godot side is checked as described in GodotProject.cs; every Godot run there has a
-// temporary APPDATA, never the player's user:// folder.
+// temporary user data folder, never the player's user:// folder.
 //
 // Where each criterion is checked:
 // - AC-3 [Scriptable], with T2 (the inspector's revert value): DefaultTaxRateGameTests below

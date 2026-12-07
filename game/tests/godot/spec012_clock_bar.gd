@@ -15,7 +15,7 @@ extends "res://tests/godot/checks.gd"
 ##
 ## The bar's names are tried on the sandbox root first, then through %ClockBar (the bar may be a scene of its own).
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec012_clock_bar.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec012_clock_bar.gd
 
 const TEXT := "#1D1D1F"
 const SECONDARY_TEXT := "#6E6E73"

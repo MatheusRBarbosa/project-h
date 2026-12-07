@@ -12,7 +12,7 @@ extends "res://tests/godot/spec011_sandbox_and_editor_window.gd"
 ## This script does not run the checks of the script it extends: it reuses its helpers only. Its own run
 ## (`_run_all` below) runs the timed checks one after the other and reports them in the usual ##CHECK lines.
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec011_live_values.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec011_live_values.gd
 
 ## B4: a refresh happens every 0.5 s; AC-13 says "within about one second".
 const REFRESH_WAIT := 1.0

@@ -13,12 +13,12 @@ namespace ProjectH.Scripting.Tests.Game;
 // - by running the headless check scripts in game/tests/godot/ (GodotChecks), for what a criterion says
 //   about the running game. Each check of a script is shown as one xUnit test with the same name.
 //
-// The Godot-backed tests carry the trait Category=Godot. They need PowerShell 7 (pwsh), the Godot .NET
-// build that game/tools/godot.ps1 points to, and a built game assembly (`dotnet build game/ProjectH.sln`,
+// The Godot-backed tests carry the trait Category=Godot. They need bash, the Godot .NET build that
+// game/tools/godot.sh points to (GODOT4_MONO overrides it), and a built game assembly (`dotnet build game/ProjectH.sln`,
 // which `dotnet test game/ProjectH.sln` does first). Before anything else they run Godot's headless
 // import once (`--import`), so assets added since the last import are imported; that is the same command
 // the project documents, and like it, it writes Godot's own files (.godot/, *.import).
-// Every Godot run here has an application data folder of its own (HeadlessGodot.Run), so none touches the
+// Every Godot run here has user data, config and cache folders of its own (HeadlessGodot.Run), so none touches the
 // player's user:// folder, where the game keeps the player's code since spec 010.
 // To leave the Godot-backed tests out: dotnet test game/ProjectH.sln --filter "Category!=Godot".
 // To run the language tests alone:     dotnet test game/ProjectH.sln --filter "FullyQualifiedName!~Tests.Game".
@@ -123,7 +123,7 @@ internal sealed record GodotRun(string Arguments, int? ExitCode, IReadOnlyList<s
     }
 }
 
-/// <summary>Runs the game's Godot headless, through <c>game/tools/godot.ps1</c>, the one place that knows where Godot is.</summary>
+/// <summary>Runs the game's Godot headless, through <c>game/tools/godot.sh</c>, the one place that knows where Godot is.</summary>
 internal static class HeadlessGodot
 {
     /// <summary>A Godot run that has not ended after this long is stopped and fails its tests instead of hanging the suite.</summary>
@@ -163,15 +163,17 @@ internal static class HeadlessGodot
 
     /// <summary>
     /// Runs <c>godot --headless --path game</c> followed by <paramref name="arguments"/>.
-    /// Every run gets a fresh, empty application data folder of its own, deleted afterwards. On Windows Godot puts
-    /// <c>user://</c> (and the editor's own settings) under <c>%APPDATA%</c>, which is pointed there. Since spec 010
+    /// Every run gets a fresh, empty folder of its own, deleted afterwards, and Godot's per-user folders are pointed
+    /// inside it: on Linux Godot puts <c>user://</c> under <c>$XDG_DATA_HOME</c>, the editor's settings under
+    /// <c>$XDG_CONFIG_HOME</c> and its cache under <c>$XDG_CACHE_HOME</c>; on Windows all of it is under
+    /// <c>%APPDATA%</c>. All four variables are set (see <see cref="Isolate"/>). Since spec 010
     /// the game reads and writes the player's code in <c>user://project</c>; this way no test run, the headless run
     /// of the main scene included, ever reads or writes the player's real save, or anything else of the player's
     /// in <c>user://</c>. The import then runs with the editor's default settings.
     /// </summary>
     public static GodotRun Run(params string[] arguments)
     {
-        var appData = Path.Combine(Path.GetTempPath(), "ProjectH-tests", "appdata-" + Guid.NewGuid().ToString("N"));
+        var appData = Path.Combine(Path.GetTempPath(), "ProjectH-tests", "userdata-" + Guid.NewGuid().ToString("N"));
         try
         {
             Directory.CreateDirectory(appData);
@@ -196,8 +198,8 @@ internal static class HeadlessGodot
 
     private static GodotRun Start(string[] arguments, string appData)
     {
-        var wrapper = GameFiles.PathOf("tools/godot.ps1");
-        var start = new ProcessStartInfo("pwsh")
+        var wrapper = GameFiles.PathOf("tools/godot.sh");
+        var start = new ProcessStartInfo(wrapper)
         {
             RedirectStandardOutput = true,
             RedirectStandardError = true,
@@ -209,9 +211,9 @@ internal static class HeadlessGodot
             WorkingDirectory = GameFiles.Root,
         };
 
-        start.Environment["APPDATA"] = appData;
+        Isolate(start, appData);
 
-        string[] all = ["-NoProfile", "-File", wrapper, "--headless", "--path", GameFiles.Root, .. arguments];
+        string[] all = ["--headless", "--path", GameFiles.Root, .. arguments];
         foreach (var argument in all)
         {
             start.ArgumentList.Add(argument);
@@ -241,7 +243,7 @@ internal static class HeadlessGodot
         catch (Win32Exception exception)
         {
             throw new InvalidOperationException(
-                $"Could not start PowerShell 7 (pwsh) to run {wrapper}: {exception.Message}. The Godot-backed tests need pwsh on PATH.",
+                $"Could not start {wrapper}: {exception.Message}. The Godot-backed tests need it to exist and be executable (chmod +x), with bash on PATH.",
                 exception);
         }
 
@@ -264,6 +266,28 @@ internal static class HeadlessGodot
         lock (output)
         {
             return new GodotRun(shown, process.ExitCode, output.ToArray());
+        }
+    }
+
+    /// <summary>
+    /// Points every folder Godot keeps per user into <paramref name="root"/>: <c>XDG_DATA_HOME</c> (<c>user://</c>,
+    /// under <c>godot/app_userdata/</c>), <c>XDG_CONFIG_HOME</c> (editor settings) and <c>XDG_CACHE_HOME</c> (editor
+    /// cache) on Linux and the BSDs, <c>APPDATA</c> on Windows. Godot only reads the XDG variables when they hold an
+    /// absolute path, which these do.
+    /// </summary>
+    private static void Isolate(ProcessStartInfo start, string root)
+    {
+        foreach (var (variable, folder) in new[]
+                 {
+                     ("XDG_DATA_HOME", "data"),
+                     ("XDG_CONFIG_HOME", "config"),
+                     ("XDG_CACHE_HOME", "cache"),
+                     ("APPDATA", "appdata"),
+                 })
+        {
+            var path = Path.Combine(root, folder);
+            Directory.CreateDirectory(path);
+            start.Environment[variable] = path;
         }
     }
 }

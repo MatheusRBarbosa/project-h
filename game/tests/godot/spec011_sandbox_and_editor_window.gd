@@ -23,7 +23,7 @@ extends "res://tests/godot/checks.gd"
 ##   the way a real key press arrives;
 ## - texts in a box are the visible labels inside that box, in tree order, the way a player sees them.
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec011_sandbox_and_editor_window.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec011_sandbox_and_editor_window.gd
 
 const SANDBOX_SCRIPT := "res://Stages/Sandbox/Sandbox.cs"
 const CITY_SCRIPT := "res://Entities/City/CityNode.cs"

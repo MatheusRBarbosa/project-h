@@ -103,7 +103,7 @@ Check two things on every render:
 6. Look at your work: take a viewport screenshot from a three-quarter angle and from the top, and fix what looks wrong before exporting. A model you have not looked at is not finished.
 7. Save the source to `blender/<category>/<name>.blend`.
 8. Export to `game/assets/models/<category>/<name>.glb` with the settings in the style guide.
-9. Run `./game/tools/godot.ps1 --headless --path game --import` (from Bash: `pwsh -File game/tools/godot.ps1 --headless --path game --import`) and check the output for import errors on your file.
+9. Run `./game/tools/godot.sh --headless --path game --import` and check the output for import errors on your file.
 
 Blender MCP tools usually let you run Python in Blender. Prefer short, single-purpose scripts you can check step by step over one long script, and query the scene after each step to confirm it did what you meant (object count, dimensions, triangle count).
 

@@ -2,7 +2,7 @@ extends "res://tests/godot/checks.gd"
 ## Spec 027 AC-15 [Scriptable] Overflow. A run of its own, so that "with no error printed" can be judged from
 ## everything this run prints (the xUnit side, CityStageOverflowTests, reads it).
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec027_overflow.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec027_overflow.gd
 
 ## 41 x 41 cells (spec 026 AC-14).
 const CELLS := 1681

@@ -19,7 +19,7 @@ extends "res://tests/godot/checks.gd"
 ## AC-20 checks that set the city to 0) build a copy of the sandbox and use its %City and the editor inside it,
 ## %CodeEditor, reached through %CodeEditorWindow. The checks that do not touch the city still build the code editor on its own (spec 011 C4).
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec007_city_node_and_modules_panel.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec007_city_node_and_modules_panel.gd
 
 const EDITOR_SCENE := "res://UI/CodeEditor/CodeEditor.tscn"
 const CITY_SCRIPT := "res://Entities/City/CityNode.cs"

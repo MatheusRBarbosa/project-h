@@ -15,7 +15,7 @@ extends "res://tests/godot/spec012_clock_live.gd"
 ## has passed, only on whether the bar moved. Like spec012_clock_live.gd, this script runs only its own timed checks
 ## (`_run_all` below), reusing the helpers of the scripts it extends.
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec013_month_progress_live.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec013_month_progress_live.gd
 
 const MONTH_BAR_HEIGHT := 3.0
 const MONTH_BAR_HEIGHT_TOLERANCE := 0.5

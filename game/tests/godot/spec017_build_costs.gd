@@ -8,9 +8,9 @@ extends "res://tests/godot/checks.gd"
 ##
 ## As in spec 015's and 016's checks: every check builds its own copy of the sandbox (open_sandbox in checks.gd) with a
 ## save folder of its own; "apply" is emitting %ApplyButton's `pressed`; the passing of time is %ClockBar.Advance(seconds),
-## 10 seconds a month at 1x. Run headless with a temporary APPDATA (the xUnit side does):
+## 10 seconds a month at 1x. Run headless with a temporary user data folder (the xUnit side does):
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec017_build_costs.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec017_build_costs.gd
 
 ## Spec 007 N2 and spec 016 AC-21: every exported property of %City. Spec 017 adds none (B5, Contract); spec 018 AC-15
 ## adds HealthRooms and HealthTreatmentRate; spec 019 adds HousingAvailability.

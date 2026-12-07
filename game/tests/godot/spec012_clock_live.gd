@@ -19,7 +19,7 @@ extends "res://tests/godot/spec012_clock_bar.gd"
 ## This script does not run the checks of the script it extends: it reuses its helpers only. Its own run
 ## (`_run_all` below) runs the timed checks one after the other and reports them in the usual ##CHECK lines.
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec012_clock_live.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec012_clock_live.gd
 
 const BUTTON_SIZE := Vector2(24, 24)
 ## Spec 013 ("Changes to earlier specs") replaces U1's and AC-18's 6 px and 36 px with 4 px and 40 px.

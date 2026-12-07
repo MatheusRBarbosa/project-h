@@ -9,7 +9,7 @@ extends "res://tests/godot/checks.gd"
 ## have no name: they are the panels that hold %CodeInput and %Console (AC-10: "the code area" card and
 ## "the Console" card), found as the nearest panel above each.
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec003_verify_cards.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec003_verify_cards.gd
 
 const EDITOR_SCENE := "res://UI/CodeEditor/CodeEditor.tscn"
 

@@ -3,7 +3,7 @@ extends "res://tests/godot/checks.gd"
 ## judged from everything this run prints (the xUnit side, SandboxStillWorksTests, reads it). The other half of AC-28,
 ## "the existing checks of specs 011 to 025 that load it still pass", is those checks themselves.
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec027_sandbox_alone.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec027_sandbox_alone.gd
 
 
 func AC28_the_sandbox_loads_with_its_City_module_boxes_editor_window_and_clock_bar() -> void:

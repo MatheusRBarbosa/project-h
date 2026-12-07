@@ -21,7 +21,7 @@ extends "res://tests/godot/checks.gd"
 ## The text of a new file is F8's, written out here (GDScript cannot call ProjectFiles); AC-4 checks that it
 ## is what ProjectFiles.NewClassSource returns.
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec008_new_files.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec008_new_files.gd
 
 const EDITOR_SCENE := "res://UI/CodeEditor/CodeEditor.tscn"
 

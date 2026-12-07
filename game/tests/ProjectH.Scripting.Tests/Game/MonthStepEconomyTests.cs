@@ -8,7 +8,7 @@ namespace ProjectH.Scripting.Tests.Game;
 // Simulation/CitySimulationTests.cs, Tuning (AC-15) in Simulation/TuningTests.cs, SeededRandom (AC-16) in
 // Simulation/SeededRandomTests.cs, the script variables (AC-17, AC-18) in CityModules/EconomyVariablesTests.cs with the
 // description table of spec 009 (CodeAssistance/DescriptionsTests.cs). The Godot side is checked in the two ways
-// described in GodotProject.cs; every Godot run there has a temporary APPDATA, never the player's user:// folder.
+// described in GodotProject.cs; every Godot run there has a temporary user data folder, never the player's user:// folder.
 //
 // Where each criterion is checked:
 // - AC-19, AC-20, AC-21, AC-21b: MonthStepEconomyTests (spec016_month_step.gd). AC-21 also through the updated lists of

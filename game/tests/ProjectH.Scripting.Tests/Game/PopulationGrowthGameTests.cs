@@ -6,7 +6,7 @@ namespace ProjectH.Scripting.Tests.Game;
 // Spec 019 - Population growth and housing. The month step (AC-1 to AC-9) and Tuning (AC-11) are tested in
 // Simulation/PopulationGrowthTests.cs, the script side (AC-10) in CityModules/HousingAvailabilityTests.cs, with the
 // description table of spec 009 (CodeAssistance/DescriptionsTests.cs). The Godot side is checked as described in
-// GodotProject.cs; every Godot run there has a temporary APPDATA, never the player's user:// folder.
+// GodotProject.cs; every Godot run there has a temporary user data folder, never the player's user:// folder.
 //
 // Where each criterion is checked:
 // - AC-12 [Scriptable]: PopulationGrowthGameTests below (game/tests/godot/spec019_population_growth.gd), plus the updated

@@ -24,7 +24,7 @@ extends "res://tests/godot/checks.gd"
 ## - A2's own checks (several months in one frame, a Runtime error and the next month) are retired: B6 and B7 replace
 ##   A2, and spec031_run_apply_stop_buttons.gd checks them (AC-9, AC-11 to AC-13).
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec015_apply_and_monthly_routine.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec015_apply_and_monthly_routine.gd
 
 const EDITOR_SCENE := "res://UI/CodeEditor/CodeEditor.tscn"
 

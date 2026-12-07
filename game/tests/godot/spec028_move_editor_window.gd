@@ -23,7 +23,7 @@ extends "res://tests/godot/checks.gd"
 ## in an input handler, a resize handler or the next frame. So this script runs its checks with `await` (_run_all below),
 ## as spec014_window_fit.gd does; it resets the root window's size and minimum size after every check.
 ##
-##   ./game/tools/godot.ps1 --headless --path game --script res://tests/godot/spec028_move_editor_window.gd
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec028_move_editor_window.gd
 
 const EDITOR_WINDOW_SCENE := "res://UI/EditorWindow/EditorWindow.tscn"
 
