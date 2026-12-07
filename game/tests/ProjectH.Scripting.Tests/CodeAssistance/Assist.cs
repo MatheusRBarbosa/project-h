@@ -35,8 +35,8 @@ internal static class Assist
         "    function update(dt):\n" +
         "        return dt";
 
-    /// <summary>The module names, in the order of spec 006 M1; spec 033 A1 adds Administration seventh.</summary>
-    public static readonly string[] ModuleNames = ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration"];
+    /// <summary>The module names, in the order of spec 006 M1; spec 033 A1 adds Administration seventh, spec 035 A1 Utilities eighth.</summary>
+    public static readonly string[] ModuleNames = ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities"];
 
     /// <summary>The marked text without its caret, and the caret's 1-based line and column.</summary>
     public static (string Text, int Line, int Column) Caret(string marked)

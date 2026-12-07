@@ -236,6 +236,11 @@ func _city_b(sandbox: Node) -> Node:
 			missing = true
 			continue
 		city.set(name, CITY_B[name] if CITY_B.has(name) else (0 if WHOLE.has(name) else 0.0))
+	# Spec 035 (D-122, "as done for spec 016's city B"): city B has no plant, so its utility is bought by itself at the
+	# import price; the prices are zeroed so the money of this spec's step holds. Absent before spec 035 is built.
+	for price: String in ["EconomyUtilityImportPrice", "EconomyUtilityExportPrice"]:
+		if price in city:
+			city.set(price, 0.0)
 	return null if missing else city
 
 

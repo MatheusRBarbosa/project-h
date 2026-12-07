@@ -48,6 +48,11 @@ func AC3_a_City_node_made_from_its_script_has_the_three_tax_rates_at_5() -> void
 	city.free()
 
 
+## Restated by spec 035 (C2): a new City node also starts the two utility prices at UtilityImportPrice (15) and
+## UtilityExportPrice (5); spec 035's own checks (spec035_utilities.gd, AC-20) read them, so they are left out here.
+const UTILITY_PRICES: Array[String] = ["EconomyUtilityImportPrice", "EconomyUtilityExportPrice"]
+
+
 func AC3_every_other_exported_value_of_a_new_City_node_is_0() -> void:
 	var city := _new_city()
 	if city == null:
@@ -57,11 +62,11 @@ func AC3_every_other_exported_value_of_a_new_City_node_is_0() -> void:
 		if not exported.has(name):
 			problem("A City node made from its script does not export %s." % name)
 	for name: String in exported:
-		if TAX_RATES.has(name):
+		if TAX_RATES.has(name) or UTILITY_PRICES.has(name):
 			continue
 		var value: Variant = city.get(name)
 		var zero: bool = (typeof(value) == TYPE_INT or typeof(value) == TYPE_FLOAT) and value == 0
-		expect(zero, "%s of a City node made from its script is %s; every value other than the three tax rates starts at 0." % [name, value])
+		expect(zero, "%s of a City node made from its script is %s; every value other than the three tax rates (and spec 035's two utility prices) starts at 0." % [name, value])
 	city.free()
 
 

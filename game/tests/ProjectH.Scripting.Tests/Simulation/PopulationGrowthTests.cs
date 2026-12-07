@@ -26,7 +26,8 @@ public class PopulationGrowthTests
         public int Next(int minInclusive, int maxInclusive) => minInclusive;
     }
 
-    private static void Step(CityState city) => new CitySimulation(new LowestRandom()).Step(city);
+    // Spec 035 AC-18: the city has the utility it needs.
+    private static void Step(CityState city) => new CitySimulation(new LowestRandom()).Step(Utility.OrderConsumption(city));
 
     private static CityState CityOf(int count, int growth, int houses, Action<CityState>? more = null)
         => City.Make(city =>

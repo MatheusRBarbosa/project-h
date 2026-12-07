@@ -661,6 +661,10 @@ public class BuiltinEnumsListTests
         ("ZoneType", "HOUSING", "Houses, where people live."),
         ("ZoneType", "COMMERCIAL", "Commercial buildings: the shops."),
         ("ZoneType", "INDUSTRY", "Industry buildings: workshops that make goods."),
+        // Spec 035 F5: the fourth built-in enum, SurplusMode (B1).
+        ("SurplusMode", "", "What happens to utility left over each month. Use one with Utilities.set_surplus."),
+        ("SurplusMode", "WASTE", "Left-over utility is not used and is lost."),
+        ("SurplusMode", "SELL", "Left-over utility is sold at Economy.utility_export_price."),
     ];
 
     /// <summary>N7 "Changed" (CityModules.Describe). The same texts are in DescriptionsTests.TableD.</summary>
@@ -703,10 +707,12 @@ public class BuiltinEnumsListTests
         var all = BuiltinEnums.All;
 
         Assert.NotNull(all);
-        Assert.Equal(["TaxType", "ServiceType", "ZoneType"], all.Select(info => info.Name).ToArray());
+        // Restated by spec 035 (B1): SurplusMode comes fourth.
+        Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode"], all.Select(info => info.Name).ToArray());
         Assert.Equal(["HOUSING", "COMMERCIAL", "INDUSTRY"], all[0].Members.ToArray());
         Assert.Equal(["HEALTH"], all[1].Members.ToArray());
         Assert.Equal(["HOUSING", "COMMERCIAL", "INDUSTRY"], all[2].Members.ToArray());
+        Assert.Equal(["WASTE", "SELL"], all[3].Members.ToArray());
     }
 
     [Fact]

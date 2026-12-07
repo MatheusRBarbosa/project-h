@@ -33,18 +33,25 @@ const TOGGLE_ACTION := "toggle_code_editor"
 ## adds employment_rate, stock and Industry's revenue, each last in its module; spec 017 adds build_cost last in Housing,
 ## Commercial, Industry and Health; spec 019 adds availability before Housing's build_cost). Spec 033 A1, D2 adds
 ## Administration seventh, with district_count; it has no inspector property (A6), so PROPERTIES has no group for it.
-const MODULES: Array[String] = ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration"]
+## Spec 035 A1, F3 adds Utilities eighth (and C1 the two prices last in Economy); F1 gives it one inspector property,
+## UtilitiesPlantCount, and the prices EconomyUtilityImportPrice and EconomyUtilityExportPrice.
+const MODULES: Array[String] = ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities"]
 const VARIABLES := {
 	"Population": ["count", "growth", "happiness", "employment_rate"],
 	"Economy": ["budget", "income", "expenses", "profit", "housing_tax_rate", "commercial_tax_rate", "industry_tax_rate",
-			"tax_revenue", "maintenance_cost"],
+			"tax_revenue", "maintenance_cost", "utility_import_price", "utility_export_price"],
 	"Housing": ["demand", "capacity", "building_count", "availability", "build_cost"],
 	"Commercial": ["demand", "capacity", "building_count", "jobs", "revenue", "stock", "build_cost"],
 	"Industry": ["demand", "capacity", "building_count", "production", "jobs", "revenue", "build_cost"],
 	"Health": ["demand", "capacity", "building_count", "staff_count", "waiting_time", "unattended_patients", "budget",
 			"operational_cost", "rooms", "treatment_rate", "build_cost"],
 	"Administration": ["district_count"],
+	"Utilities": ["consumption", "production", "imported", "exported", "wasted", "shortage", "supply", "essential_supply",
+			"self_supplied", "ordered", "plant_count", "plant_cost", "surplus_mode", "export_revenue"],
 }
+
+## Spec 035 A2: the Utilities values that are not 0 when every property of %City is 0 and no month has passed.
+const UTILITIES_NOT_ZERO_TEXTS := {"plant_cost": "2000", "surplus_mode": "SurplusMode.WASTE", "self_supplied": "false"}
 
 ## Spec 017 B2, B5: build_cost is not a value of the city, so it shows the module's build cost even when every value of
 ## %City is 0.
@@ -54,7 +61,8 @@ const BUILD_COST_TEXTS := {"Housing": "500", "Commercial": "1000", "Industry": "
 const PROPERTIES := {
 	"Population": ["PopulationCount", "PopulationGrowth", "PopulationHappiness", "PopulationEmploymentRate"],
 	"Economy": ["EconomyBudget", "EconomyIncome", "EconomyExpenses", "EconomyHousingTaxRate", "EconomyCommercialTaxRate",
-			"EconomyIndustryTaxRate", "EconomyTaxRevenue", "EconomyMaintenanceCost"],
+			"EconomyIndustryTaxRate", "EconomyTaxRevenue", "EconomyMaintenanceCost", "EconomyUtilityImportPrice",
+			"EconomyUtilityExportPrice"],
 	"Housing": ["HousingDemand", "HousingCapacity", "HousingBuildingCount", "HousingAvailability"],
 	"Commercial": ["CommercialDemand", "CommercialCapacity", "CommercialBuildingCount", "CommercialJobs", "CommercialRevenue",
 			"CommercialStock"],
@@ -62,12 +70,13 @@ const PROPERTIES := {
 			"IndustryRevenue"],
 	"Health": ["HealthDemand", "HealthCapacity", "HealthBuildingCount", "HealthStaffCount", "HealthWaitingTime",
 			"HealthUnattendedPatients", "HealthBudget", "HealthBaseCost", "HealthBaseSalary", "HealthRooms", "HealthTreatmentRate"],
+	"Utilities": ["UtilitiesPlantCount"],
 }
 
-## The whole values of spec 006 M1 (and of specs 016, 018, 019): `int`. Every other property is a `float`.
+## The whole values of spec 006 M1 (and of specs 016, 018, 019, 035): `int`. Every other property is a `float`.
 const WHOLE: Array[String] = ["PopulationCount", "PopulationGrowth", "HousingBuildingCount", "CommercialBuildingCount",
 		"CommercialJobs", "IndustryBuildingCount", "IndustryJobs", "HealthBuildingCount", "HealthStaffCount",
-		"HealthUnattendedPatients", "CommercialStock", "HealthRooms", "HousingAvailability"]
+		"HealthUnattendedPatients", "CommercialStock", "HealthRooms", "HousingAvailability", "UtilitiesPlantCount"]
 
 ## The city of spec 006 AC-1, as the node's properties.
 const SPEC006_AC1_CITY := {
@@ -85,19 +94,23 @@ const SPEC006_AC1_CITY := {
 	"HealthRooms": 0, "HealthTreatmentRate": 0.0,
 	# Spec 019: not in spec 006 AC-1's city either, so 0.
 	"HousingAvailability": 0,
+	# Spec 035: not in spec 006 AC-1's city either, so 0.
+	"EconomyUtilityImportPrice": 0.0, "EconomyUtilityExportPrice": 0.0, "UtilitiesPlantCount": 0,
 }
 
 ## CityModules.ReadText of each variable of the city of spec 006 AC-1, in the order of VARIABLES (the print form of
 ## spec 001 R4). profit = 900 - 650; operational_cost = 1000 + 14 x 50 + 200.
 const SPEC006_AC1_TEXTS := {
 	"Population": ["1200", "15", "72.5", "0"],
-	"Economy": ["5000", "900", "650", "250", "10", "12.5", "8", "300", "120"],
+	"Economy": ["5000", "900", "650", "250", "10", "12.5", "8", "300", "120", "0", "0"],
 	"Housing": ["40", "85", "30", "0", "500"],
 	"Commercial": ["25", "60", "12", "340", "410.5", "0", "1000"],
 	"Industry": ["18", "70", "6", "950", "210", "0", "1500"],
 	"Health": ["33", "90", "2", "14", "3.5", "7", "200", "1900", "0", "0", "3000"],
 	# Spec 033: the sandbox's city has no districts.
 	"Administration": ["0"],
+	# Spec 035: no month has passed, so every Utilities value is a new city's.
+	"Utilities": ["0", "0", "0", "0", "0", "0", "0", "0", "false", "0", "0", "2000", "SurplusMode.WASTE", "0"],
 }
 
 ## AC-12: a value too long for its row, and its print form.
@@ -295,8 +308,8 @@ func AC5_after_the_run_the_housing_box_and_the_modules_panel_show_5_at_their_nex
 
 # --- Module boxes (AC-7 to AC-12) ------------------------------------------------------------------
 
-## Restated by spec 033 (D2): seven boxes.
-func AC7_ModuleBoxes_has_exactly_seven_direct_children_each_a_PanelContainer() -> void:
+## Restated by spec 033 (D2): seven boxes. Restated by spec 035 (F3): eight boxes.
+func AC7_ModuleBoxes_has_exactly_eight_direct_children_each_a_PanelContainer() -> void:
 	var holder := _in_sandbox(open_sandbox(), "ModuleBoxes")
 	if holder == null:
 		return
@@ -305,10 +318,10 @@ func AC7_ModuleBoxes_has_exactly_seven_direct_children_each_a_PanelContainer() -
 		kinds.append("%s (%s)" % [child.name, child.get_class()])
 		if not child is PanelContainer:
 			problem("%%ModuleBoxes has the direct child %s, a %s: every direct child is a box, a PanelContainer." % [child.name, child.get_class()])
-	expect_eq(holder.get_child_count(), 7, "Number of direct children of %%ModuleBoxes (%s)" % [kinds])
+	expect_eq(holder.get_child_count(), 8, "Number of direct children of %%ModuleBoxes (%s)" % [kinds])
 
 
-func AC7_seven_boxes_titled_like_the_modules_in_order() -> void:
+func AC7_eight_boxes_titled_like_the_modules_in_order() -> void:
 	var sandbox := open_sandbox()
 	if _in_sandbox(sandbox, "ModuleBoxes") == null:
 		return
@@ -517,16 +530,17 @@ func AC14_values_are_jetbrains_mono_regular_13_secondary_and_right_aligned() -> 
 # --- Module boxes: layout at the default window size (AC-15, as B5 states it) ----------------------
 
 ## Restated by spec 033 (D2): seven boxes in three rows; Administration alone at the left of the third row, which ends
-## 8 units above the bottom edge.
-func AC15_B5_seven_equal_boxes_in_three_columns_and_three_rows_8px_apart_below_the_top_band() -> void:
+## 8 units above the bottom edge. Restated by spec 035 (F3): eight boxes, Utilities beside Administration in the middle
+## of the third row.
+func AC15_B5_eight_equal_boxes_in_three_columns_and_three_rows_8px_apart_below_the_top_band() -> void:
 	var sandbox := open_sandbox()
 	if sandbox == null or _in_sandbox(sandbox, "ModuleBoxes") == null:
 		return
 	if not _laid_out_at_default_size(sandbox):
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 7:
-		problem("Expected seven boxes under %%ModuleBoxes, found %d." % boxes.size())
+	if boxes.size() != 8:
+		problem("Expected eight boxes under %%ModuleBoxes, found %d." % boxes.size())
 		return
 	var area := sandbox.get_global_rect()
 	var rects: Array[Rect2] = []
@@ -538,7 +552,7 @@ func AC15_B5_seven_equal_boxes_in_three_columns_and_three_rows_8px_apart_below_t
 	_expect_near(size.x, (area.size.x - 4 * GAP) / 3.0, "Box 1's width (a third of what the 8 px edges and gaps leave)")
 	_expect_near(size.y, (area.size.y - TOP_BAND - 3 * GAP) / 3.0,
 			"Box 1's height (a third of what the top band, the gaps and the bottom edge leave)")
-	for index in 7:
+	for index in 8:
 		var rect := rects[index]
 		var what := "Box %d (%s)" % [index + 1, MODULES[index]]
 		_expect_near(rect.size.x, size.x, "%s, width (the same as the first box's)" % what)
@@ -1497,6 +1511,8 @@ func _rows(sandbox: Node, module: String) -> Dictionary:
 
 ## What a box shows next to `variable` when every value of %City is 0: "0", or the build cost (spec 017 B5).
 func _text_at_zero(module: String, variable: String) -> String:
+	if module == "Utilities":
+		return UTILITIES_NOT_ZERO_TEXTS.get(variable, "0")
 	return BUILD_COST_TEXTS[module] if variable == "build_cost" else "0"
 
 

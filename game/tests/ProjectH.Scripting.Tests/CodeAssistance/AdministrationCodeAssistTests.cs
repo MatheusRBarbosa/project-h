@@ -16,7 +16,8 @@ public class AdministrationCodeAssistTests
     private const string ValueStart = "Keyword: true false null not; Function: print wait_month";
     private const string AdministrationMembers = "Attribute: district_count; Method: create_district set_zones";
     private const string ZoneMembers = "EnumMember: HOUSING COMMERCIAL INDUSTRY";
-    private const string EnumNames = "Enum: TaxType ServiceType ZoneType";
+    // Restated by spec 035 (F4): SurplusMode too.
+    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode";
 
     // ---- AC-24: import lines ----
 
@@ -39,7 +40,7 @@ public class AdministrationCodeAssistTests
     {
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "Administration" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health", "import Administration\nimport |");
+        Suggests("Module: Population Economy Housing Commercial Industry Health Utilities", "import Administration\nimport |"); // Utilities: spec 035
     }
 
     [Fact]

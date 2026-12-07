@@ -63,10 +63,10 @@ public class AdministrationSandboxBoxesTests
 
     private static void Check([CallerMemberName] string check = "") => GodotChecks.Of(CheckScript).ShouldPass(check);
 
-    [Fact] public void AC23_at_1920_by_1080_Administration_is_the_seventh_box_alone_at_the_left_of_a_third_row() => Check();
-    [Fact] public void AC23_at_1920_by_1080_all_seven_boxes_show_every_row_inside_the_box_with_no_scrolling() => Check();
-    [Fact] public void AC23_at_1152_by_648_Administration_is_the_seventh_box_alone_at_the_left_of_a_third_row() => Check();
-    [Fact] public void AC23_at_1152_by_648_all_seven_boxes_show_every_row_inside_the_box_with_no_scrolling() => Check();
+    [Fact] public void AC23_at_1920_by_1080_Administration_is_the_seventh_box_at_the_left_of_the_third_row() => Check();
+    [Fact] public void AC23_at_1920_by_1080_all_eight_boxes_show_every_row_inside_the_box_with_no_scrolling() => Check();
+    [Fact] public void AC23_at_1152_by_648_Administration_is_the_seventh_box_at_the_left_of_the_third_row() => Check();
+    [Fact] public void AC23_at_1152_by_648_all_eight_boxes_show_every_row_inside_the_box_with_no_scrolling() => Check();
 
     /// <summary>A check added to the script without a test here would run and fail unseen.</summary>
     [Fact]

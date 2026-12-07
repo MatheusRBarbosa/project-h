@@ -26,6 +26,8 @@ public class DescriptionsTests
     /// Spec 020 (N7 "Changed"): the texts of set_tax_rate, set_budget, the three tax rates and Health.budget are replaced
     /// by ones that show the enum form (TaxType.HOUSING, ServiceType.HEALTH).
     /// Spec 033 (table D4): Administration, district_count, create_district and set_zones are added.
+    /// Spec 035 (table F5): Economy's utility_import_price and utility_export_price and the Utilities module are added, and
+    /// the texts of Economy's income and expenses are replaced.
     /// </summary>
     public static readonly (string Module, string Member, string Text)[] TableD =
     [
@@ -36,14 +38,16 @@ public class DescriptionsTests
         ("Population", "employment_rate", "The percentage of people who have a job."),
         ("Economy", "", "The city's money: what comes in, what goes out, and the tax rates you choose."),
         ("Economy", "budget", "The money the city has available to spend right now."),
-        ("Economy", "income", "The money that came into the city last month, from taxes."),
-        ("Economy", "expenses", "The money the city spent last month: upkeep of its buildings plus health care."),
+        ("Economy", "income", "The money that came into the city last month, from taxes and utility sold."),
+        ("Economy", "expenses", "The money the city spent last month: upkeep of its buildings, health care and utility bought by itself."),
         ("Economy", "profit", "Income minus expenses. Below 0 means the city spends more than it earns."),
         ("Economy", "housing_tax_rate", "Tax on houses, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.HOUSING, rate)."),
         ("Economy", "commercial_tax_rate", "Tax on commercial buildings, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.COMMERCIAL, rate)."),
         ("Economy", "industry_tax_rate", "Tax on industry, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.INDUSTRY, rate)."),
         ("Economy", "tax_revenue", "The money the city collects from taxes."),
         ("Economy", "maintenance_cost", "What the city pays every month to keep its buildings standing."),
+        ("Economy", "utility_import_price", "Money paid for each unit of utility bought from outside."),
+        ("Economy", "utility_export_price", "Money received for each unit of utility sold."),
         ("Economy", "set_tax_rate", "Sets a tax rate, 0 to 100, for one TaxType. Example: Economy.set_tax_rate(TaxType.HOUSING, 8)"),
         ("Economy", "set_budget", "Puts extra money, 0 or more, into a service. Example: Economy.set_budget(ServiceType.HEALTH, 250)"),
         ("Housing", "", "The houses where the people of the city live."),
@@ -94,6 +98,25 @@ public class DescriptionsTests
         ("Administration", "district_count", "How many districts the city has."),
         ("Administration", "create_district", "Creates a district called name on cells (x1, z1) to (x2, z2) for the zones given. False if the name or area is taken."),
         ("Administration", "set_zones", "Changes the building types the district called name allows. Buildings already there stay. False if no such district."),
+        ("Utilities", "", "The city's energy and water as one resource. Buildings use it and plants make it; short of it, the city works less."),
+        ("Utilities", "consumption", "Utility the city's buildings used this month, in units."),
+        ("Utilities", "production", "Utility the city's plants made this month, in units."),
+        ("Utilities", "imported", "Utility bought from outside and used this month, in units, including what was bought by itself before the first plant."),
+        ("Utilities", "exported", "Utility sold this month, in units."),
+        ("Utilities", "wasted", "Utility left over this month that was neither used nor sold, in units."),
+        ("Utilities", "shortage", "Utility the city needed this month but did not have, in units. 0 when there was enough."),
+        ("Utilities", "supply", "Percentage of utility need met this month for all but essential buildings, 0 to 100. Shops and industry work at it."),
+        ("Utilities", "essential_supply", "Percentage of utility need met this month for hospitals, fire and police stations, 0 to 100. They are served first."),
+        ("Utilities", "self_supplied", "False until the first utility plant is built. Until then, missing utility is bought by itself and paid in expenses."),
+        ("Utilities", "ordered", "Utility already bought for the next month, in units."),
+        ("Utilities", "plant_count", "Number of utility plants."),
+        ("Utilities", "plant_cost", "What one utility plant costs to build."),
+        ("Utilities", "surplus_mode", "What happens to utility left over: SurplusMode.WASTE or SurplusMode.SELL."),
+        ("Utilities", "export_revenue", "Money made this month by selling utility."),
+        ("Utilities", "build_plant", "Builds one utility plant for its cost, at least 2 cells from every house. Returns false without the money or a cell."),
+        ("Utilities", "remove_plant", "Removes one utility plant. Returns false if there is none."),
+        ("Utilities", "buy", "Buys utility at Economy.utility_import_price, paid now, used next month only. Returns false if the budget is too small."),
+        ("Utilities", "set_surplus", "Chooses what happens to utility left over each month: SurplusMode.SELL sells it, SurplusMode.WASTE lets it go."),
     ];
 
     public static TheoryData<string, string, string> TableDRows()

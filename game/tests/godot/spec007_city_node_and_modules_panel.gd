@@ -27,14 +27,17 @@ const CITY_SCRIPT := "res://Entities/City/CityNode.cs"
 ## N2: the six inspector groups, in order, and the exported properties of each. Spec 016 AC-21 adds
 ## PopulationEmploymentRate, CommercialStock and IndustryRevenue, each in its module's group; spec 018 AC-15 adds
 ## HealthRooms and HealthTreatmentRate to the Health group; spec 019 adds HousingAvailability to the Housing group.
-const MODULES: Array[String] = ["Population", "Economy", "Housing", "Commercial", "Industry", "Health"]
+## Spec 035 F1 adds EconomyUtilityImportPrice and EconomyUtilityExportPrice after EconomyMaintenanceCost, and a seventh
+## group, "Utilities", after Health, with UtilitiesPlantCount.
+const MODULES: Array[String] = ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Utilities"]
 ## Spec 033 D1: the Modules panel's sections, the modules of CityModules.All in order: the six inspector groups and then
-## Administration, which has no inspector property (A6).
-const SECTIONS: Array[String] = ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration"]
+## Administration, which has no inspector property (A6). Spec 035 F2: then Utilities.
+const SECTIONS: Array[String] = ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities"]
 const PROPERTIES := {
 	"Population": ["PopulationCount", "PopulationGrowth", "PopulationHappiness", "PopulationEmploymentRate"],
 	"Economy": ["EconomyBudget", "EconomyIncome", "EconomyExpenses", "EconomyHousingTaxRate", "EconomyCommercialTaxRate",
-			"EconomyIndustryTaxRate", "EconomyTaxRevenue", "EconomyMaintenanceCost"],
+			"EconomyIndustryTaxRate", "EconomyTaxRevenue", "EconomyMaintenanceCost", "EconomyUtilityImportPrice",
+			"EconomyUtilityExportPrice"],
 	"Housing": ["HousingDemand", "HousingCapacity", "HousingBuildingCount", "HousingAvailability"],
 	"Commercial": ["CommercialDemand", "CommercialCapacity", "CommercialBuildingCount", "CommercialJobs", "CommercialRevenue",
 			"CommercialStock"],
@@ -42,17 +45,20 @@ const PROPERTIES := {
 			"IndustryRevenue"],
 	"Health": ["HealthDemand", "HealthCapacity", "HealthBuildingCount", "HealthStaffCount", "HealthWaitingTime",
 			"HealthUnattendedPatients", "HealthBudget", "HealthBaseCost", "HealthBaseSalary", "HealthRooms", "HealthTreatmentRate"],
+	"Utilities": ["UtilitiesPlantCount"],
 }
 
-## The whole values of spec 006 M1, spec 016 (Commercial.Stock), spec 018 (Health.Rooms) and spec 019
-## (Housing.Availability): `int`. Every other property
-## is a `float` (C# double).
+## The whole values of spec 006 M1, spec 016 (Commercial.Stock), spec 018 (Health.Rooms), spec 019
+## (Housing.Availability) and spec 035 (Utilities.PlantCount, "whole numbers from 0, like the other counts"): `int`.
+## Every other property is a `float` (C# double).
 const WHOLE: Array[String] = ["PopulationCount", "PopulationGrowth", "HousingBuildingCount", "CommercialBuildingCount",
 		"CommercialJobs", "IndustryBuildingCount", "IndustryJobs", "HealthBuildingCount", "HealthStaffCount",
-		"HealthUnattendedPatients", "CommercialStock", "HealthRooms", "HousingAvailability"]
+		"HealthUnattendedPatients", "CommercialStock", "HealthRooms", "HousingAvailability", "UtilitiesPlantCount"]
 
-## N2: the `float` properties the inspector cannot set below 0.
-const NOT_BELOW_ZERO: Array[String] = ["HealthBudget", "HealthBaseCost", "HealthBaseSalary"]
+## N2: the `float` properties the inspector cannot set below 0. Spec 035 F1: the two utility prices, "not below 0 with no
+## upper limit, like Health's base cost and base salary".
+const NOT_BELOW_ZERO: Array[String] = ["HealthBudget", "HealthBaseCost", "HealthBaseSalary", "EconomyUtilityImportPrice",
+		"EconomyUtilityExportPrice"]
 
 const TAX_RATES: Array[String] = ["EconomyHousingTaxRate", "EconomyCommercialTaxRate", "EconomyIndustryTaxRate"]
 
@@ -65,6 +71,7 @@ const SECTION_TEXTS := {
 	"Population": ["count", "0", "growth", "0", "happiness", "0", "employment_rate", "0"],
 	"Economy": ["budget", "0", "income", "0", "expenses", "0", "profit", "0", "housing_tax_rate", "0",
 			"commercial_tax_rate", "0", "industry_tax_rate", "0", "tax_revenue", "0", "maintenance_cost", "0",
+			"utility_import_price", "0", "utility_export_price", "0",
 			"set_tax_rate(module, rate)", "set_budget(module, amount)"],
 	"Housing": ["demand", "0", "capacity", "0", "building_count", "0", "availability", "0", "build_cost", "500", "expand()",
 			"contract()"],
@@ -78,13 +85,19 @@ const SECTION_TEXTS := {
 			"expand()", "contract()", "hire_staff()", "fire_staff()"],
 	# Spec 033 D1, AC-22.
 	"Administration": ["district_count", "0", "create_district(name, x1, z1, x2, z2, ...zones)", "set_zones(name, ...zones)"],
+	# Spec 035 F2, AC-21: no month has passed, so the values a new city has (A2): plant_cost is the constant 2000.
+	"Utilities": ["consumption", "0", "production", "0", "imported", "0", "exported", "0", "wasted", "0", "shortage", "0",
+			"supply", "0", "essential_supply", "0", "self_supplied", "false", "ordered", "0", "plant_count", "0",
+			"plant_cost", "2000", "surplus_mode", "SurplusMode.WASTE", "export_revenue", "0",
+			"build_plant()", "remove_plant()", "buy(amount)", "set_surplus(mode)"],
 }
 
 ## How many variables each module has (spec 006 M1, plus one each for Population, Commercial and Industry from
 ## spec 016, plus build_cost for Housing, Commercial, Industry and Health from spec 017, plus rooms and treatment_rate
 ## for Health from spec 018, plus availability for Housing from spec 019): the first 2 x that many labels of a section are name, value, name, value ...; the labels
 ## after them are methods.
-const VARIABLE_COUNT := {"Population": 4, "Economy": 9, "Housing": 5, "Commercial": 7, "Industry": 7, "Health": 11, "Administration": 1}
+const VARIABLE_COUNT := {"Population": 4, "Economy": 11, "Housing": 5, "Commercial": 7, "Industry": 7, "Health": 11, "Administration": 1,
+		"Utilities": 14}
 
 ## The city of spec 006 AC-1, as the node's properties.
 const SPEC006_AC1_CITY := {
@@ -102,6 +115,8 @@ const SPEC006_AC1_CITY := {
 	"HealthRooms": 0, "HealthTreatmentRate": 0.0,
 	# Spec 019: not in spec 006 AC-1's city either, so 0.
 	"HousingAvailability": 0,
+	# Spec 035: not in spec 006 AC-1's city either, so 0.
+	"EconomyUtilityImportPrice": 0.0, "EconomyUtilityExportPrice": 0.0, "UtilitiesPlantCount": 0,
 }
 
 # Look values (spec 003's named colours and spec 007's table).
@@ -171,7 +186,8 @@ func AC4_whole_values_are_int_and_the_others_float() -> void:
 			problem("%%City.%s: expected the type %s, got %s." % [name, type_string(wanted), type_string(actual)])
 
 
-func AC4_properties_sit_in_six_groups_named_and_ordered_like_the_modules() -> void:
+## Restated by spec 035 (F1): seven groups, "Utilities" after Health.
+func AC4_properties_sit_in_seven_groups_named_and_ordered_like_the_modules() -> void:
 	var city := _city(_open_sandbox())
 	if city == null:
 		return
@@ -443,8 +459,9 @@ func AC12_the_other_scene_unique_names_keep_their_node_types() -> void:
 	expect(_unique(editor, "Console") is RichTextLabel, "%Console is not a RichTextLabel.")
 
 
-## Restated by spec 033 (D1, AC-22): seven sections, Administration after Health.
-func AC13_seven_folded_sections_titled_like_the_modules_in_order() -> void:
+## Restated by spec 033 (D1, AC-22): seven sections, Administration after Health. Restated by spec 035 (F2, AC-21):
+## eight, Utilities after Administration.
+func AC13_eight_folded_sections_titled_like_the_modules_in_order() -> void:
 	var panel := _unique(_open_editor(), "ModulesPanel")
 	if panel == null:
 		return

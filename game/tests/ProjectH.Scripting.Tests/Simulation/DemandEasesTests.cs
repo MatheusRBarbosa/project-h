@@ -33,6 +33,7 @@ public class DemandEasesTests
         {
             city.Population.Count = count;
             city.Population.Growth = growth;
+            Utility.OrderConsumption(city); // Spec 035 AC-18
             simulation.Step(city);
             values[step] = read(city);
         }
@@ -40,7 +41,8 @@ public class DemandEasesTests
         return values;
     }
 
-    private static void Step(CityState city) => new CitySimulation(new LowestRandom()).Step(city);
+    // Spec 035 AC-18: the city has the utility it needs.
+    private static void Step(CityState city) => new CitySimulation(new LowestRandom()).Step(Utility.OrderConsumption(city));
 
     private static void ShouldRead(double[] expected, double[] actual, string what)
     {

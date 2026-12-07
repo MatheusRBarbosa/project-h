@@ -65,6 +65,7 @@ public class HealthQueueTests
     private static ScriptedRandom Step(CityState city, params int[] numbers)
     {
         var random = new ScriptedRandom(numbers);
+        Utility.OrderConsumption(city); // Spec 035 AC-18: the city has the utility it needs.
         new CitySimulation(random).Step(city);
         return random;
     }

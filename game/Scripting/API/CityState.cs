@@ -23,6 +23,9 @@ public sealed class CityState
 
     /// <summary>Spec 033: the city's districts. new CityState() has none.</summary>
     public AdministrationState Administration { get; } = new();
+
+    /// <summary>Spec 035: the city's utility.</summary>
+    public UtilitiesState Utilities { get; } = new();
 }
 
 public sealed class PopulationState
@@ -57,6 +60,12 @@ public sealed class EconomyState
     public double TaxRevenue { get; set; }
 
     public double MaintenanceCost { get; set; }
+
+    /// <summary>Spec 035 C1: money per unit of utility bought. 0 in new CityState().</summary>
+    public double UtilityImportPrice { get; set; }
+
+    /// <summary>Spec 035 C1: money per unit of utility sold. 0 in new CityState().</summary>
+    public double UtilityExportPrice { get; set; }
 }
 
 public sealed class HousingState

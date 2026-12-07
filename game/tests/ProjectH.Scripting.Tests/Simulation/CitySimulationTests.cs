@@ -53,6 +53,7 @@ public class CitySimulationTests
     /// <summary>One step on <paramref name="city"/> with a new simulation and the lowest-limit random source.</summary>
     private static CityState Step(CityState city)
     {
+        Utility.OrderConsumption(city); // Spec 035 AC-18: the city has the utility it needs.
         new CitySimulation(new LowestRandom()).Step(city);
         return city;
     }
@@ -140,6 +141,7 @@ public class CitySimulationTests
             // "The test sets Population.Count and Population.Growth back to the given values before each step."
             city.Population.Count = 100;
             city.Population.Growth = 0;
+            Utility.OrderConsumption(city); // Spec 035 AC-18
             simulation.Step(city);
         }
 

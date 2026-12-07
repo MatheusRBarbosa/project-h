@@ -16,6 +16,7 @@ public class CitySimulationVerifyTests
 
     private static CityState Step(CityState city)
     {
+        Utility.OrderConsumption(city); // Spec 035 AC-18: the city has the utility it needs.
         new CitySimulation(new LowestRandom()).Step(city);
         return city;
     }

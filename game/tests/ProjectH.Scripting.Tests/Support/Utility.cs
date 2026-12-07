@@ -1,0 +1,39 @@
+using ProjectH.Scripting.API;
+
+namespace ProjectH.Scripting.Tests;
+
+/// <summary>
+/// Spec 035 (Utilities), AC-18 and its notes for the qa-agent: "every existing month-step test gives its expected values
+/// once its city has Utilities.Ordered equal to its consumption before each Step and WASTE (supply 100, no plants, export
+/// revenue 0)". The month-step tests of specs 016 to 019 and 023 call <see cref="OrderConsumption"/> right before every
+/// CitySimulation.Step, so their cities are never short and never pay a cover (D-122), whatever the import price.
+/// </summary>
+public static class Utility
+{
+    /// <summary>Table G of spec 035, written here from the spec so the tests do not read the values under test.</summary>
+    public const double PerHouse = 1;
+    public const double PerShop = 3;
+    public const double PerWorkshop = 6;
+    public const double PerHospital = 10;
+    public const double PlantOutput = 20;
+    public const double PlantCost = 2000;
+    public const double PlantUpkeep = 20;
+
+    /// <summary>D1 step 1: what the city's buildings use in a month.</summary>
+    public static double Consumption(CityState city)
+        => city.Housing.BuildingCount * PerHouse
+            + city.Commercial.BuildingCount * PerShop
+            + city.Industry.BuildingCount * PerWorkshop
+            + city.Health.BuildingCount * PerHospital;
+
+    /// <summary>
+    /// AC-18: Utilities.Ordered = the city's consumption (never below 0) and SurplusMode.Waste, set by the host before a
+    /// Step. Returns the city.
+    /// </summary>
+    public static CityState OrderConsumption(CityState city)
+    {
+        city.Utilities.Ordered = Math.Max(0, Consumption(city));
+        city.Utilities.SurplusMode = SurplusMode.Waste;
+        return city;
+    }
+}

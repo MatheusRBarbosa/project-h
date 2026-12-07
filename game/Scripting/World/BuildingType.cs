@@ -7,4 +7,7 @@ public enum BuildingType
     Commercial,
     Industry,
     Health,
+
+    /// <summary>Spec 035 E1: the utility plant, placed after hospitals.</summary>
+    UtilityPlant,
 }

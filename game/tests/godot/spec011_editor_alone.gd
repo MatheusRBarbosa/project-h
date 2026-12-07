@@ -22,7 +22,7 @@ const PROGRAM := "import Housing\nHousing.expand()\nprint(Housing.building_count
 const VARIABLES := {
 	"Population": ["count", "growth", "happiness", "employment_rate"],
 	"Economy": ["budget", "income", "expenses", "profit", "housing_tax_rate", "commercial_tax_rate", "industry_tax_rate",
-			"tax_revenue", "maintenance_cost"],
+			"tax_revenue", "maintenance_cost", "utility_import_price", "utility_export_price"],
 	"Housing": ["demand", "capacity", "building_count", "availability", "build_cost"],
 	"Commercial": ["demand", "capacity", "building_count", "jobs", "revenue", "stock", "build_cost"],
 	"Industry": ["demand", "capacity", "building_count", "production", "jobs", "revenue", "build_cost"],
@@ -30,7 +30,13 @@ const VARIABLES := {
 			"operational_cost", "rooms", "treatment_rate", "build_cost"],
 	# Spec 033 D1: the seventh section; the editor alone has no city, so no districts.
 	"Administration": ["district_count"],
+	# Spec 035 A1, F2: the eighth section (and the two prices in Economy above), as a new CityState has them.
+	"Utilities": ["consumption", "production", "imported", "exported", "wasted", "shortage", "supply", "essential_supply",
+			"self_supplied", "ordered", "plant_count", "plant_cost", "surplus_mode", "export_revenue"],
 }
+
+## Spec 035 A2: the Utilities values of a new CityState that are not 0 (plant_cost is the constant UtilityPlantCost).
+const NOT_ZERO_TEXTS := {"plant_cost": "2000", "surplus_mode": "SurplusMode.WASTE", "self_supplied": "false"}
 
 ## Spec 017 B2, B5: build_cost is not a value of the city; it is always the module's build cost, with or without a city.
 const BUILD_COST_TEXTS := {"Housing": "500", "Commercial": "1000", "Industry": "1500", "Health": "3000"}
@@ -88,7 +94,7 @@ func AC6_C4_the_modules_panel_of_the_editor_alone_shows_every_value_as_0() -> vo
 			continue
 		_unfold(section)
 		for variable: String in VARIABLES[module]:
-			var expected: String = BUILD_COST_TEXTS[module] if variable == "build_cost" else "0"
+			var expected: String = BUILD_COST_TEXTS[module] if variable == "build_cost" else NOT_ZERO_TEXTS.get(variable, "0")
 			expect_eq(_value_next_to(section, variable), expected, "Modules panel, %s: the value next to %s" % [module, variable])
 
 

@@ -102,10 +102,11 @@ public class AdministrationModuleAndEnumTests
 {
     // ---- AC-1 ----
 
+    /// <summary>Restated by spec 035 (A1): Utilities comes eighth, after Administration.</summary>
     [Fact]
     public void AC1_CityModules_All_lists_the_six_modules_as_before_then_Administration()
         => Assert.Equal(
-            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration"],
+            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities"],
             CityModules.All.Select(module => module.Name).ToArray());
 
     [Fact]
@@ -131,7 +132,8 @@ public class AdministrationModuleAndEnumTests
     {
         var all = BuiltinEnums.All;
 
-        Assert.Equal(["TaxType", "ServiceType", "ZoneType"], all.Select(info => info.Name).ToArray());
+        // Restated by spec 035 (B1): SurplusMode comes after ZoneType.
+        Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode"], all.Select(info => info.Name).ToArray());
         Assert.Equal(["HOUSING", "COMMERCIAL", "INDUSTRY"], all[2].Members.ToArray());
     }
 

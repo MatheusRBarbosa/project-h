@@ -17,7 +17,8 @@ public class EnumCodeAssistTests
     private const string BudgetOptions = "EnumMember: ServiceType.HEALTH";
     private const string TaxMembers = "EnumMember: HOUSING COMMERCIAL INDUSTRY";
     // Spec 033 D3: ZoneType is offered wherever TaxType and ServiceType are.
-    private const string EnumNames = "Enum: TaxType ServiceType ZoneType";
+    // Spec 035 F4: and SurplusMode.
+    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode";
     // Spec 025 K1: Function wait_month is suggested wherever print is.
     private const string ValueStart = "Keyword: true false null not; Function: print wait_month";
 
@@ -205,8 +206,8 @@ public class EnumCodeAssistTests
         var enums = result.Where(suggestion => suggestion.Kind == SuggestionKind.Enum).ToArray();
         Assert.True(
             // Spec 033 D3: and ZoneType.
-            enums.Select(suggestion => suggestion.Name).Order(StringComparer.Ordinal).SequenceEqual(["ServiceType", "TaxType", "ZoneType"]),
-            $"Suggest in {fileName} = {Show(marked)}: expected Enum {{ServiceType, TaxType, ZoneType}}, got {Show(result)}");
+            enums.Select(suggestion => suggestion.Name).Order(StringComparer.Ordinal).SequenceEqual(["ServiceType", "SurplusMode", "TaxType", "ZoneType"]),
+            $"Suggest in {fileName} = {Show(marked)}: expected Enum {{ServiceType, SurplusMode, TaxType, ZoneType}}, got {Show(result)}");
         foreach (var suggestion in enums)
         {
             Assert.Equal(BuiltinEnums.Describe(suggestion.Name), suggestion.Description);
@@ -248,7 +249,7 @@ public class EnumCodeAssistTests
 
     [Fact]
     public void AC6_a_TaxType_ai_file_is_not_offered_on_an_import_line()
-        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration", "import |", ("TaxType.ai", "class TaxType:"));
+        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities", "import |", ("TaxType.ai", "class TaxType:"));
 
     /// <summary>A5: "gives no Class suggestion", also where names are suggested; the ServiceType.ai file the same way.</summary>
     [Fact]
@@ -256,7 +257,7 @@ public class EnumCodeAssistTests
     {
         (string Name, string Text)[] files = [("TaxType.ai", "class TaxType:"), ("ServiceType.ai", "class ServiceType:\n    var HEALTH = 1")];
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration", "import |", files);
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities", "import |", files);
         Suggests($"{ValueStart}; {EnumNames}", "print(|", files);
         Suggests("Keyword: var if while for function import; Function: print wait_month", "|", files);
         Suggests("EnumMember: HEALTH", "print(ServiceType.|", files);
