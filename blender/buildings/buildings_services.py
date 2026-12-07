@@ -35,8 +35,38 @@
                              and pediment, a Rose library dome with a lantern, a glass atrium with
                              a tree inside, solar panels, a lawn quad with a statue, benches and
                              trees (spec 043)
+    transport_bus_stop       a 3.0 x 1.5 m timber shelter with a glass back, a planted roof with a small
+                             solar panel, a bench on a Cream pad and a round bus sign; open side toward
+                             -Y (spec 045, D-159); published to blender/transport, models/transport
+    transport_metro_station  a 3.0 x 3.0 m stair entrance (from -Y) on a Cream pad, Anchor railings, a
+                             curved glass canopy on timber ribs with a green crest, a round M sign
+                             (spec 045); published to blender/transport, models/transport
+    leisure_park             a Lime lawn with Leaf patches, a winding Cream path to a round clearing, a
+                             pond with lily pads, five round trees and two cypresses, benches, a solar
+                             lamp and flower beds (Leisure: Lime + Leaf, spec 046, D-157)
+    leisure_sports_court     a Leaf court of 9.4 x 7.2 m with a Lime border and Cream lines, two futsal
+                             goals each with a basketball backboard, a low fence, four 6 m solar light
+                             posts, a timber bleacher and two trees (spec 046)
+    leisure_plaza            Cream paving with an Earth ring and radiating lines, a two-tier fountain
+                             with a Glass jet, four corner planters, benches, solar lamps and a timber
+                             pergola with a vine (spec 046)
+    environment_cleaning_station
+                             a low white building with a green roof (Lime edge) and solar panels, a slim
+                             air-filter tower with Lime filter bands, a Lime water-filter tank with Anchor
+                             pipes into the ground, wildflowers and trees (Environment: Lime + Leaf,
+                             spec 047, D-156). Its four vanes are a child object,
+                             environment_cleaning_station_vanes, origin on the tower's axis at
+                             VANE_Z, static, so the game can turn them about its up axis
+    tourism_hotel            a four-storey white hotel with a Coral roof slab, a glazed lobby, balconies
+                             with Coral railings and plants, a roof garden with solar panels, a striped
+                             Coral and Cream awning, a Coral blade sign, a terrace with parasols and
+                             loungers, luggage by the door (Tourism: Coral + Cream, spec 048, D-158)
+    tourism_attraction       an observation tower: four timber legs round a Cream core, three timber decks
+                             with Coral handrails and hanging plants, a glass viewing pod (top deck) with a green
+                             roof; a circular plaza with benches and a ticket kiosk with a Coral roof
+                             and sign (spec 048)
 
-Same lot conventions as buildings.py: a 12.8 x 12.8 m lot (within 13 x 13 m on its 20 m cell,
+Same lot conventions as buildings.py (the two transport stops excepted): a 12.8 x 12.8 m lot (within 13 x 13 m on its 20 m cell,
 D-104), origin at the centre of the base, bottom at z = 0, front toward -Y (Godot +Z).
 Designs as described on City world and camera ("The building models").
 
@@ -1117,17 +1147,669 @@ def building_university():
     return b.finish("building_university")
 
 
+# --- small shared props for leisure, environment, transport and tourism -----------------------
+
+def solar_lamp(b, x, y, z=LOT_TOP, height=3.0, rz=0.0):
+    """A chunky street lamp: Anchor pole, a Cream head with a Sun light, a tilted solar cap."""
+    b.cyl((x, y), 0.08, z, z + height, "Anchor", segments=6, skip=("bottom",))
+    b.box((x - 0.28, y - 0.28, z + height - 0.25), (x + 0.28, y + 0.28, z + height),
+          {"top": "Cream", "side": "Cream", "bottom": "Sun"})
+    with b.at((x, y, z + height + 0.12), rz=rz, rx=math.radians(-22)):
+        b.box((-0.38, -0.3, -0.05), (0.38, 0.3, 0.05), {"top": "Anchor", "side": "Cream", "bottom": "Cream"})
+
+
+def cypress(b, x, y, z=LOT_TOP, height=4.2, r=0.55, colour="Leaf"):
+    """A tall faceted cypress cone on a short Earth trunk."""
+    b.cyl((x, y), 0.12, z, z + 0.5, "Earth", segments=5, skip=("bottom", "top"))
+    b.cyl((x, y), r, z + 0.4, z + height, colour, segments=6, radius_top=0.0, rotation=0.3)
+
+
+def flowers(b, x, y, z, colours=("Sun", "Coral"), r=0.17, n=3, spread=0.35, seed=0):
+    """A few small flower lumps in a cluster."""
+    for k in range(n):
+        a = TAU * k / n + seed
+        b.blob((x + spread * math.cos(a), y + spread * math.sin(a), z + r * 0.6), r, colours[k % len(colours)],
+               subdivisions=1, jitter=0.15, seed=seed * 7 + k, scale=(1, 1, 0.75))
+
+
+def flat_poly(b, points, z, colour):
+    """A flat cut-paper shape (top face only) at height z; points counter-clockwise from above."""
+    b.face([(x, y, z) for x, y in points], colour)
+
+
+def ribbon(b, pts, width, z, colour):
+    """A flat strip of `width` along a polyline (top faces only), with mitred joints."""
+    n = len(pts)
+    left, right = [], []
+    for i in range(n):
+        if i == 0:
+            dx, dy = pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]
+        elif i == n - 1:
+            dx, dy = pts[-1][0] - pts[-2][0], pts[-1][1] - pts[-2][1]
+        else:
+            ax, ay = pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]
+            bx, by = pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]
+            la, lb = math.hypot(ax, ay), math.hypot(bx, by)
+            dx, dy = ax / la + bx / lb, ay / la + by / lb
+        l = math.hypot(dx, dy)
+        nx, ny = -dy / l, dx / l
+        h = width / 2
+        left.append((pts[i][0] + nx * h, pts[i][1] + ny * h, z))
+        right.append((pts[i][0] - nx * h, pts[i][1] - ny * h, z))
+    for i in range(n - 1):
+        b.face([right[i], right[i + 1], left[i + 1], left[i]], colour)
+
+
+def octagon(cx, cy, r, rot=math.pi / 8, n=8):
+    return [(cx + r * math.cos(rot + TAU * k / n), cy + r * math.sin(rot + TAU * k / n)) for k in range(n)]
+
+
+def railing(b, points, z, height, colour, w=0.045, closed=True, posts="Anchor"):
+    """A handrail at z + height along points, with a post at every point."""
+    n = len(points)
+    for i in range(n if closed else n - 1):
+        (ax, ay), (cx, cy) = points[i], points[(i + 1) % n]
+        beam(b, (ax, ay, z + height), (cx, cy, z + height), w, colour, caps=False)
+    for (px, py) in points:
+        b.box((px - w, py - w, z), (px + w, py + w, z + height + w), posts, skip=("bottom",))
+
+
+# --- 3D 28 and 3D 29: transport (base palette, D-159) ------------------------------------------
+
+def transport_bus_stop():
+    """A 3.0 x 1.5 m timber shelter, open side toward -Y (Godot +Z), about 3.1 m tall."""
+    b = B()
+    x0, x1, y0, y1 = -1.5, 1.5, -0.75, 0.75
+    # Cream pad
+    b.box((x0, y0, 0), (x1, y1, 0.1), "Cream", skip=("bottom",))
+    pad = 0.1
+    # Timber frame: four posts, the front pair taller (the roof tilts toward the back).
+    zf, zb = 2.6, 2.4
+    for px in (-1.3, 1.3):
+        b.box((px - 0.07, -0.55 - 0.07, pad), (px + 0.07, -0.55 + 0.07, zf), "Earth", skip=("bottom", "top"))
+        b.box((px - 0.07, 0.55 - 0.07, pad), (px + 0.07, 0.55 + 0.07, zb), "Earth", skip=("bottom", "top"))
+    # Glass back panel in a timber sill and head.
+    b.box((-1.23, 0.52, pad), (1.23, 0.6, 0.35), "Earth", skip=("bottom",))
+    b.box((-1.23, 0.53, 0.35), (1.23, 0.59, 2.2), "Glass", skip=("bottom", "top"))
+    b.box((-1.23, 0.52, 2.2), (1.23, 0.6, zb), "Earth", skip=("bottom",))
+    # Planted roof: an Earth slab with a Leaf top, sloping back; bushes on it; a small solar panel.
+    z_of = lambda y: zf + 0.18 - (y - y0) * (zf - zb) / (y1 - y0)
+    quad = [(x0, y0, z_of(y0)), (x1, y0, z_of(y0)), (x1, y1, z_of(y1)), (x0, y1, z_of(y1))]
+    b.slab(quad, 0.2, {"top": "Leaf", "side": "Earth", "bottom": "Earth"})
+    solar_panel(b, (0.05, -0.6), (1.35, 0.6), lambda x, y: z_of(y), cols=2, rows=1, lift=0.0)
+    b.blob((-0.95, 0.05, z_of(0) + 0.12), 0.38, "Lime", subdivisions=1, jitter=0.18, seed=801, scale=(1.3, 1.5, 0.7))
+    b.blob((-0.3, 0.25, z_of(0.25) + 0.1), 0.3, "Leaf", subdivisions=1, jitter=0.18, seed=802, scale=(1.2, 1.2, 0.7))
+    # Bench along the back.
+    b.box((-1.1, 0.1, 0.48), (1.1, 0.5, 0.58), "Earth")
+    for sx in (-0.85, 0.85):
+        b.box((sx - 0.06, 0.2, pad), (sx + 0.06, 0.4, 0.48), "Anchor", skip=("bottom", "top"))
+    # Round bus sign on a post at the front left, facing along the street (+-X).
+    sx, sy = -1.36, -0.42
+    b.box((sx - 0.05, sy - 0.05, pad), (sx + 0.05, sy + 0.05, 2.45), "Anchor", skip=("bottom",))
+    with b.at((sx, sy, 2.05), ry=math.pi / 2):
+        b.cyl((0, 0), 0.32, -0.05, 0.05, {"top": "Cream", "bottom": "Cream", "side": "Anchor"}, segments=8,
+              rotation=math.pi / 8)
+    for side in (-1, 1):            # the bus glyph on both faces: an Anchor body and two Ink wheels
+        xf = sx + side * 0.055
+        lo, hi = sorted((xf, xf + side * 0.02))
+        b.box((lo, sy - 0.17, 1.98), (hi, sy + 0.17, 2.2), "Anchor", skip=("bottom", "top"))
+        b.box((lo, sy - 0.12, 1.9), (hi, sy - 0.04, 1.98), "Ink", skip=("bottom", "top"))
+        b.box((lo, sy + 0.04, 1.9), (hi, sy + 0.12, 1.98), "Ink", skip=("bottom", "top"))
+    return b.finish("transport_bus_stop")
+
+
+def transport_metro_station():
+    """A 3.0 x 3.0 m metro entrance entered from -Y, about 3.5 m tall."""
+    b = B()
+    h = 1.5
+    pad = 0.15
+    ox0, ox1, oy0, oy1 = -0.85, 0.85, -1.35, 1.05      # the stair opening
+    # Cream pad around the opening, a dark well inside.
+    frame_ring(b, (-h, -h, h, h), (ox0, oy0, ox1, oy1), 0, pad, {"top": "Cream", "side": "Cream", "inner": "Anchor"},
+               bottom=False)
+    b.box((ox0, -h, 0), (ox1, oy0, 0.02), "Cream", skip=("bottom",))         # the front edge of the opening
+    b.face([(ox0, oy0, 0.02), (ox1, oy0, 0.02), (ox1, oy1, 0.02), (ox0, oy1, 0.02)], "Ink")
+    # Steps going down: Cream noses that fade into the dark.
+    for k, (y, d) in enumerate(((-1.35, 0.12), (-1.0, 0.1), (-0.65, 0.08), (-0.3, 0.06))):
+        col = "Cream" if k < 2 else "Anchor"
+        b.box((ox0, y, 0.02), (ox1, y + d, 0.12 - k * 0.025), col, skip=("bottom",))
+    # Anchor railings along both sides and the back of the opening.
+    for x in (ox0 - 0.08, ox1 + 0.08):
+        railing(b, [(x, oy0 + 0.1), (x, oy1)], pad, 0.95, "Anchor", closed=False)
+    railing(b, [(ox0 - 0.08, oy1 + 0.08), (ox1 + 0.08, oy1 + 0.08)], pad, 0.95, "Anchor", closed=False)
+    # Curved glass canopy on three timber ribs, a green strip along its crest.
+    R, zs, rise = 1.05, 2.25, 0.9
+    cy0, cy1 = -1.33, 1.25
+    arc = [(R * math.cos(math.pi * k / 6), zs + rise * math.sin(math.pi * k / 6)) for k in range(7)]
+
+    def band(t):
+        outer = [(x * (R + t) / R, zs + (z - zs) * (rise + t) / rise) for x, z in arc]
+        return outer + list(reversed(arc))
+    shell = band(0.06)[:7]
+    for k in range(6):                       # one glass surface (the glass material is two-sided)
+        (xa, za), (xb, zb_) = shell[k], shell[k + 1]
+        b.face([(xa, cy0, za), (xa, cy1, za), (xb, cy1, zb_), (xb, cy0, zb_)], "Glass")
+    for y in (cy0, (cy0 + cy1) / 2, cy1 - 0.12):
+        b.extrude(band(0.12), "y", y, y + 0.12, "Earth")
+        for sx in (-1, 1):
+            b.box((sx * R - 0.07, y, pad), (sx * R + 0.07, y + 0.12, zs), "Earth", skip=("bottom", "top"))
+    crest = zs + rise + 0.12
+    b.box((-0.22, cy0 + 0.15, crest - 0.02), (0.22, cy1 - 0.05, crest + 0.04), "Leaf", skip=("bottom",))
+    for k, y in enumerate((-0.75, 0.05, 0.85)):
+        b.blob((0.0, y, crest + 0.06), 0.3, "Leaf" if k % 2 else "Lime", subdivisions=1, jitter=0.2,
+               seed=820 + k, scale=(0.9, 1.4, 0.55))
+    # Round Cream sign with an Anchor M over the front arch, facing -Y.
+    sz, sy = zs + rise + 0.02, cy0
+    b.box((-0.05, sy, crest - 0.1), (0.05, sy + 0.1, sz), "Anchor", skip=("bottom", "top"))
+    with b.at((0, sy - 0.06, sz), rx=math.pi / 2):
+        b.cyl((0, 0), 0.32, -0.06, 0.06, {"top": "Cream", "bottom": "Cream", "side": "Anchor"}, segments=8,
+              rotation=math.pi / 8)
+    m = [(-0.2, -0.18), (-0.12, -0.18), (-0.12, 0.05), (0.0, -0.07), (0.12, 0.05), (0.12, -0.18), (0.2, -0.18),
+         (0.2, 0.18), (0.12, 0.18), (0.0, 0.04), (-0.12, 0.18), (-0.2, 0.18)]
+    b.extrude([(u, sz + v) for u, v in m], "y", sy - 0.12, sy - 0.14, "Anchor", skip=("cap0",))
+    return b.finish("transport_metro_station")
+
+
+# --- 3D 23 to 3D 25: leisure (Lime + Leaf, shared with Environment; Sun and Coral only as small
+# flowers, D-157). Mostly flat, so the houses around them stay readable. ---------------------------
+
+PATH_Z = 0.075          # flat paths and patches lie just above the lawn
+
+
+def leisure_park():
+    b = B()
+    lot(b)
+    # Darker Leaf grass patches, cut-paper shapes.
+    flat_poly(b, [(-6.2, 1.0), (-2.6, 0.6), (-1.4, 3.4), (-2.4, 6.2), (-6.2, 6.2)], PATH_Z - 0.008, "Leaf")
+    flat_poly(b, [(2.6, -6.2), (6.2, -6.2), (6.2, -1.6), (4.2, -1.0), (2.4, -2.8)], PATH_Z - 0.008, "Leaf")
+    # A winding Cream path from the front edge to a round clearing.
+    path = [(-0.6, -6.25), (-0.9, -5.0), (-0.2, -3.7), (1.0, -2.8), (1.4, -1.6), (0.9, -0.4), (0.6, 0.6)]
+    ribbon(b, path, 1.3, PATH_Z, "Cream")
+    cx, cy, cr = 0.7, 1.8, 2.0
+    flat_poly(b, octagon(cx, cy, cr, rot=0.0, n=10), PATH_Z + 0.001, "Cream")
+    ribbon(b, [(cx + 1.6, cy + 0.8), (3.6, 3.4), (5.0, 4.0), (6.4, 4.0)], 1.0, PATH_Z, "Cream")
+    # Benches around the clearing, facing it; a solar lamp.
+    bench(b, cx, cy + 1.45, z=PATH_Z, length=1.6, rz=math.pi)
+    bench(b, cx - 1.45, cy + 0.2, z=PATH_Z, length=1.4, rz=-math.pi / 2)
+    solar_lamp(b, cx + 1.5, cy - 1.25, z=PATH_Z, height=3.0)
+    # A small pond with lily pads (Anchor water in an Earth rim), left of the path.
+    pond = [(-5.2, -3.0), (-3.6, -4.1), (-1.9, -3.6), (-1.5, -2.0), (-2.5, -0.8), (-4.4, -0.9), (-5.4, -1.8)]
+    b.prism(pond, 0, 0.14, {"top": "Earth", "side": "Earth"}, skip=("bottom",))
+    inner = [(x * 0.86 + (-3.4) * 0.14, y * 0.86 + (-2.4) * 0.14) for x, y in pond]
+    flat_poly(b, inner, 0.145, "Anchor")
+    for k, (lx, ly, r) in enumerate(((-4.1, -2.0, 0.32), (-2.8, -3.0, 0.26), (-2.4, -1.6, 0.22))):
+        b.cyl((lx, ly), r, 0.145, 0.17, "Leaf", segments=6, rotation=k, skip=("bottom",))
+    b.blob((-2.8, -1.6, 0.22), 0.09, "Coral", subdivisions=1, jitter=0.1, seed=840)
+    # Flower beds: Earth rings with Leaf greenery and small Sun and Coral flowers.
+    for k, (fx, fy) in enumerate(((3.0, -0.2), (-1.5, 5.2))):
+        b.cyl((fx, fy), 0.75, 0, 0.3, {"top": "Earth", "side": "Earth"}, segments=8, skip=("bottom",))
+        b.blob((fx, fy, 0.38), 0.45, "Leaf", subdivisions=1, jitter=0.2, seed=850 + k, scale=(1.2, 1.2, 0.6))
+        flowers(b, fx, fy, 0.45, n=4, spread=0.3, seed=k + 3)
+    # Five round trees and two cypresses (up to about 5.7 m).
+    tree(b, -4.6, 4.5, height=5.6, crown=1.5, seed=861)
+    tree(b, -2.3, 2.4, height=4.5, crown=1.2, seed=862, colours=("Lime", "Leaf"))
+    tree(b, 4.4, 0.9, height=5.1, crown=1.4, seed=863)
+    tree(b, 4.2, -4.4, height=4.4, crown=1.2, seed=864, colours=("Lime", "Leaf"))
+    tree(b, 3.5, 4.9, height=4.8, crown=1.3, seed=865, detail=1)
+    cypress(b, -5.6, -5.4, height=4.6, r=0.6)
+    cypress(b, -4.6, -5.7, height=3.8, r=0.5, colour="Lime")
+    bush(b, 2.2, -5.4, r=0.5, seed=871)
+    bush(b, -0.9, 4.2, r=0.45, colour="Lime", seed=872)
+    bush(b, 5.7, -2.6, r=0.45, seed=873)
+    return b.finish("leisure_park")
+
+
+def light_post(b, x, y, height=6.0, face=0.0):
+    """A slim sports light post topped with a lamp head and a small solar panel."""
+    b.box((x - 0.2, y - 0.2, 0), (x + 0.2, y + 0.2, 0.3), "Cream", skip=("bottom",))
+    b.cyl((x, y), 0.08, 0.3, height, "Anchor", segments=6, skip=("bottom",))
+    with b.at((x, y, height), rz=face):
+        b.box((-0.08, -0.35, -0.35), (0.25, 0.35, 0.0), {"top": "Cream", "side": "Cream", "bottom": "Cream"})
+        b.box((0.25, -0.3, -0.3), (0.28, 0.3, -0.05), "Sun", skip=("-x",))
+    with b.at((x, y, height + 0.15), rz=face + math.pi, ry=math.radians(-25)):
+        b.box((-0.3, -0.35, -0.04), (0.5, 0.35, 0.04), {"top": "Anchor", "side": "Cream", "bottom": "Cream"})
+
+
+def leisure_sports_court():
+    b = B()
+    lot(b)
+    cx, cy = 0.0, 0.7
+    hw, hd = 4.7, 3.6                                   # court 9.4 x 7.2 m
+    lz = PAVE_TOP + 0.01
+    # Lime border, Leaf court, Cream lines.
+    b.box((cx - hw - 0.45, cy - hd - 0.45, 0), (cx + hw + 0.45, cy + hd + 0.45, PAVE_TOP), "Lime", skip=("bottom",))
+    b.box((cx - hw, cy - hd, PAVE_TOP), (cx + hw, cy + hd, PAVE_TOP + 0.005), "Leaf", skip=("bottom",))
+    frame_ring(b, (cx - hw + 0.2, cy - hd + 0.2, cx + hw - 0.2, cy + hd - 0.2),
+               (cx - hw + 0.32, cy - hd + 0.32, cx + hw - 0.32, cy + hd - 0.32), lz - 0.005, lz, "Cream",
+               bottom=False, outer_sides=False, inner_sides=False)
+    flat_poly(b, [(cx - 0.06, cy - hd + 0.32), (cx + 0.06, cy - hd + 0.32), (cx + 0.06, cy + hd - 0.32),
+                  (cx - 0.06, cy + hd - 0.32)], lz, "Cream")
+    ring_o, ring_i = octagon(cx, cy, 1.25, n=12), octagon(cx, cy, 1.13, n=12)
+    for k in range(12):
+        j = (k + 1) % 12
+        b.face([(*ring_o[k], lz), (*ring_o[j], lz), (*ring_i[j], lz), (*ring_i[k], lz)], "Cream")
+    for sx in (-1, 1):                                  # goal areas
+        xa, xb = sorted((cx + sx * (hw - 0.32), cx + sx * (hw - 1.6)))
+        frame_ring(b, (xa, cy - 1.5, xb, cy + 1.5), (xa + (0.12 if sx < 0 else 0), cy - 1.38, xb - (0.12 if sx > 0 else 0),
+                   cy + 1.38), lz - 0.005, lz, "Cream", bottom=False, outer_sides=False, inner_sides=False)
+    # Two futsal goals (Cream frames, Ink nets) with a basketball backboard behind each.
+    for sx in (-1, 1):
+        gx = cx + sx * (hw - 0.3)
+        bx = gx + sx * 0.75
+        for gy in (cy - 1.0, cy + 1.0):
+            b.box((gx - 0.06, gy - 0.06, PAVE_TOP), (gx + 0.06, gy + 0.06, 1.3), "Cream", skip=("bottom",))
+        b.box((gx - 0.06, cy - 1.06, 1.3), (gx + 0.06, cy + 1.06, 1.42), "Cream")
+        # the net: a sloping Anchor roof from the crossbar down to a low back panel, open sides
+        b.slab([(gx, cy - 1.0, 1.36), (bx, cy - 1.0, 0.55), (bx, cy + 1.0, 0.55), (gx, cy + 1.0, 1.36)], 0.03, "Anchor")
+        xa, xb = sorted((bx - sx * 0.03, bx))
+        b.box((xa, cy - 1.0, PAVE_TOP), (xb, cy + 1.0, 0.55), "Anchor", skip=("bottom", "top"))
+        for gy in (cy - 1.0, cy + 1.0):
+            tri = [(gx, gy, 1.3), (bx, gy, 0.55), (bx, gy, PAVE_TOP), (gx, gy, PAVE_TOP)]
+            b.face(tri, "Anchor")
+            b.face(list(reversed(tri)), "Anchor")
+        # backboard post behind the goal
+        px = cx + sx * (hw + 0.2)
+        b.box((px - 0.08, cy - 0.08, 0), (px + 0.08, cy + 0.08, 3.4), "Anchor", skip=("bottom",))
+        b.box((min(px, px - sx * 0.6), cy - 0.06, 3.2), (max(px, px - sx * 0.6), cy + 0.06, 3.32), "Anchor")
+        ba, bb = sorted((px - sx * 0.6, px - sx * 0.7))
+        b.box((ba, cy - 0.85, 2.85), (bb, cy + 0.85, 3.85), "Cream")
+        ra, rb = sorted((px - sx * 0.7, px - sx * 1.15))
+        frame_ring(b, (ra, cy - 0.24, rb, cy + 0.24), (ra + 0.06, cy - 0.18, rb - 0.06, cy + 0.18), 3.0, 3.06,
+                   "Anchor", bottom=False)
+    # Low fence: Anchor posts with a Cream top rail, an opening at the front.
+    fx0, fx1, fy0, fy1 = cx - hw - 0.75, cx + hw + 0.75, cy - hd - 0.75, cy + hd + 0.75
+    railing(b, [(fx0 + 0.0, fy0), (fx0, fy1), (fx1, fy1), (fx1, fy0), (cx + 1.0, fy0)], 0, 1.0, "Cream",
+            closed=False)
+    railing(b, [(cx - 1.0, fy0), (fx0, fy0)], 0, 1.0, "Cream", closed=False)
+    # Four solar light posts at the fence corners, lamps turned toward the court.
+    for (lx, ly) in ((fx0, fy0), (fx1, fy0), (fx0, fy1), (fx1, fy1)):
+        light_post(b, lx + (0.45 if lx < 0 else -0.45), ly + (0.45 if ly < cy else -0.45), height=6.0,
+                   face=math.atan2(cy - ly, cx - lx))
+    # A timber bleacher in front, two trees.
+    for k in range(3):                                   # three timber tiers on Anchor risers
+        y = -4.95 - k * 0.45
+        b.box((-3.0, y - 0.45, 0), (3.0, y, 0.3 + k * 0.35), {"top": "Earth", "side": "Anchor"}, skip=("bottom",))
+        b.box((-3.0, y - 0.47, 0.3 + k * 0.35), (3.0, y - 0.15, 0.38 + k * 0.35), "Earth")
+    tree(b, -4.9, -5.2, height=4.6, crown=1.0, seed=881, detail=1)
+    tree(b, 4.9, -5.3, height=4.2, crown=0.95, seed=882, colours=("Lime", "Leaf"), detail=1)
+    bush(b, 3.6, -6.0, r=0.4, seed=883)
+    return b.finish("leisure_sports_court")
+
+
+def planter_box(b, x, y, s=0.9, h=0.6):
+    b.box((x - s, y - s, 0), (x + s, y + s, h), {"top": "Earth", "side": "Earth"}, skip=("bottom",))
+
+
+def leisure_plaza():
+    b = B()
+    lot(b)
+    # Cream paving over almost the whole lot, an Earth paver ring and radiating lines.
+    b.box((-6.1, -6.1, 0), (6.1, 6.1, PAVE_TOP), "Cream", skip=("bottom",))
+    z = PAVE_TOP + 0.005
+    ro, ri = octagon(0, 0, 3.1, n=12), octagon(0, 0, 2.6, n=12)
+    for k in range(12):
+        j = (k + 1) % 12
+        b.face([(*ro[k], z), (*ro[j], z), (*ri[j], z), (*ri[k], z)], "Earth")
+    for k in range(8):
+        a = k * TAU / 8 + TAU / 16
+        ca, sa = math.cos(a), math.sin(a)
+        r0, r1 = 3.1, 5.6
+        w = 0.07
+        b.face([(ca * r0 + sa * w, sa * r0 - ca * w, z), (ca * r1 + sa * w, sa * r1 - ca * w, z),
+                (ca * r1 - sa * w, sa * r1 + ca * w, z), (ca * r0 - sa * w, sa * r0 + ca * w, z)], "Earth")
+    # Two-tier fountain about 3 m tall with a Glass jet.
+    b.cyl((0, 0), 1.75, PAVE_TOP, 0.6, "Cream", segments=12, skip=("bottom", "top"))
+    frame_ring_poly = octagon(0, 0, 1.75, n=12)
+    inner = octagon(0, 0, 1.5, n=12)
+    for k in range(12):
+        j = (k + 1) % 12
+        b.face([(*frame_ring_poly[k], 0.6), (*frame_ring_poly[j], 0.6), (*inner[j], 0.6), (*inner[k], 0.6)], "Cream")
+    b.face([(x, y, 0.5) for x, y in inner], "Anchor")
+    for k in range(12):
+        j = (k + 1) % 12
+        b.face([(*inner[j], 0.5), (*inner[k], 0.5), (*inner[k], 0.6), (*inner[j], 0.6)], "Cream")
+    b.cyl((0, 0), 0.32, 0.5, 1.5, "Cream", segments=6, skip=("bottom", "top"))
+    b.cyl((0, 0), 0.35, 1.4, 1.75, "Cream", segments=8, radius_top=0.95, skip=("bottom",))
+    b.cyl((0, 0), 0.8, 1.72, 1.77, "Anchor", segments=8, skip=("bottom",))
+    b.cyl((0, 0), 0.16, 1.75, 2.3, "Cream", segments=6, skip=("bottom", "top"))
+    b.cyl((0, 0), 0.18, 2.25, 2.45, "Cream", segments=6, radius_top=0.45, skip=("bottom",))
+    b.cyl((0, 0), 0.3, 2.42, 3.0, "Glass", segments=6, radius_top=0.05, skip=("bottom",))
+    for k in range(6):                                   # water falling into the basin
+        a = k * TAU / 6
+        b.cyl((0.85 * math.cos(a), 0.85 * math.sin(a)), 0.08, 0.5, 1.72, "Glass", segments=4, skip=("bottom", "top"))
+    # Four corner planters: two with small trees, two with shrubs and flowers.
+    for k, (px, py) in enumerate(((-5.0, -5.0), (5.0, -5.0), (-5.0, 5.0), (5.0, 5.0))):
+        planter_box(b, px, py)
+        if k in (1, 2):
+            tree(b, px, py + 0.0, height=3.4, crown=0.8, seed=890 + k, detail=1)
+            b.box((px - 0.8, py - 0.8, 0.6), (px + 0.8, py + 0.8, 0.62), "Leaf", skip=("bottom",))
+        else:
+            b.blob((px, py, 0.75), 0.6, "Leaf", subdivisions=1, jitter=0.2, seed=895 + k, scale=(1.2, 1.2, 0.7))
+            flowers(b, px, py, 0.9, n=3, spread=0.4, seed=k + 9)
+    # Benches facing the fountain, solar lamps.
+    bench(b, 0, -3.9, z=PAVE_TOP, length=1.8, rz=math.pi)
+    bench(b, -3.9, 0, z=PAVE_TOP, length=1.8, rz=-math.pi / 2)
+    bench(b, 3.9, 0, z=PAVE_TOP, length=1.8, rz=math.pi / 2)
+    solar_lamp(b, -2.9, -3.3, z=PAVE_TOP, height=2.9)
+    solar_lamp(b, 2.9, -3.3, z=PAVE_TOP, height=2.9)
+    # A timber pergola with a vine at the back, a bench under it.
+    gx0, gx1, gy0, gy1 = -2.6, 2.6, 4.1, 5.7
+    for px in (gx0, gx1):
+        for py in (gy0, gy1):
+            b.box((px - 0.1, py - 0.1, PAVE_TOP), (px + 0.1, py + 0.1, 2.6), "Earth", skip=("bottom", "top"))
+    for py in (gy0, gy1):
+        b.box((gx0 - 0.3, py - 0.08, 2.6), (gx1 + 0.3, py + 0.08, 2.8), "Earth")
+    for k in range(6):
+        x = gx0 + k * (gx1 - gx0) / 5
+        b.box((x - 0.06, gy0 - 0.3, 2.8), (x + 0.06, gy1 + 0.3, 2.92), "Earth")
+    for k, (vx, vy, s) in enumerate(((-1.6, 4.9, 1.3), (0.4, 5.1, 1.0), (2.0, 4.6, 0.8))):
+        b.blob((vx, vy, 2.95), 0.55, "Leaf" if k % 2 == 0 else "Lime", subdivisions=1, jitter=0.2, seed=900 + k,
+               scale=(s * 1.4, 1.1, 0.45))
+    b.blob((gx1 + 0.05, gy0, 1.4), 0.4, "Leaf", subdivisions=1, jitter=0.2, seed=905, scale=(0.5, 0.5, 2.6))
+    bench(b, 0.0, 5.0, z=PAVE_TOP, length=2.0)
+    return b.finish("leisure_plaza")
+
+
+# --- 3D 22: environment cleaning station (Lime + Leaf, D-156) -----------------------------------
+
+FILTER_XY = (3.7, 3.3)        # the air-filter tower's axis
+VANE_Z = 8.55                 # the vanes' pivot (origin of the vanes object), on the tower's axis
+
+
+def cleaning_station_vanes():
+    """The four Lime vanes of the air-filter tower, built around their own vertical axis (their
+    object origin), so the game can turn them about Godot's Y axis."""
+    b = B()
+    b.cyl((0, 0), 0.12, 0.0, 1.0, "Anchor", segments=6, skip=("bottom",))
+    b.cyl((0, 0), 0.22, 1.0, 1.25, "Lime", segments=6, radius_top=0.08)
+    for k in range(4):
+        a = k * TAU / 4
+        with b.at((0, 0, 0), rz=a):
+            b.box((0.1, -0.03, 0.55), (0.95, 0.03, 0.62), "Anchor")            # arm
+            with b.at((0.95, 0, 0), rz=math.radians(30)):
+                b.box((-0.05, -0.32, 0.15), (0.05, 0.32, 1.2), "Lime")          # blade
+    return b.finish("environment_cleaning_station_vanes")
+
+
+def environment_cleaning_station():
+    b = B()
+    lot(b)
+    # Low white building with a green roof (Lime edge) and solar panels.
+    x0, x1, y0, y1, hz = -5.7, 1.3, -1.6, 3.2, 3.4
+    b.box((x0, y0, 0), (x1, y1, hz), "Cream", skip=("bottom", "top"))
+    b.box((x0 - 0.35, y0 - 0.35, hz), (x1 + 0.35, y1 + 0.35, hz + 0.35), {"top": "Leaf", "side": "Lime", "bottom": "Cream"})
+    tilted_panels(b, [(-5.4, -3.3), (-3.1, -1.0)], 0.2, 2.4, hz + 0.35, 0.45)
+    for k, (bx, by) in enumerate(((-0.1, 0.6), (0.4, 2.4), (-0.3, -1.1))):
+        bush(b, bx, by, hz + 0.35, r=0.42, colour="Lime" if k % 2 else "Leaf", seed=910 + k)
+    # Front: timber door with a Lime canopy, wide windows, a Lime sign with a Leaf leaf.
+    b.box((-1.3, y0 - 0.06, 0), (-0.1, y0, 2.45), "Cream")
+    b.box((-1.15, y0 - 0.1, PAVE_TOP), (-0.25, y0, 2.3), "Earth")
+    b.box((-1.6, y0 - 1.1, 2.55), (0.2, y0, 2.75), {"top": "Lime", "side": "Lime", "bottom": "Cream"})
+    window(b, -5.2, -1.9, 0.9, 2.5, y0, mullions=2)
+    window_x(b, -0.6, 2.4, 0.9, 2.5, x1, mullions=1, face=1)
+    b.box((-4.6, y0 - 0.1, 2.75), (-2.5, y0, 3.25), "Lime")
+    leaf = [(-3.95, 2.82), (-3.75, 2.86), (-3.45, 3.0), (-3.2, 3.18), (-3.5, 3.17), (-3.8, 3.05)]
+    b.extrude(leaf, "y", y0 - 0.1, y0 - 0.14, "Leaf", skip=("cap0",))
+    # Vines climbing the left wall.
+    for k, (vy, vz) in enumerate(((-0.6, 1.0), (0.8, 1.9), (2.2, 1.2))):
+        b.blob((x0, vy, vz), 0.55, "Leaf" if k % 2 == 0 else "Lime", subdivisions=1, jitter=0.2, seed=915 + k,
+               scale=(0.3, 1.2, 1.6))
+    # Slim air-filter tower: a Cream shaft with Lime filter bands, a Cream head.
+    tx, ty = FILTER_XY
+    b.cyl((tx, ty), 1.1, 0, 0.45, {"top": "Cream", "side": "Anchor"}, segments=8, skip=("bottom",))
+    b.cyl((tx, ty), 0.7, 0.45, 7.8, "Cream", segments=8, radius_top=0.55, skip=("bottom", "top"))
+    for z0_, z1_ in ((1.6, 2.6), (3.6, 4.5), (5.4, 6.2)):
+        r0 = 0.7 - 0.15 * z0_ / 7.35 + 0.08
+        r1 = 0.7 - 0.15 * z1_ / 7.35 + 0.08
+        b.cyl((tx, ty), r0, z0_, z1_, "Lime", segments=8, radius_top=r1)
+        for k in range(8):                            # Ink louvre slits on the front faces of the band
+            a = TAU * (k + 0.5) / 8
+            if math.sin(a) > 0.2:
+                continue
+            with b.at((tx, ty, 0), rz=a):
+                b.box((r0 - 0.01, -0.06, z0_ + 0.18), (r0 + 0.03, 0.06, z1_ - 0.18), "Ink", skip=("-x",))
+    b.cyl((tx, ty), 0.75, 7.8, 8.15, "Cream", segments=8)
+    b.cyl((tx, ty), 0.6, 8.15, VANE_Z, "Lime", segments=8, radius_top=0.3, skip=("bottom",))
+    # Water-filter tank: Lime with Cream bands and a Cream cap; Anchor pipes down into the ground.
+    wx, wy, wr = 4.3, -2.6, 1.05
+    b.cyl((wx, wy), wr + 0.15, 0, 0.3, {"top": "Cream", "side": "Cream"}, segments=8, skip=("bottom",))
+    b.cyl((wx, wy), wr, 0.3, 2.5, "Lime", segments=8, skip=("bottom", "top"))
+    for z in (0.9, 1.8):
+        b.cyl((wx, wy), wr + 0.05, z, z + 0.14, "Cream", segments=8, skip=("bottom", "top"))
+    b.cyl((wx, wy), wr + 0.1, 2.5, 2.75, "Cream", segments=8, radius_top=0.4)
+    b.cyl((wx, wy), 0.25, 2.75, 3.0, "Anchor", segments=6)
+    pipe_x(b, x1, wx - wr + 0.05, -1.0, 1.3, 0.13, colour="Anchor")          # from the building
+    pipe_x(b, wx + wr - 0.05, 5.9, -2.6, 0.6, 0.13, colour="Anchor")         # out to the ground pipe
+    b.cyl((5.9, -2.6), 0.13, 0, 0.73, "Anchor", segments=6, skip=("bottom",))
+    b.cyl((5.9, -2.6), 0.3, 0, 0.18, "Cream", segments=6, skip=("bottom",))
+    pipe_y(b, wy + wr - 0.05, 0.4, wx, 0.6, 0.13, colour="Anchor")
+    b.cyl((wx, 0.4), 0.13, 0, 0.73, "Anchor", segments=6, skip=("bottom",))
+    b.cyl((wx, 0.4), 0.3, 0, 0.18, "Cream", segments=6, skip=("bottom",))
+    # Path to the door, a lawn with wildflowers and trees.
+    paving(b, -1.3, -HALF, -0.1, y0)
+    flat_poly(b, [(-6.2, -6.2), (-2.2, -6.2), (-2.6, -3.6), (-6.2, -3.0)], PATH_Z - 0.008, "Leaf")
+    for k, (fx, fy) in enumerate(((-4.8, -4.6), (-3.2, -5.4), (1.6, -4.8), (-5.4, 5.6))):
+        flowers(b, fx, fy, LOT_TOP, colours=("Sun", "Cream", "Coral"), r=0.15, n=3, spread=0.28, seed=k + 20)
+    tree(b, 1.8, 5.2, height=4.6, crown=1.05, seed=921, detail=1)
+    tree(b, -5.3, -5.3, height=4.2, crown=1.0, seed=922, colours=("Lime", "Leaf"), detail=1)
+    bush(b, 5.7, 5.6, r=0.5, seed=923)
+    bush(b, 2.4, -1.4, r=0.45, colour="Lime", seed=924)
+    return b.finish("environment_cleaning_station")
+
+
+# --- 3D 26 and 3D 27: tourism (Coral + Cream on roofs, railings, awnings, parasols and signs, D-158)
+
+def parasol(b, x, y, z=LOT_TOP, height=2.3, r=1.1, seed=0):
+    """A parasol: Anchor pole, a canopy of alternating Coral and Cream panels."""
+    b.cyl((x, y), 0.05, z, z + height + 0.15, "Anchor", segments=4, skip=("bottom",))
+    n = 8
+    rim = [(x + r * math.cos(TAU * k / n + seed), y + r * math.sin(TAU * k / n + seed), z + height - 0.45)
+           for k in range(n)]
+    tip = (x, y, z + height)
+    for k in range(n):
+        j = (k + 1) % n
+        b.face([rim[k], rim[j], tip], "Coral" if k % 2 == 0 else "Cream")
+    b.face(list(reversed(rim)), "Cream")
+
+
+def lounger(b, x, y, z, rz=0.0):
+    with b.at((x, y, z), rz=rz):
+        b.box((-0.3, -0.85, 0.25), (0.3, 0.45, 0.35), "Cream")
+        b.slab([(-0.3, 0.45, 0.35), (0.3, 0.45, 0.35), (0.3, 0.95, 0.75), (-0.3, 0.95, 0.75)], 0.1, "Cream")
+        for ly in (-0.7, 0.35):
+            b.box((-0.25, ly - 0.05, 0), (0.25, ly + 0.05, 0.25), "Anchor", skip=("bottom", "top"))
+
+
+def tourism_hotel():
+    b = B()
+    lot(b)
+    x0, x1, y0, y1 = -4.8, 4.0, -1.2, 4.8
+    floors = (3.6, 6.6, 9.6)            # floor levels of the three guest storeys
+    roof = 12.6
+    # Four storeys of white walls, a Coral roof slab with a Cream fascia.
+    b.box((x0, y0, 0), (x1, y1, roof), "Cream", skip=("bottom", "top"))
+    b.box((x0 - 0.4, y0 - 0.4, roof), (x1 + 0.4, y1 + 0.4, roof + 0.45), {"top": "Coral", "side": "Coral", "bottom": "Cream"})
+    b.box((x0 - 0.2, y0 - 0.2, 3.3), (x1 + 0.2, y1 + 0.2, 3.6), "Cream")
+    # Glazed lobby: floor-to-ceiling Ink glass with Cream mullions, a door under the awning.
+    window(b, -4.4, 1.2, 0.3, 3.0, y0, mullions=3)
+    b.box((1.7, y0 - 0.06, 0), (3.5, y0, 2.75), "Cream")
+    b.box((1.9, y0 - 0.1, PAVE_TOP), (3.3, y0, 2.6), "Ink")
+    b.box((2.58, y0 - 0.12, PAVE_TOP), (2.62, y0 - 0.1, 2.6), "Cream", skip=("bottom",))
+    # Striped Coral and Cream awning over the entrance, with a valance.
+    ax0, ax1, ay = 1.3, 3.9, y0 - 1.7
+    n = 4
+    for k in range(n):
+        xa = ax0 + (ax1 - ax0) * k / n
+        xb = ax0 + (ax1 - ax0) * (k + 1) / n
+        col = "Coral" if k % 2 == 0 else "Cream"
+        b.slab([(xa, ay, 2.85), (xb, ay, 2.85), (xb, y0, 3.3), (xa, y0, 3.3)], 0.08, col)
+        b.box((xa, ay - 0.04, 2.55), (xb, ay + 0.02, 2.85), col, skip=("+y",))
+    # Guest floors: balconies with Coral railings and plants, French windows.
+    for i, fz in enumerate(floors):
+        b.box((-4.5, y0 - 1.0, fz), (3.7, y0, fz + 0.2), "Cream")
+        b.box((-4.5, y0 - 1.0, fz + 1.0), (3.7, y0 - 0.92, fz + 1.12), "Coral")
+        for k in range(5):
+            x = -4.45 + k * (8.1 / 4)
+            b.box((x - 0.05, y0 - 1.0, fz + 0.2), (x + 0.05, y0 - 0.92, fz + 1.0), "Coral", skip=("bottom", "top"))
+        window(b, -4.1, -0.6, fz + 0.4, fz + 2.6, y0, mullions=2)
+        window(b, 0.2, 3.3, fz + 0.4, fz + 2.6, y0, mullions=2)
+        for k, px in enumerate((-3.4 + i * 0.7, 1.9 - i * 0.5)):
+            b.blob((px, y0 - 0.65, fz + 0.45), 0.42, "Leaf" if (k + i) % 2 == 0 else "Lime", subdivisions=1,
+                   jitter=0.2, seed=930 + 3 * i + k, scale=(1.5, 0.7, 0.75))
+        b.blob((-4.2 + (i % 2) * 7.6, y0 - 0.85, fz + 0.5), 0.35, "Leaf", subdivisions=1, jitter=0.2,
+               seed=940 + i, scale=(0.6, 0.5, 1.9))                                         # hanging vine
+        window_x(b, 0.2, 3.6, fz + 0.5, fz + 2.4, x1, mullions=1, face=1)
+    window_x(b, 0.6, 3.6, 0.6, 2.6, x1, mullions=1, face=1)
+    # Coral blade sign at the front right corner with Cream letter bars.
+    sx, sy = x1, y0 + 0.3
+    b.box((sx, sy - 0.1, 4.2), (sx + 0.85, sy + 0.1, 9.6), "Coral", skip=("-x",))
+    for k in range(5):
+        z = 4.6 + k * 1.0
+        b.box((sx + 0.2, sy - 0.13, z), (sx + 0.65, sy - 0.1, z + 0.6), "Cream", skip=("bottom", "top", "+y"))
+    # Roof garden: Earth planters with greenery, solar panels, a small tree.
+    rz = roof + 0.45
+    tilted_panels(b, [(-4.4, -2.4), (-2.2, -0.2), (0.0, 2.0)], 2.2, 4.2, rz, 0.6)
+    planters(b, -4.4, 3.6, y0 + 0.1, rz, seed=950, depth=0.6)
+    b.box((2.4, 1.0, rz), (3.8, 4.4, rz + 0.45), "Earth", skip=("bottom",))
+    with b.at((0, 0, rz + 0.45)):
+        tree(b, 3.1, 3.0, height=1.5, crown=0.55, seed=95, detail=1)
+    # Front terrace: a timber deck with two parasols and two loungers; a path to the door.
+    b.box((-6.1, -6.0, 0), (0.6, y0, 0.2), {"top": "Earth", "side": "Earth"}, skip=("bottom",))
+    parasol(b, -4.6, -3.9, z=0.2, seed=0.2)
+    parasol(b, -1.5, -4.2, z=0.2, seed=0.6)
+    lounger(b, -3.4, -4.9, 0.2, rz=0.15)
+    lounger(b, -0.4, -3.2, 0.2, rz=-0.2)
+    paving(b, 1.9, -HALF, 3.3, y0)
+    # Luggage by the door: two Coral and Earth suitcases and a bag.
+    b.box((3.5, -2.0, PAVE_TOP), (3.9, -1.75, 0.75), {"top": "Earth", "side": "Coral"}, skip=("bottom",))
+    b.box((3.95, -2.05, PAVE_TOP), (4.4, -1.75, 0.6), "Earth", skip=("bottom",))
+    b.box((3.6, -1.93, 0.75), (3.8, -1.82, 0.9), "Anchor", skip=("bottom",))
+    b.box((3.6, -2.5, PAVE_TOP), (4.1, -2.15, 0.4), "Anchor", skip=("bottom",))
+    # Greenery.
+    tree(b, 5.0, -4.9, height=4.6, crown=1.05, seed=961, detail=1)
+    bush(b, 5.5, 5.4, r=0.7, colour="Lime", seed=962)
+    bush(b, 5.6, -1.6, r=0.5, seed=964)
+    return b.finish("tourism_hotel")
+
+
+def tourism_attraction():
+    b = B()
+    lot(b)
+    cx, cy = -0.6, 1.0
+    # A small circular plaza around the tower, an Earth ring, a path from the front edge.
+    plaza = octagon(cx, cy, 4.6, n=12)
+    b.prism(plaza, 0, PAVE_TOP, "Cream", skip=("bottom",))
+    ro, ri = octagon(cx, cy, 3.0, n=12), octagon(cx, cy, 2.6, n=12)
+    z = PAVE_TOP + 0.005
+    for k in range(12):
+        j = (k + 1) % 12
+        b.face([(*ro[k], z), (*ro[j], z), (*ri[j], z), (*ri[k], z)], "Earth")
+    paving(b, cx - 0.8, -HALF, cx + 0.8, cy - 4.4)
+    # Observation tower: a Cream core with a lift, four timber legs, three timber decks with Coral
+    # handrails and hanging plants.
+    b.cyl((cx, cy), 0.6, PAVE_TOP, 9.4, "Cream", segments=8, rotation=math.pi / 8, skip=("bottom", "top"))
+    b.box((cx - 0.35, cy - 0.62, PAVE_TOP), (cx + 0.35, cy - 0.5, 2.3), "Ink")
+    top = 9.2
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            beam(b, (cx + sx * 2.1, cy + sy * 2.1, 0), (cx + sx * 1.1, cy + sy * 1.1, top), 0.13, "Earth", caps=True)
+            b.box((cx + sx * 2.1 - 0.3, cy + sy * 2.1 - 0.3, 0), (cx + sx * 2.1 + 0.3, cy + sy * 2.1 + 0.3, 0.4),
+                  "Cream", skip=("bottom",))
+    decks = ((3.4, 2.5), (6.4, 2.1))
+    for i, (dz, dr) in enumerate(decks):
+        pts = octagon(cx, cy, dr)
+        b.prism(pts, dz - 0.25, dz, {"top": "Earth", "side": "Earth", "bottom": "Earth"})
+        railing(b, pts, dz, 0.9, "Coral", w=0.05, posts="Coral")
+        for k in range(3):
+            a = TAU * (k + 0.3 * i) / 3 + 0.4
+            b.blob((cx + (dr - 0.15) * math.cos(a), cy + (dr - 0.15) * math.sin(a), dz - 0.7), 0.4,
+                   "Leaf" if (k + i) % 2 == 0 else "Lime", subdivisions=1, jitter=0.2, seed=970 + 3 * i + k,
+                   scale=(0.8, 0.8, 1.6))
+    # Top deck and the glass viewing pod with plants inside and a green roof.
+    pts = octagon(cx, cy, 2.0)
+    b.prism(pts, top - 0.25, top, {"top": "Earth", "side": "Earth", "bottom": "Earth"})
+    railing(b, pts, top, 0.9, "Coral", w=0.05, posts="Coral")
+    pod = octagon(cx, cy, 1.4)
+    b.prism(pod, top, top + 0.15, "Earth", skip=("bottom",))
+    b.prism(pod, top + 0.15, 11.2, "Glass", skip=("bottom", "top"))
+    for (px, py) in pod[::2]:
+        b.box((px - 0.07, py - 0.07, top + 0.15), (px + 0.07, py + 0.07, 11.2), "Earth", skip=("bottom", "top"))
+    bush(b, cx - 0.5, cy + 0.3, top + 0.15, r=0.45, seed=981)
+    bush(b, cx + 0.55, cy - 0.2, top + 0.15, r=0.35, colour="Lime", seed=982)
+    b.prism(octagon(cx, cy, 1.75), 11.2, 11.5, {"top": "Leaf", "side": "Coral", "bottom": "Cream"})
+    b.blob((cx, cy, 11.55), 0.95, "Lime", subdivisions=1, jitter=0.15, seed=983, scale=(1.3, 1.3, 0.62))
+    # Benches on the plaza, facing the tower.
+    for k, a in enumerate((math.radians(-130), math.radians(-50), math.radians(160))):
+        r = 3.6
+        bench(b, cx + r * math.cos(a), cy + r * math.sin(a), z=PAVE_TOP, length=1.5, rz=a + math.pi / 2)
+    # Ticket kiosk with a Coral roof and sign, front right.
+    kx0, kx1, ky0, ky1 = 3.4, 5.6, -5.2, -3.4
+    b.box((kx0, ky0, 0), (kx1, ky1, 2.3), "Cream", skip=("bottom", "top"))
+    b.box((kx0 + 0.3, ky0 - 0.06, 1.0), (kx1 - 0.3, ky0, 1.9), "Ink", skip=("+y", "bottom"))
+    b.box((kx0 + 0.2, ky0 - 0.35, 0.95), (kx1 - 0.2, ky0, 1.03), "Earth")
+    b.box((kx0 - 0.35, ky0 - 0.5, 2.3), (kx1 + 0.35, ky1 + 0.35, 2.6), {"top": "Coral", "side": "Coral", "bottom": "Cream"})
+    b.box((kx0 + 0.2, ky0 - 0.2, 2.6), (kx1 - 0.2, ky0 - 0.05, 3.3), "Coral")
+    for k in range(4):
+        x = kx0 + 0.5 + k * 0.4
+        b.box((x, ky0 - 0.24, 2.75), (x + 0.25, ky0 - 0.2, 3.15), "Cream", skip=("+y",))
+    # Trees and bushes.
+    tree(b, -5.2, -5.0, height=4.4, crown=1.0, seed=991, detail=1)
+    tree(b, 5.2, 4.9, height=4.6, crown=1.05, seed=992, colours=("Lime", "Leaf"), detail=1)
+    bush(b, -5.6, 5.5, r=0.55, seed=993)
+    bush(b, 2.6, -5.6, r=0.45, colour="Lime", seed=994)
+    flowers(b, -2.6, -5.5, LOT_TOP, n=3, seed=31)
+    return b.finish("tourism_attraction")
+
+
+def environment_cleaning_station_group():
+    """The station and its vanes, a child object with its origin on the tower's axis."""
+    site = environment_cleaning_station()
+    vanes = cleaning_station_vanes()
+    vanes.parent = site
+    vanes.location = (FILTER_XY[0], FILTER_XY[1], VANE_Z)
+    return [site, vanes]
+
+
+def publish_group(objects, category):
+    """build.publish for a model made of a root object and its children."""
+    import bpy
+    from mathutils import Vector
+    bpy.context.view_layer.update()
+    root = objects[0]
+    blend = build.save_blend(objects, build.BLEND_DIR / category / f"{root.name}.blend")
+    glb = build.export_glb(objects, build.MODELS_DIR / category / f"{root.name}.glb")
+    pts = [o.matrix_world @ v.co for o in objects for v in o.data.vertices]
+    lo = Vector([min(p[i] for p in pts) for i in range(3)])
+    hi = Vector([max(p[i] for p in pts) for i in range(3)])
+    size = hi - lo
+    tris = sum(build.triangles(o) for o in objects)
+    return (f"{root.name}: {size.x:.3f} x {size.y:.3f} x {size.z:.3f} m (z {lo.z:.3f}..{hi.z:.3f}), "
+            f"{tris} tris, {len(objects)} objects -> {blend.relative_to(build.ROOT)}, {glb.relative_to(build.ROOT)}")
+
+
 MODELS = [building_utility_plant, building_telecom_tower, building_office,
           building_police_station, building_prison, building_fire_station,
-          building_school, building_high_school, building_university]
+          building_school, building_high_school, building_university,
+          transport_bus_stop, transport_metro_station,
+          leisure_park, leisure_sports_court, leisure_plaza,
+          environment_cleaning_station_group,
+          tourism_hotel, tourism_attraction]
+
+# Models published outside blender/buildings and game/assets/models/buildings (spec 045's paths).
+CATEGORY_OF = {"transport_bus_stop": "transport", "transport_metro_station": "transport"}
+
+
+def build_one(make):
+    """Build one model in a cleared scene, save its .blend and export its .glb; returns the report line."""
+    build.clear_scene()
+    made = make()
+    if isinstance(made, list):
+        return publish_group(made, CATEGORY_OF.get(made[0].name, CATEGORY))
+    return build.publish(made, CATEGORY_OF.get(made.name, CATEGORY))
 
 
 def build_all():
-    lines = []
-    for make in MODELS:
-        build.clear_scene()
-        obj = make()
-        lines.append(build.publish(obj, CATEGORY))
+    lines = [build_one(make) for make in MODELS]
     for line in lines:
         print(line)
     return lines
