@@ -170,14 +170,18 @@ public class AdministrationModuleAndEnumTests
                 label: "033 B1 equality")
             .ShouldSucceedPrinting("true", "false", "false", "false", "true");
 
+    /// <summary>
+    /// Restated by spec 039 (E2, AC-2): OFFICE is now a member of ZoneType, so the unknown member is HEALTH,
+    /// and the message lists the four members.
+    /// </summary>
     [Fact]
-    public void AC2_ZoneType_OFFICE_gives_the_same_kind_of_error_as_TaxType_HOUSE_listing_the_three_members()
+    public void AC2_an_unknown_ZoneType_member_gives_the_same_kind_of_error_as_TaxType_HOUSE_listing_the_four_members()
     {
         var tax = Script.Run(Script.Listing("print(TaxType.HOUSE)"), label: "033 AC-2 TaxType.HOUSE");
         Assert.False(tax.Result?.Success ?? true, "Setup: print(TaxType.HOUSE) succeeded.");
 
-        var outcome = Script.Run(Script.Listing("print(ZoneType.OFFICE)"), label: "033 AC-2 ZoneType.OFFICE")
-            .ShouldFail(tax.Result!.Error!.Kind, line: 1, column: 16, ["ZoneType.HOUSING", "ZoneType.COMMERCIAL", "ZoneType.INDUSTRY", "ZoneType.OFFICE"], prints: []); // spec 039 E2: OFFICE too
+        var outcome = Script.Run(Script.Listing("print(ZoneType.HEALTH)"), label: "033 AC-2 ZoneType.HEALTH")
+            .ShouldFail(tax.Result!.Error!.Kind, line: 1, column: 16, ["ZoneType.HOUSING", "ZoneType.COMMERCIAL", "ZoneType.INDUSTRY", "ZoneType.OFFICE"], prints: []);
         outcome.Verify(Project.ErrorFieldProblems(outcome));
     }
 
@@ -990,7 +994,7 @@ public class AdministrationDescriptionTests
     }
 
     [Theory]
-    [InlineData("ZoneType", "OFFICE")]
+    [InlineData("ZoneType", "OFFICES")] // restated by spec 039: OFFICE is a member now
     [InlineData("ZoneType", "HEALTH")]
     [InlineData("ZoneType", "housing")]
     public void AC25_an_unknown_member_of_ZoneType_throws_ArgumentException(string name, string member)

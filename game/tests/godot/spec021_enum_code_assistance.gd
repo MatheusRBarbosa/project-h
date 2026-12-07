@@ -16,13 +16,14 @@ const EDITOR_SCENE := "res://UI/CodeEditor/CodeEditor.tscn"
 ## Spec 020 N7: BuiltinEnums.Describe("TaxType", "HOUSING").
 const TAX_TYPE_HOUSING := "The tax on houses, paid from the salaries of the people who have a job."
 
-const TAX_OPTIONS := ["TaxType.HOUSING", "TaxType.COMMERCIAL", "TaxType.INDUSTRY"]
-const TAX_MEMBERS := ["HOUSING", "COMMERCIAL", "INDUSTRY"]
+## Restated by spec 039 (E1, AC-23): TaxType.OFFICE is the fourth member.
+const TAX_OPTIONS := ["TaxType.HOUSING", "TaxType.COMMERCIAL", "TaxType.INDUSTRY", "TaxType.OFFICE"]
+const TAX_MEMBERS := ["HOUSING", "COMMERCIAL", "INDUSTRY", "OFFICE"]
 
 
 # --- Entries (AC-9) ---------------------------------------------------------------------------------
 
-func AC9_the_entries_at_set_tax_rate_are_the_three_TaxType_values_without_brackets() -> void:
+func AC9_the_entries_at_set_tax_rate_are_the_four_TaxType_values_without_brackets() -> void:
 	var code := _open_list(_open_editor(), "import Economy\nEconomy.set_tax_rate(|")
 	if code != null:
 		_expect_entries(code, TAX_OPTIONS, "Entries for `import Economy / Economy.set_tax_rate(`")
@@ -41,7 +42,7 @@ func AC9_A7_writing_TaxType_HOUSING_after_Ta_replaces_the_word() -> void:
 		_expect_line_and_caret(code, 1, "Economy.set_tax_rate(TaxType.HOUSING", 36, "After writing TaxType.HOUSING for `Economy.set_tax_rate(Ta`")
 
 
-func AC9_after_TaxType_dot_the_entries_are_its_three_members() -> void:
+func AC9_after_TaxType_dot_the_entries_are_its_four_members() -> void:
 	var code := _open_list(_open_editor(), "import Economy\nprint(TaxType.|")
 	if code != null:
 		_expect_entries(code, TAX_MEMBERS, "Entries for `import Economy / print(TaxType.`")

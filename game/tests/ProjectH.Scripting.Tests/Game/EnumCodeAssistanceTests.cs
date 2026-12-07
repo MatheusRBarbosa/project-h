@@ -30,10 +30,10 @@ public class EnumCodeAssistanceTests
 
     // --- Entries (AC-9) ---
 
-    [Fact] public void AC9_the_entries_at_set_tax_rate_are_the_three_TaxType_values_without_brackets() => Check();
+    [Fact] public void AC9_the_entries_at_set_tax_rate_are_the_four_TaxType_values_without_brackets() => Check();
     [Fact] public void AC9_writing_TaxType_COMMERCIAL_gives_the_full_value_and_the_caret_at_the_end() => Check();
     [Fact] public void AC9_A7_writing_TaxType_HOUSING_after_Ta_replaces_the_word() => Check();
-    [Fact] public void AC9_after_TaxType_dot_the_entries_are_its_three_members() => Check();
+    [Fact] public void AC9_after_TaxType_dot_the_entries_are_its_four_members() => Check();
     [Fact] public void AC9_A7_writing_a_member_after_TaxType_dot_adds_no_brackets() => Check();
 
     // --- Icons and description (AC-10) ---

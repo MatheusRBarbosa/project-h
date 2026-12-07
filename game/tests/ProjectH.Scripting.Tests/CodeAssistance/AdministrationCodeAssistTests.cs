@@ -115,7 +115,7 @@ public class AdministrationCodeAssistTests
     public void AC24_D4_the_members_of_ZoneType_have_their_descriptions_and_no_parameters()
     {
         var result = Suggest("print(ZoneType.|");
-        Assert.Equal(3, result.Count);
+        Assert.Equal(4, result.Count); // restated by spec 039 (E2): OFFICE too
 
         foreach (var suggestion in result)
         {

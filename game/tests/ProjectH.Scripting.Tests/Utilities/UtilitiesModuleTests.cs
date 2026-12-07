@@ -91,7 +91,7 @@ public class UtilitiesModuleAndEnumTests
         var economy = CityModules.All.Single(module => module.Name == "Economy");
 
         Assert.Equal(["maintenance_cost", "utility_import_price", "utility_export_price"], economy.Variables.TakeLast(3).ToArray());
-        Assert.Equal(11, economy.Variables.Count);
+        Assert.Equal(12, economy.Variables.Count); // restated by spec 039 (D1): office_tax_rate
     }
 
     // ---- AC-2 ----
