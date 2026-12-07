@@ -138,6 +138,56 @@ public class UtilityPlantPlacementTests
         Assert.True(problems.Length == 0, string.Join("\n", problems));
     }
 
+    /// <summary>D-116 with districts: houses that go to a housing district skip the plant's 8 neighbours there too.</summary>
+    [Fact]
+    public void AC28_D116_houses_placed_in_a_district_skip_the_8_neighbours_of_a_plant()
+    {
+        var city = Counts(houses: 0, plants: 1);
+        Assert.True(city.Administration.CreateDistrict("Homes", -3, -3, 3, 3, ZoneType.Housing));
+        var grid = new CityGrid();
+        grid.Sync(city);
+        ShouldStandOn(grid, UtilityPlant, "Setup: 1 plant in a housing district", new GridCell(0, 0));
+
+        city.Housing.BuildingCount = 5;
+        grid.Sync(city);
+
+        ShouldStandOn(grid, Housing, "5 houses in the district after a plant on (0, 0)",
+            new GridCell(0, -2), new GridCell(-2, 0), new GridCell(2, 0), new GridCell(0, 2), new GridCell(-1, -2));
+    }
+
+    /// <summary>D-116 keeps a plant away from the houses that stand: once a plant is removed, houses may take its neighbours.</summary>
+    [Fact]
+    public void AC28_D116_after_a_plant_is_removed_houses_may_stand_next_to_where_it_was()
+    {
+        var city = Counts(houses: 0, plants: 1);
+        var grid = new CityGrid();
+        grid.Sync(city);
+        ShouldStandOn(grid, UtilityPlant, "Setup: 1 plant on an empty grid", new GridCell(0, 0));
+
+        city.Utilities.PlantCount = 0;
+        grid.Sync(city);
+        city.Housing.BuildingCount = 2;
+        grid.Sync(city);
+
+        ShouldStandOn(grid, Housing, "2 houses after the plant on (0, 0) was removed", new GridCell(0, 0), new GridCell(0, -1));
+    }
+
+    /// <summary>D-116 counts the houses that stand: once houses are removed, a plant may take their cells' neighbours.</summary>
+    [Fact]
+    public void AC19_D116_after_the_houses_are_removed_a_plant_takes_the_first_cell()
+    {
+        var city = Counts(houses: 20);
+        var grid = new CityGrid();
+        grid.Sync(city);
+
+        city.Housing.BuildingCount = 0;
+        grid.Sync(city);
+        city.Utilities.PlantCount = 1;
+        grid.Sync(city);
+
+        ShouldStandOn(grid, UtilityPlant, "1 plant after the 20 houses were removed", new GridCell(0, 0));
+    }
+
     // ---- AC-29 ----
 
     [Fact]
