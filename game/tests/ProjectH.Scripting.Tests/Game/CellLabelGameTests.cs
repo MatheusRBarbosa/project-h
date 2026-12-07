@@ -12,8 +12,9 @@ namespace ProjectH.Scripting.Tests.Game;
 // What no test here judges:
 // - How the label looks (a person's check on the City stage: a small white card in the lower-left corner, the two lines
 //   lined up, the block centred in the card, readable over the ground; it does not jump as the numbers change).
-// - A3's "outside the game window": headless runs have no real window edge to leave. A person's check: move the mouse out
-//   of the game window over the city; the label hides.
+// - A3's "outside the game window" with a real window edge: headless runs have none, so AC6_A3_when_the_mouse_leaves_...
+//   sends the engine's WM_MOUSE_EXIT notification instead. A person's check: move the mouse out of the game window over
+//   the city; the label hides.
 // - A3's right-click menu (the New File dialog is checked; a right-click menu is the same rule): a person's check: open a
 //   right-click menu of the editor, the label still shows over the city outside it and hides over the menu.
 
@@ -41,6 +42,7 @@ public class CellLabelGameTests
     [Fact] public void AC6_A3_with_the_New_File_dialog_open_the_label_is_hidden_over_it_and_shows_over_the_city_outside_it() => Check();
     [Fact] public void AC6_A3_over_the_spot_the_New_File_dialog_covered_the_label_shows_again_once_it_closes() => Check();
     [Fact] public void AC6_A3_right_after_launch_before_any_mouse_event_the_label_is_hidden() => Check();
+    [Fact] public void AC6_A3_when_the_mouse_leaves_the_game_window_the_label_hides_and_shows_again_when_it_comes_back() => Check();
     [Fact] public void AC7_holding_D_with_the_clock_paused_changes_the_text_from_one_frame_to_the_next_as_the_camera_pans() => Check();
     [Fact] public void AC7_holding_D_with_the_clock_running_changes_the_text_from_one_frame_to_the_next_as_the_camera_pans() => Check();
     [Fact] public void AC8_a_right_drag_that_starts_over_the_label_pans_the_camera() => Check();

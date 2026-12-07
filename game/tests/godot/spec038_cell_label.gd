@@ -57,6 +57,7 @@ const LABEL_CHECKS: Array[String] = [
 	"AC6_A3_with_the_New_File_dialog_open_the_label_is_hidden_over_it_and_shows_over_the_city_outside_it",
 	"AC6_A3_over_the_spot_the_New_File_dialog_covered_the_label_shows_again_once_it_closes",
 	"AC6_A3_right_after_launch_before_any_mouse_event_the_label_is_hidden",
+	"AC6_A3_when_the_mouse_leaves_the_game_window_the_label_hides_and_shows_again_when_it_comes_back",
 	"AC7_holding_D_with_the_clock_paused_changes_the_text_from_one_frame_to_the_next_as_the_camera_pans",
 	"AC7_holding_D_with_the_clock_running_changes_the_text_from_one_frame_to_the_next_as_the_camera_pans",
 	"AC8_a_right_drag_that_starts_over_the_label_pans_the_camera",
@@ -329,6 +330,34 @@ func AC6_A3_right_after_launch_before_any_mouse_event_the_label_is_hidden() -> v
 	_settle(stage)
 	_frame_all(stage)
 	expect(not label.is_visible_in_tree(), "Before the copy has received any mouse event, %%CellLabel shows \"%s\"." % _text_of(label))
+
+
+## A3 "outside the game window", added in VERIFY: headless runs have no real window edge, so the check sends what the
+## engine sends when the mouse leaves the window, NOTIFICATION_WM_MOUSE_EXIT propagated from the root window to every node
+## in it, and then a mouse motion back over the same city point.
+func AC6_A3_when_the_mouse_leaves_the_game_window_the_label_hides_and_shows_again_when_it_comes_back() -> void:
+	var stage := _open_hidden()
+	var label := _label(stage)
+	var camera := _camera(stage)
+	if label == null or camera == null:
+		return
+	_settle(stage)
+	var at: Variant = _pixel_seeing(camera, Vector3(-9, 0, -9))
+	if at == null:
+		return
+	_move_mouse(at, at, 0)
+	_frame_all(stage)
+	if not label.is_visible_in_tree():
+		problem("Setup: with the mouse over the city where (-9, 0, -9) is seen, %CellLabel is hidden.")
+		return
+	root.propagate_notification(Window.NOTIFICATION_WM_MOUSE_EXIT)
+	_frame_all(stage)
+	expect(not label.is_visible_in_tree(), "After the mouse left the game window, %%CellLabel still shows \"%s\"." % _text_of(label))
+	root.propagate_notification(Window.NOTIFICATION_WM_MOUSE_ENTER)
+	_move_mouse(at, at, 0)
+	_frame_all(stage)
+	expect(label.is_visible_in_tree(), "With the mouse back over the city at %s, %%CellLabel is hidden." % at)
+	expect_eq(_text_of(label), "cell   x 0, z 0\ncorner x 0, z 0", "%CellLabel's text with the mouse back where (-9, 0, -9) is seen")
 
 
 ## A copy with the New File dialog open and moved to game units (0, 700); "inside" is a pixel of the dialog left of the
