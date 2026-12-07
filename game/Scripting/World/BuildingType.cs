@@ -10,4 +10,7 @@ public enum BuildingType
 
     /// <summary>Spec 035 E1: the utility plant, placed after hospitals.</summary>
     UtilityPlant,
+
+    /// <summary>Spec 037 A4: a telecom tower, on the cell the code or Telecom.expand() chose.</summary>
+    TelecomTower,
 }

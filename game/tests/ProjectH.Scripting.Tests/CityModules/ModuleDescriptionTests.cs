@@ -18,6 +18,8 @@ public class ModuleDescriptionTests
     /// set_zones(name, ...zones).
     /// Spec 035 AC-1 adds utility_import_price and utility_export_price after Economy's maintenance_cost, and Utilities
     /// eighth: 14 variables; build_plant(), remove_plant(), buy(amount), set_surplus(mode).
+    /// Spec 037 AC-1 adds Telecom ninth: tower_count, tower_cost, tower_radius, covered_houses, coverage, happiness_bonus;
+    /// expand(), contract(), build_tower(x, z), remove_tower(x, z).
     /// </summary>
     private static readonly (string Name, string[] Variables, (string Name, string[] Parameters)[] Methods)[] M1 =
     [
@@ -39,6 +41,9 @@ public class ModuleDescriptionTests
             ["consumption", "production", "imported", "exported", "wasted", "shortage", "supply", "essential_supply", "self_supplied",
                 "ordered", "plant_count", "plant_cost", "surplus_mode", "export_revenue"],
             [("build_plant", []), ("remove_plant", []), ("buy", ["amount"]), ("set_surplus", ["mode"])]),
+        ("Telecom",
+            ["tower_count", "tower_cost", "tower_radius", "covered_houses", "coverage", "happiness_bonus"],
+            [("expand", []), ("contract", []), ("build_tower", ["x", "z"]), ("remove_tower", ["x", "z"])]),
     ];
 
     /// <summary>The city of spec 006 AC-1.</summary>
@@ -87,7 +92,7 @@ public class ModuleDescriptionTests
     // ---- AC-1 ----
 
     [Fact]
-    public void AC1_All_lists_the_eight_modules_in_order()
+    public void AC1_All_lists_the_nine_modules_in_order()
     {
         var names = CityModules.All.Select(module => module.Name).ToArray();
 
@@ -162,11 +167,12 @@ public class ModuleDescriptionTests
         var problems = new List<string>();
 
         // So the check cannot pass on a short list: spec 006 M1 has 33 variables, spec 016 adds 3, spec 017 adds 4, spec 018 adds 2,
-        // spec 019 adds 1, spec 033 adds 1 and spec 035 adds 16 (2 prices, 14 Utilities variables; AC-1 checks which).
+        // spec 019 adds 1, spec 033 adds 1, spec 035 adds 16 (2 prices, 14 Utilities variables) and spec 037 adds 6 (AC-1
+        // checks which).
         var count = all.Sum(module => module.Variables.Count);
-        if (count != 60)
+        if (count != 66)
         {
-            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019, 033 and 035 have 60.");
+            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019, 033, 035 and 037 have 66.");
         }
 
         foreach (var module in all)
@@ -194,11 +200,12 @@ public class ModuleDescriptionTests
         var all = CityModules.All;
         var problems = new List<string>();
 
-        // Spec 006 M1 has 12 methods; spec 033 adds create_district and set_zones, spec 035 the four of Utilities (AC-1 checks which).
+        // Spec 006 M1 has 12 methods; spec 033 adds create_district and set_zones, spec 035 the four of Utilities and spec 037
+        // the four of Telecom (AC-1 checks which).
         var count = all.Sum(module => module.Methods.Count);
-        if (count != 18)
+        if (count != 22)
         {
-            problems.Add($"CityModules.All lists {count} methods in all; spec 006 M1, spec 033 and spec 035 have 18.");
+            problems.Add($"CityModules.All lists {count} methods in all; spec 006 M1, spec 033, spec 035 and spec 037 have 22.");
         }
 
         foreach (var module in all)
@@ -215,6 +222,8 @@ public class ModuleDescriptionTests
                     // Spec 035: buy needs an amount above 0, set_surplus a SurplusMode.
                     "buy" => "5",
                     "set_surplus" => "SurplusMode.SELL",
+                    // Spec 037: a grid cell, each coordinate from -20 to 20 (false when taken or empty is a success).
+                    "build_tower" or "remove_tower" => "0, 0",
                     _ => "",
                 };
 

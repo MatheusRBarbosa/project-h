@@ -58,10 +58,11 @@ public class UtilitiesModuleAndEnumTests
 {
     // ---- AC-1 ----
 
+    /// <summary>Restated by spec 037 (B1): Telecom comes ninth, after Utilities.</summary>
     [Fact]
     public void AC1_CityModules_All_lists_the_seven_modules_as_before_then_Utilities()
         => Assert.Equal(
-            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities"],
+            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom"],
             CityModules.All.Select(module => module.Name).ToArray());
 
     [Fact]

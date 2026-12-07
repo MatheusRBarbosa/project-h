@@ -43,7 +43,7 @@ public class UtilitiesCodeAssistTests
     {
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "Utilities" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration", "import Utilities\nimport |");
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Telecom", "import Utilities\nimport |"); // Telecom: spec 037
     }
 
     [Fact]

@@ -141,6 +141,13 @@ public sealed class CityGrid
     /// </summary>
     internal bool HasRoomForPlant() => FirstFreeAwayFrom(_housesNear) >= 0;
 
+    /// <summary>
+    /// Spec 037 A5 (Contract): whether one more utility plant would find a cell on this grid (a free cell with no house on
+    /// the 8 cells around it, D-116). Utilities.build_plant() asks it of CityState.Grid after syncing it. Stub written by
+    /// the qa-agent at RED.
+    /// </summary>
+    public bool HasCellForPlant() => throw new NotImplementedException();
+
     /// <summary>Counts a house or a plant on <paramref name="index"/> in the cells around it (+1 placed, -1 removed).</summary>
     private void Mark(BuildingType type, int index, int change)
     {

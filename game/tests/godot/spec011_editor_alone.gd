@@ -33,10 +33,14 @@ const VARIABLES := {
 	# Spec 035 A1, F2: the eighth section (and the two prices in Economy above), as a new CityState has them.
 	"Utilities": ["consumption", "production", "imported", "exported", "wasted", "shortage", "supply", "essential_supply",
 			"self_supplied", "ordered", "plant_count", "plant_cost", "surplus_mode", "export_revenue"],
+	# Spec 037 B1, E1: the ninth section, as a new CityState has it.
+	"Telecom": ["tower_count", "tower_cost", "tower_radius", "covered_houses", "coverage", "happiness_bonus"],
 }
 
 ## Spec 035 A2: the Utilities values of a new CityState that are not 0 (plant_cost is the constant UtilityPlantCost).
-const NOT_ZERO_TEXTS := {"plant_cost": "2000", "surplus_mode": "SurplusMode.WASTE", "self_supplied": "false"}
+## Spec 037 B2: and Telecom's two constants, tower_cost (TelecomTowerCost) and tower_radius (TelecomRadius).
+const NOT_ZERO_TEXTS := {"plant_cost": "2000", "surplus_mode": "SurplusMode.WASTE", "self_supplied": "false",
+		"tower_cost": "800", "tower_radius": "5"}
 
 ## Spec 017 B2, B5: build_cost is not a value of the city; it is always the module's build cost, with or without a city.
 const BUILD_COST_TEXTS := {"Housing": "500", "Commercial": "1000", "Industry": "1500", "Health": "3000"}

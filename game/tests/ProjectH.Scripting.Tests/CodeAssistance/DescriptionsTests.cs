@@ -28,6 +28,7 @@ public class DescriptionsTests
     /// Spec 033 (table D4): Administration, district_count, create_district and set_zones are added.
     /// Spec 035 (table F5): Economy's utility_import_price and utility_export_price and the Utilities module are added, and
     /// the texts of Economy's income and expenses are replaced.
+    /// Spec 037 (table E4): the Telecom module and its ten members are added.
     /// </summary>
     public static readonly (string Module, string Member, string Text)[] TableD =
     [
@@ -117,6 +118,17 @@ public class DescriptionsTests
         ("Utilities", "remove_plant", "Removes one utility plant. Returns false if there is none."),
         ("Utilities", "buy", "Buys utility at Economy.utility_import_price, paid now, used next month only. Returns false if the budget is too small."),
         ("Utilities", "set_surplus", "Chooses what happens to utility left over each month: SurplusMode.SELL sells it, SurplusMode.WASTE lets it go."),
+        ("Telecom", "", "The city's communications: towers bring signal, like the internet, to nearby houses, making people a little happier."),
+        ("Telecom", "tower_count", "Number of telecom towers."),
+        ("Telecom", "tower_cost", "What one telecom tower costs to build."),
+        ("Telecom", "tower_radius", "How far a tower's signal reaches, in grid cells, in every direction."),
+        ("Telecom", "covered_houses", "Houses within reach of at least one tower."),
+        ("Telecom", "coverage", "Percentage of the city's houses that have signal, from 0 to 100."),
+        ("Telecom", "happiness_bonus", "Happiness points the signal added this month."),
+        ("Telecom", "expand", "Builds a tower where it reaches the most houses without signal. Returns false if none is in reach or money is short."),
+        ("Telecom", "contract", "Removes the most recently built tower. Returns false if there is none."),
+        ("Telecom", "build_tower", "Builds a tower on grid cell (x, z), each from -20 to 20. Returns false if the cell is taken or money is short."),
+        ("Telecom", "remove_tower", "Removes the tower on the grid cell (x, z). Returns false if there is no tower there."),
     ];
 
     public static TheoryData<string, string, string> TableDRows()

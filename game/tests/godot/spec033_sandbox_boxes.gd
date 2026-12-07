@@ -11,6 +11,7 @@ extends "res://tests/godot/spec014_window_fit.gd"
 ##
 ## Restated by spec 035 (F3, AC-22): the sandbox now shows eight boxes; Administration is still the seventh, at the left of
 ## the third row, with Utilities beside it (spec035_sandbox_boxes.gd checks Utilities' place). "Alone" no longer holds.
+## Restated by spec 037 (E2, AC-27): nine boxes; Administration is still the seventh, at the left of the third row.
 ##
 ## Like spec014_window_fit.gd, this script runs only its own checks (`_run_all` below).
 ##
@@ -18,9 +19,9 @@ extends "res://tests/godot/spec014_window_fit.gd"
 
 const BOX_CHECKS: Array[String] = [
 	"AC23_at_1920_by_1080_Administration_is_the_seventh_box_at_the_left_of_the_third_row",
-	"AC23_at_1920_by_1080_all_eight_boxes_show_every_row_inside_the_box_with_no_scrolling",
+	"AC23_at_1920_by_1080_all_nine_boxes_show_every_row_inside_the_box_with_no_scrolling",
 	"AC23_at_1152_by_648_Administration_is_the_seventh_box_at_the_left_of_the_third_row",
-	"AC23_at_1152_by_648_all_eight_boxes_show_every_row_inside_the_box_with_no_scrolling",
+	"AC23_at_1152_by_648_all_nine_boxes_show_every_row_inside_the_box_with_no_scrolling",
 ]
 
 const SMALL := Vector2i(1152, 648)
@@ -51,7 +52,7 @@ func AC23_at_1920_by_1080_Administration_is_the_seventh_box_at_the_left_of_the_t
 	await _expect_seventh_box(BIG)
 
 
-func AC23_at_1920_by_1080_all_eight_boxes_show_every_row_inside_the_box_with_no_scrolling() -> void:
+func AC23_at_1920_by_1080_all_nine_boxes_show_every_row_inside_the_box_with_no_scrolling() -> void:
 	await _expect_rows_inside(BIG)
 
 
@@ -59,7 +60,7 @@ func AC23_at_1152_by_648_Administration_is_the_seventh_box_at_the_left_of_the_th
 	await _expect_seventh_box(SMALL)
 
 
-func AC23_at_1152_by_648_all_eight_boxes_show_every_row_inside_the_box_with_no_scrolling() -> void:
+func AC23_at_1152_by_648_all_nine_boxes_show_every_row_inside_the_box_with_no_scrolling() -> void:
 	await _expect_rows_inside(SMALL)
 
 
@@ -91,8 +92,8 @@ func _expect_seventh_box(window: Vector2i) -> void:
 	if sandbox == null:
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 8:
-		problem("In a %d x %d window: expected eight boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
+	if boxes.size() != 9:
+		problem("In a %d x %d window: expected nine boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
 		return
 	var labels := _labels_in(boxes[6])
 	expect_eq(labels[0].text if not labels.is_empty() else "(no visible label)", "Administration", "The title of the seventh box")
@@ -122,8 +123,8 @@ func _expect_rows_inside(window: Vector2i) -> void:
 	for scroll in holder.find_children("*", "ScrollContainer", true, false):
 		problem("%%ModuleBoxes holds a ScrollContainer (%s): D2 allows no scrolling in the boxes." % holder.get_path_to(scroll))
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 8:
-		problem("In a %d x %d window: expected eight boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
+	if boxes.size() != 9:
+		problem("In a %d x %d window: expected nine boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
 	for box in boxes:
 		var rect := box.get_global_rect()
 		var labels := _labels_in(box)

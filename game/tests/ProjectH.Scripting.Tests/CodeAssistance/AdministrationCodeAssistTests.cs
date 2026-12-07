@@ -40,7 +40,7 @@ public class AdministrationCodeAssistTests
     {
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "Administration" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Utilities", "import Administration\nimport |"); // Utilities: spec 035
+        Suggests("Module: Population Economy Housing Commercial Industry Health Utilities Telecom", "import Administration\nimport |"); // Utilities: spec 035; Telecom: spec 037
     }
 
     [Fact]

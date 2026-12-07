@@ -44,6 +44,8 @@ const TOLERANCE := 0.001
 
 ## "Set %City to Population 100, Housing 20, everything else 0; %ClockBar.Advance(10): %City's Health unattended patients
 ## is from 1 to 5, waiting time 1, and happiness equals 90 - 2 x unattended patients (from 80 to 88)."
+## Restated by spec 037 (C2, D-088): the sandbox's city has no telecom tower, so happiness is 5 lower: 85 - 2 x unattended
+## patients (from 75 to 83).
 func AC15_a_month_with_100_people_and_no_hospital_fills_the_queue_and_happiness_follows() -> void:
 	var sandbox := open_sandbox()
 	var city := _city_of_100(sandbox)
@@ -61,9 +63,9 @@ func AC15_a_month_with_100_people_and_no_hospital_fills_the_queue_and_happiness_
 			"After %%ClockBar.Advance(10) with 100 people and no hospital, %%City.HealthUnattendedPatients is %d; expected 1 to 5 (demand 1 to 5 %% of 100)." % unattended)
 	expect(typeof(waiting) == TYPE_FLOAT and absf(waiting - 1.0) <= TOLERANCE,
 			"After %%ClockBar.Advance(10), %%City.HealthWaitingTime is %s; expected 1." % [waiting])
-	var wanted: float = 90.0 - 2.0 * float(unattended)
+	var wanted: float = 85.0 - 2.0 * float(unattended)
 	expect(typeof(happiness) == TYPE_FLOAT and absf(happiness - wanted) <= TOLERANCE,
-			"After %%ClockBar.Advance(10), %%City.PopulationHappiness is %s; expected 90 - 2 x %d = %s." % [happiness, unattended, wanted])
+			"After %%ClockBar.Advance(10), %%City.PopulationHappiness is %s; expected 85 - 2 x %d = %s (spec 037: no tower, 5 lower)." % [happiness, unattended, wanted])
 
 
 # --- AC-15: the new exported values ----------------------------------------------------------------------

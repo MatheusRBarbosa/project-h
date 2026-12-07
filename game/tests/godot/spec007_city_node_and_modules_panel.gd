@@ -31,8 +31,10 @@ const CITY_SCRIPT := "res://Entities/City/CityNode.cs"
 ## group, "Utilities", after Health, with UtilitiesPlantCount.
 const MODULES: Array[String] = ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Utilities"]
 ## Spec 033 D1: the Modules panel's sections, the modules of CityModules.All in order: the six inspector groups and then
-## Administration, which has no inspector property (A6). Spec 035 F2: then Utilities.
-const SECTIONS: Array[String] = ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities"]
+## Administration, which has no inspector property (A6). Spec 035 F2: then Utilities. Spec 037 E1: then Telecom, which
+## has no inspector property either (B5).
+const SECTIONS: Array[String] = ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities",
+		"Telecom"]
 const PROPERTIES := {
 	"Population": ["PopulationCount", "PopulationGrowth", "PopulationHappiness", "PopulationEmploymentRate"],
 	"Economy": ["EconomyBudget", "EconomyIncome", "EconomyExpenses", "EconomyHousingTaxRate", "EconomyCommercialTaxRate",
@@ -90,6 +92,9 @@ const SECTION_TEXTS := {
 			"supply", "0", "essential_supply", "0", "self_supplied", "false", "ordered", "0", "plant_count", "0",
 			"plant_cost", "2000", "surplus_mode", "SurplusMode.WASTE", "export_revenue", "0",
 			"build_plant()", "remove_plant()", "buy(amount)", "set_surplus(mode)"],
+	# Spec 037 E1, AC-26: a new city's values (B2): tower_cost and tower_radius are the constants 800 and 5.
+	"Telecom": ["tower_count", "0", "tower_cost", "800", "tower_radius", "5", "covered_houses", "0", "coverage", "0",
+			"happiness_bonus", "0", "expand()", "contract()", "build_tower(x, z)", "remove_tower(x, z)"],
 }
 
 ## How many variables each module has (spec 006 M1, plus one each for Population, Commercial and Industry from
@@ -97,7 +102,7 @@ const SECTION_TEXTS := {
 ## for Health from spec 018, plus availability for Housing from spec 019): the first 2 x that many labels of a section are name, value, name, value ...; the labels
 ## after them are methods.
 const VARIABLE_COUNT := {"Population": 4, "Economy": 11, "Housing": 5, "Commercial": 7, "Industry": 7, "Health": 11, "Administration": 1,
-		"Utilities": 14}
+		"Utilities": 14, "Telecom": 6}
 
 ## The city of spec 006 AC-1, as the node's properties.
 const SPEC006_AC1_CITY := {
@@ -460,8 +465,8 @@ func AC12_the_other_scene_unique_names_keep_their_node_types() -> void:
 
 
 ## Restated by spec 033 (D1, AC-22): seven sections, Administration after Health. Restated by spec 035 (F2, AC-21):
-## eight, Utilities after Administration.
-func AC13_eight_folded_sections_titled_like_the_modules_in_order() -> void:
+## eight, Utilities after Administration. Restated by spec 037 (E1, AC-26): nine, Telecom after Utilities.
+func AC13_nine_folded_sections_titled_like_the_modules_in_order() -> void:
 	var panel := _unique(_open_editor(), "ModulesPanel")
 	if panel == null:
 		return

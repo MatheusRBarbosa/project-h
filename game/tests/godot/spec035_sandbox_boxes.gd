@@ -8,16 +8,19 @@ extends "res://tests/godot/spec033_sandbox_boxes.gd"
 ## the boxes are refreshed first (_boxes_sandbox). The variables each box lists are spec011's VARIABLES (with the two
 ## prices in Economy and the 14 of Utilities).
 ##
+## Restated by spec 037 (E2, AC-27): the sandbox shows nine boxes; Utilities is still the eighth, in the middle of the third
+## row, with Telecom at its right (spec037_sandbox_boxes.gd checks Telecom's place).
+##
 ## Like spec014_window_fit.gd, this script runs only its own checks (`_run_all` below).
 ##
 ##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec035_sandbox_boxes.gd
 
 const UTILITY_BOX_CHECKS: Array[String] = [
 	"AC22_at_1920_by_1080_Utilities_is_the_eighth_box_in_the_middle_of_the_third_row",
-	"AC22_at_1920_by_1080_all_eight_boxes_are_the_same_size",
+	"AC22_at_1920_by_1080_all_nine_boxes_are_the_same_size",
 	"AC22_at_1920_by_1080_every_box_shows_every_row_inside_the_box_with_no_scrolling",
 	"AC22_at_1152_by_648_Utilities_is_the_eighth_box_in_the_middle_of_the_third_row",
-	"AC22_at_1152_by_648_all_eight_boxes_are_the_same_size",
+	"AC22_at_1152_by_648_all_nine_boxes_are_the_same_size",
 	"AC22_at_1152_by_648_every_box_shows_every_row_inside_the_box_with_no_scrolling",
 ]
 
@@ -47,7 +50,7 @@ func AC22_at_1920_by_1080_Utilities_is_the_eighth_box_in_the_middle_of_the_third
 	await _expect_eighth_box(BIG)
 
 
-func AC22_at_1920_by_1080_all_eight_boxes_are_the_same_size() -> void:
+func AC22_at_1920_by_1080_all_nine_boxes_are_the_same_size() -> void:
 	await _expect_same_size(BIG)
 
 
@@ -59,7 +62,7 @@ func AC22_at_1152_by_648_Utilities_is_the_eighth_box_in_the_middle_of_the_third_
 	await _expect_eighth_box(SMALL)
 
 
-func AC22_at_1152_by_648_all_eight_boxes_are_the_same_size() -> void:
+func AC22_at_1152_by_648_all_nine_boxes_are_the_same_size() -> void:
 	await _expect_same_size(SMALL)
 
 
@@ -74,8 +77,8 @@ func _expect_eighth_box(window: Vector2i) -> void:
 	if sandbox == null:
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 8:
-		problem("In a %d x %d window: expected eight boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
+	if boxes.size() != 9:
+		problem("In a %d x %d window: expected nine boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
 		return
 	var labels := _labels_in(boxes[7])
 	expect_eq(labels[0].text if not labels.is_empty() else "(no visible label)", "Utilities", "The title of the eighth box")
@@ -99,8 +102,8 @@ func _expect_same_size(window: Vector2i) -> void:
 	if sandbox == null:
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 8:
-		problem("In a %d x %d window: expected eight boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
+	if boxes.size() != 9:
+		problem("In a %d x %d window: expected nine boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
 		return
 	var size := boxes[0].get_global_rect().size
 	for index in boxes.size():

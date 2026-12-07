@@ -1,0 +1,95 @@
+extends "res://tests/godot/spec035_sandbox_boxes.gd"
+## Spec 037 AC-27 (rule E2) - the sandbox shows nine module boxes in three columns and three rows: Telecom is the ninth, on
+## the third row at the right, beside Utilities; all nine the same size, each showing every row without scrolling, at
+## 1920 x 1080 and at 1152 x 648.
+##
+## Built on spec 035's and spec 033's box checks (restated by this spec for nine boxes): "laid out at W x H" is
+## spec014_window_fit.gd's, geometry is read in game units (get_global_rect) at both sizes, every value of %City is 0 and
+## the boxes are refreshed first (_boxes_sandbox). The variables each box lists are spec011's VARIABLES (with the six of
+## Telecom).
+##
+## Like spec014_window_fit.gd, this script runs only its own checks (`_run_all` below).
+##
+##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec037_sandbox_boxes.gd
+
+const TELECOM_BOX_CHECKS: Array[String] = [
+	"AC27_at_1920_by_1080_Telecom_is_the_ninth_box_at_the_right_of_the_third_row",
+	"AC27_at_1920_by_1080_all_nine_boxes_are_the_same_size",
+	"AC27_at_1920_by_1080_every_box_shows_every_row_inside_the_box_with_no_scrolling",
+	"AC27_at_1152_by_648_Telecom_is_the_ninth_box_at_the_right_of_the_third_row",
+	"AC27_at_1152_by_648_all_nine_boxes_are_the_same_size",
+	"AC27_at_1152_by_648_every_box_shows_every_row_inside_the_box_with_no_scrolling",
+]
+
+
+func _run_all() -> void:
+	await process_frame
+	_first_min_size = root.min_size
+	for check in TELECOM_BOX_CHECKS:
+		_problems = PackedStringArray()
+		print("##BEGIN|%s" % check)
+		await call(check)
+		_report(check)
+		for child in root.get_children():
+			child.queue_free()
+		await process_frame
+		_delete_check_folders()
+		root.min_size = _first_min_size
+		root.size = DEFAULT_WINDOW_SIZE
+	if _check_folders_root != "":
+		DirAccess.remove_absolute(_check_folders_root)
+		DirAccess.remove_absolute(_check_folders_root.get_base_dir())
+	print("##DONE|%d|%d" % [_ran, _failed])
+	quit(1 if _failed > 0 else 0)
+
+
+func AC27_at_1920_by_1080_Telecom_is_the_ninth_box_at_the_right_of_the_third_row() -> void:
+	await _expect_ninth_box(BIG)
+
+
+func AC27_at_1920_by_1080_all_nine_boxes_are_the_same_size() -> void:
+	await _expect_same_size(BIG)
+
+
+func AC27_at_1920_by_1080_every_box_shows_every_row_inside_the_box_with_no_scrolling() -> void:
+	await _expect_rows_inside(BIG)
+
+
+func AC27_at_1152_by_648_Telecom_is_the_ninth_box_at_the_right_of_the_third_row() -> void:
+	await _expect_ninth_box(SMALL)
+
+
+func AC27_at_1152_by_648_all_nine_boxes_are_the_same_size() -> void:
+	await _expect_same_size(SMALL)
+
+
+func AC27_at_1152_by_648_every_box_shows_every_row_inside_the_box_with_no_scrolling() -> void:
+	await _expect_rows_inside(SMALL)
+
+
+# --- Helpers ---------------------------------------------------------------------------------------
+
+func _expect_ninth_box(window: Vector2i) -> void:
+	var sandbox: Control = await _boxes_sandbox(window)
+	if sandbox == null:
+		return
+	var boxes := _boxes(sandbox)
+	if boxes.size() != 9:
+		problem("In a %d x %d window: expected nine boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
+		return
+	var labels := _labels_in(boxes[8])
+	expect_eq(labels[0].text if not labels.is_empty() else "(no visible label)", "Telecom", "The title of the ninth box")
+	var area := sandbox.get_global_rect()
+	var first := boxes[0].get_global_rect()
+	var sixth := boxes[5].get_global_rect()
+	var eighth := boxes[7].get_global_rect()
+	var ninth := boxes[8].get_global_rect()
+	var what := "In a %d x %d window, the Telecom box" % [window.x, window.y]
+	_expect_near(ninth.position.x, sixth.position.x, "%s, left edge (the right column, under the Health box)" % what)
+	_expect_near(ninth.position.x - eighth.end.x, GAP, "%s, gap to the Utilities box on its left" % what)
+	_expect_near(ninth.position.y, eighth.position.y, "%s, top edge (the same row as the Utilities box)" % what)
+	_expect_near(ninth.position.y - sixth.end.y, GAP, "%s, gap to the Health box above it" % what)
+	_expect_near(area.end.x - ninth.end.x, GAP, "%s, right edge (8 units from the sandbox's right edge)" % what)
+	_expect_near(area.end.y - ninth.end.y, GAP, "%s, bottom edge (8 units above the sandbox's bottom edge)" % what)
+	_expect_near(ninth.size.x, first.size.x, "%s, width (as wide as the first box)" % what)
+	_expect_near(ninth.size.y, first.size.y, "%s, height (as tall as the first box)" % what)

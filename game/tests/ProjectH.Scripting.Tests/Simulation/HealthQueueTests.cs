@@ -17,6 +17,9 @@ namespace ProjectH.Scripting.Tests.Simulation;
 /// Every city has enough houses, Population.Growth 0, and Commercial and Industry have no buildings; when a criterion
 /// steps twice, Population.Count and Growth are set back before the second step. Each test checks only the values its
 /// criterion names (rooms are compared by care only where the criterion lists only the care).
+/// Restated by spec 037 (C2, D-088): happiness is now clamp(100 − TelecomMaxBonus + Telecom.happiness_bonus − …), and
+/// these cities have no telecom tower (bonus 0), so every happiness expected here is 5 lower (TelecomMaxBonus 5) unless
+/// it is clamped at 0.
 /// </summary>
 public class HealthQueueTests
 {
@@ -164,7 +167,7 @@ public class HealthQueueTests
             .Patients("Health.InRooms", city.Health.InRooms)
             .Whole("Health.UnattendedPatients", city.Health.UnattendedPatients, 0)
             .Number("Health.WaitingTime", city.Health.WaitingTime, 0)
-            .Number("Population.Happiness", city.Population.Happiness, 100)
+            .Number("Population.Happiness", city.Population.Happiness, 95)
             .Calls(random, (1, 5), (1, 4), (1, 4), (1, 4))
             .Check();
     }
@@ -183,7 +186,7 @@ public class HealthQueueTests
             .Number("Health.WaitingTime", city.Health.WaitingTime, 1)
             .Whole("Health.Rooms", city.Health.Rooms, 0)
             .Number("Health.TreatmentRate", city.Health.TreatmentRate, 0)
-            .Number("Population.Happiness", city.Population.Happiness, 82)
+            .Number("Population.Happiness", city.Population.Happiness, 77)
             .Check();
     }
 
@@ -202,7 +205,7 @@ public class HealthQueueTests
         new Expectations("No hospital, second step with random 2, 1, 1")
             .Whole("Health.UnattendedPatients", city.Health.UnattendedPatients, 6)
             .Number("Health.WaitingTime", city.Health.WaitingTime, 10.0 / 6)
-            .Number("Population.Happiness", city.Population.Happiness, 100 - 100.0 / 6 - 12)
+            .Number("Population.Happiness", city.Population.Happiness, 95 - 100.0 / 6 - 12)
             .Check();
     }
 
@@ -221,7 +224,7 @@ public class HealthQueueTests
             .Whole("Health.UnattendedPatients", city.Health.UnattendedPatients, 3)
             .Number("Health.WaitingTime", city.Health.WaitingTime, 1)
             .Number("Health.TreatmentRate", city.Health.TreatmentRate, 2)
-            .Number("Population.Happiness", city.Population.Happiness, 84)
+            .Number("Population.Happiness", city.Population.Happiness, 79)
             .Check();
     }
 
@@ -288,7 +291,7 @@ public class HealthQueueTests
             .Care("Health.InRooms", city.Health.InRooms, 5, 5, 5)
             .Patients("Health.Queue", city.Health.Queue)
             .Whole("Health.UnattendedPatients", city.Health.UnattendedPatients, 0)
-            .Number("Population.Happiness", city.Population.Happiness, 100)
+            .Number("Population.Happiness", city.Population.Happiness, 95)
             .CallCount(random, 1)
             .Check();
     }
@@ -322,7 +325,7 @@ public class HealthQueueTests
             .Number("Health.Demand", city.Health.Demand, 3)
             .Whole("Health.UnattendedPatients", city.Health.UnattendedPatients, 0)
             .Number("Health.WaitingTime", city.Health.WaitingTime, 0)
-            .Number("Population.Happiness", city.Population.Happiness, 100)
+            .Number("Population.Happiness", city.Population.Happiness, 95)
             .CallCount(random, 1)
             .Check();
     }
@@ -459,7 +462,7 @@ public class HealthQueueTests
             .Number("Health.WaitingTime", city.Health.WaitingTime, 0)
             .Whole("Health.Rooms", city.Health.Rooms, 5)
             .Number("Health.TreatmentRate", city.Health.TreatmentRate, 10)
-            .Number("Population.Happiness", city.Population.Happiness, 100)
+            .Number("Population.Happiness", city.Population.Happiness, 95)
             .Check();
     }
 
@@ -493,7 +496,7 @@ public class HealthQueueTests
         new Expectations("Population 200, no hospital, queue of four 2/2, random 1, 1, 1; after one step")
             .Whole("Health.UnattendedPatients", city.Health.UnattendedPatients, 6)
             .Number("Health.WaitingTime", city.Health.WaitingTime, 14.0 / 6)
-            .Number("Population.Happiness", city.Population.Happiness, 100 - 10 * 14.0 / 6 - 2 * 3)
+            .Number("Population.Happiness", city.Population.Happiness, 95 - 10 * 14.0 / 6 - 2 * 3)
             .Check();
     }
 }

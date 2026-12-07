@@ -102,11 +102,11 @@ public class AdministrationModuleAndEnumTests
 {
     // ---- AC-1 ----
 
-    /// <summary>Restated by spec 035 (A1): Utilities comes eighth, after Administration.</summary>
+    /// <summary>Restated by spec 035 (A1): Utilities comes eighth, after Administration. Restated by spec 037 (B1): Telecom ninth.</summary>
     [Fact]
     public void AC1_CityModules_All_lists_the_six_modules_as_before_then_Administration()
         => Assert.Equal(
-            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities"],
+            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom"],
             CityModules.All.Select(module => module.Name).ToArray());
 
     [Fact]
