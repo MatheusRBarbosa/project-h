@@ -285,6 +285,15 @@ public partial class CityNode : Node
 	/// </summary>
 	public void ScheduleWorldEconomy(WorldEconomy phase) => CitySimulation.ScheduleWorldEconomy(State, phase);
 
+	/// <summary>Spec 052 C4, for the Godot checks only: a crisis starts at the next month step. Nothing in the game calls it.</summary>
+	public void ScheduleCrisis() => CitySimulation.ScheduleCrisis(State);
+
+	/// <summary>Spec 052 C4, for the Godot checks only: an outbreak starts at the next month step. Nothing in the game calls it.</summary>
+	public void ScheduleOutbreak() => CitySimulation.ScheduleOutbreak(State);
+
+	/// <summary>Spec 052 C4, for the Godot checks only: a festival takes place at the next month step. Nothing in the game calls it.</summary>
+	public void ScheduleFestival() => CitySimulation.ScheduleFestival(State);
+
 	/// <summary>
 	/// Spec 049 B8, for the Godot checks only: turns the month step's chance events (the earthquake chance) on or off. The
 	/// game never turns them off by itself.

@@ -574,4 +574,33 @@ public static class Tuning
 
     /// <summary>Percent chance that the yearly draw gives a recession; the rest is normal (user).</summary>
     public const int WorldEconomyRecessionChance = 25;
+
+    // Spec 052 table D and its D-123 amendment: internal events (D-103, D-123).
+
+    /// <summary>Percent chance per month step of a crisis being announced, when none runs or is announced (user: low).</summary>
+    public const int CrisisChance = 2;
+
+    /// <summary>Percent less work for shops, workshops and offices in a crisis's first month (user).</summary>
+    public const int CrisisCut = 30;
+
+    /// <summary>Month steps a crisis lasts, fading in equal steps.</summary>
+    public const int CrisisMonths = 6;
+
+    /// <summary>Percent chance per month step of an outbreak being announced, when none runs or is announced (user: low).</summary>
+    public const int OutbreakChance = 3;
+
+    /// <summary>Percentage points added to Health.demand in an outbreak's first month (user).</summary>
+    public const int OutbreakSickness = 5;
+
+    /// <summary>Month steps an outbreak lasts, fading in equal steps.</summary>
+    public const int OutbreakMonths = 3;
+
+    /// <summary>Percent fewer tourists in an outbreak's first month, fading with it (D-123).</summary>
+    public const int OutbreakTourismCut = 30;
+
+    /// <summary>Percent chance per month step of a festival being announced, when none takes place or is announced (D-123).</summary>
+    public const int FestivalChance = 3;
+
+    /// <summary>Percent more tourists during a festival (D-123).</summary>
+    public const int FestivalTourismBonus = 50;
 }

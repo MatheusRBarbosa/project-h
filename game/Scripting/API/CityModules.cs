@@ -252,7 +252,7 @@ public static class CityModules
             "Commercial buildings such as shops, where people work and the city earns money.",
             [
                 ("demand", "How much the city wants new shops, 0 to 100. High when shops cannot serve everyone or have no room for goods.", city => city.Commercial.Demand),
-                ("capacity", "How hard the shops work, as a percentage. It follows the utility supply.", city => city.Commercial.Capacity),
+                ("capacity", "How hard the shops work, as a percentage. It follows the utility supply and drops in an economic crisis.", city => city.Commercial.Capacity),
                 ("building_count", "How many commercial buildings the city has.", city => city.Commercial.BuildingCount),
                 ("jobs", "How many people have a job in commercial buildings.", city => city.Commercial.Jobs),
                 ("revenue", "The money the shops made last month from what they sold.", city => city.Commercial.Revenue),
@@ -274,7 +274,7 @@ public static class CityModules
             "Industry buildings, which produce goods and give people jobs.",
             [
                 ("demand", "Demand for basic workshops, from 0 to 100.", city => city.Industry.Demand),
-                ("capacity", "How hard industry works, as a percentage. It follows the utility supply.", city => city.Industry.Capacity),
+                ("capacity", "How hard industry works, as a percentage. It follows the utility supply and drops in an economic crisis.", city => city.Industry.Capacity),
                 ("building_count", "Workshops of every kind.", city => city.Industry.TotalBuildings()),
                 ("production", "Goods of every kind made last month.", city => city.Industry.Production + city.Industry.IntermediateProduction + city.Industry.HighTechProduction),
                 ("jobs", "How many people have a job in industry.", city => city.Industry.TotalJobs()),
@@ -379,7 +379,7 @@ public static class CityModules
             "Office buildings: the city's top revenue per worker. Only people who finished university work there, and earn more.",
             [
                 ("demand", "Demand for office buildings, from 0 to 100: it grows with people who finished university and have no office job.", city => city.Offices.Demand),
-                ("capacity", "How hard the offices work, as a percentage. It follows the utility supply.", city => city.Offices.Capacity),
+                ("capacity", "How hard the offices work, as a percentage. It follows the utility supply and drops in an economic crisis.", city => city.Offices.Capacity),
                 ("building_count", "Number of office buildings.", city => city.Offices.BuildingCount),
                 ("jobs", "People who finished university working in offices.", city => city.Offices.Jobs),
                 ("revenue", "Money all office buildings made this month.", city => city.Offices.Revenue),
@@ -645,6 +645,26 @@ public static class CityModules
                     city => city.ForeignEvents.Immigrants),
                 ("tourism_factor", "Percentage of the tourists who want to come this month: 130 in a boom, 100 when normal, 70 in a recession.",
                     city => city.ForeignEvents.TourismFactor),
+            ],
+            []),
+        // Spec 052 A1, A2 and the D-123 amendment: a module of the type Events, only read-only values set by the month step (I1, I2).
+        new CityModule(
+            "InternalEvents",
+            "Rare events inside the city: an economic crisis, a disease outbreak or a festival, each announced one month ahead.",
+            [
+                ("economic_crisis", "True while the city is going through an economic crisis.", city => city.InternalEvents.EconomicCrisis),
+                ("crisis_forecast", "True if an economic crisis will start at the start of next month. The forecast is never wrong.",
+                    city => city.InternalEvents.CrisisForecast),
+                ("production_cut", "Percent less work for shops, workshops and offices this month: 30 in a crisis's first month, 5 less each month after.",
+                    city => city.InternalEvents.ProductionCut),
+                ("outbreak", "True while a disease outbreak is going on.", city => city.InternalEvents.Outbreak),
+                ("outbreak_forecast", "True if a disease outbreak will start at the start of next month. The forecast is never wrong.",
+                    city => city.InternalEvents.OutbreakForecast),
+                ("extra_sickness", "Extra percent of people falling ill this month due to an outbreak: 5 in its first month, then less. 0 without one.",
+                    city => city.InternalEvents.ExtraSickness),
+                ("festival", "True while a festival in the city draws more tourists this month.", city => city.InternalEvents.Festival),
+                ("festival_forecast", "True if a festival takes place next month, bringing 50 % more tourists for that month. The forecast is never wrong.",
+                    city => city.InternalEvents.FestivalForecast),
             ],
             []),
     ];

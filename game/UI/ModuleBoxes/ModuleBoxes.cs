@@ -96,8 +96,8 @@ public partial class ModuleBoxes : GridContainer
         };
         content.AddChild(scroll);
 
-        // G3d: rows 4 units apart, like the Modules panel.
-        var rows = new VBoxContainer { ThemeTypeVariation = "TightList", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        // G3d, D-181: rows 2 units apart, so the eight rows of InternalEvents fit; the Modules panel keeps its own spacing.
+        var rows = new VBoxContainer { ThemeTypeVariation = "BoxRows", SizeFlagsHorizontal = SizeFlags.ExpandFill };
 
         // Spec 041 G4: while the vertical scroll bar shows, the rows leave room for it, so no value ends under or against
         // it; without the bar the values reach the box's edge.

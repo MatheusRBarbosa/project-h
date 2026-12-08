@@ -74,14 +74,93 @@ public sealed class CitySimulation
         city.ForeignEvents.Forecast = phase;
     }
 
-    /// <summary>Spec 052 B5 (host only): a crisis starts at the next month step. Stub written by the qa-agent at RED.</summary>
-    public static void ScheduleCrisis(CityState city) => throw new NotImplementedException();
+    /// <summary>
+    /// Spec 052 B5 (host only, for tests and checks): a crisis starts at the next month step at full strength, restarting
+    /// one that runs. ArgumentNullException for a null city. Works whether chance events are on or off.
+    /// </summary>
+    public static void ScheduleCrisis(CityState city)
+    {
+        ArgumentNullException.ThrowIfNull(city);
+        city.InternalEvents.CrisisForecast = true;
+    }
 
-    /// <summary>Spec 052 B5 (host only): an outbreak starts at the next month step. Stub written by the qa-agent at RED.</summary>
-    public static void ScheduleOutbreak(CityState city) => throw new NotImplementedException();
+    /// <summary>Spec 052 B5 (host only): an outbreak starts at the next month step at full strength, restarting one that runs.</summary>
+    public static void ScheduleOutbreak(CityState city)
+    {
+        ArgumentNullException.ThrowIfNull(city);
+        city.InternalEvents.OutbreakForecast = true;
+    }
 
-    /// <summary>Spec 052 B5, D-123 amendment (host only): a festival takes place at the next month step. Stub written by the qa-agent at RED.</summary>
-    public static void ScheduleFestival(CityState city) => throw new NotImplementedException();
+    /// <summary>Spec 052 B5, D-123 amendment (host only): a festival takes place at the next month step (one month, never stacked).</summary>
+    public static void ScheduleFestival(CityState city)
+    {
+        ArgumentNullException.ThrowIfNull(city);
+        city.InternalEvents.FestivalForecast = true;
+    }
+
+    /// <summary>
+    /// I1, the effects (spec 052 B1), right after W1: an announced crisis or outbreak starts (or restarts) at full length;
+    /// while one runs its effect is its full value x months left / its length, and the months left drop by 1. Then an
+    /// announced festival takes place this month. Draws nothing.
+    /// </summary>
+    private static void InternalEffects(CityState city)
+    {
+        var events = city.InternalEvents;
+        if (events.CrisisForecast)
+        {
+            events.CrisisMonthsLeft = Tuning.CrisisMonths;
+            events.CrisisForecast = false;
+        }
+
+        var crisisLeft = Math.Clamp(events.CrisisMonthsLeft, 0, Tuning.CrisisMonths);
+        events.EconomicCrisis = crisisLeft > 0;
+        events.ProductionCut = crisisLeft > 0 ? (double)Tuning.CrisisCut * crisisLeft / Tuning.CrisisMonths : 0;
+        events.CrisisMonthsLeft = Math.Max(0, crisisLeft - 1);
+
+        if (events.OutbreakForecast)
+        {
+            events.OutbreakMonthsLeft = Tuning.OutbreakMonths;
+            events.OutbreakForecast = false;
+        }
+
+        var outbreakLeft = Math.Clamp(events.OutbreakMonthsLeft, 0, Tuning.OutbreakMonths);
+        events.Outbreak = outbreakLeft > 0;
+        events.ExtraSickness = outbreakLeft > 0 ? (double)Tuning.OutbreakSickness * outbreakLeft / Tuning.OutbreakMonths : 0;
+        events.OutbreakTourismCut = outbreakLeft > 0 ? (double)Tuning.OutbreakTourismCut * outbreakLeft / Tuning.OutbreakMonths : 0;
+        events.OutbreakMonthsLeft = Math.Max(0, outbreakLeft - 1);
+
+        events.Festival = events.FestivalForecast;
+        events.FestivalForecast = false;
+    }
+
+    /// <summary>
+    /// I2, the draws (spec 052 B4, B6), the last item: with chance events on, the crisis, the outbreak and the festival
+    /// each draw once from 1 to 100 when none of their kind runs or is announced; at their chance or less, the event is
+    /// announced for the next month step.
+    /// </summary>
+    private void InternalDraws(CityState city)
+    {
+        if (!city.ChanceEventsOn)
+        {
+            return;
+        }
+
+        var events = city.InternalEvents;
+        if (!events.EconomicCrisis && !events.CrisisForecast && _random.Next(1, (int)Percent) <= Tuning.CrisisChance)
+        {
+            events.CrisisForecast = true;
+        }
+
+        if (!events.Outbreak && !events.OutbreakForecast && _random.Next(1, (int)Percent) <= Tuning.OutbreakChance)
+        {
+            events.OutbreakForecast = true;
+        }
+
+        if (!events.Festival && !events.FestivalForecast && _random.Next(1, (int)Percent) <= Tuning.FestivalChance)
+        {
+            events.FestivalForecast = true;
+        }
+    }
 
     /// <summary>Spec 051 B: the factor F of a phase, 100 + WorldEconomySwing in a boom, 100 when normal, 100 - WorldEconomySwing in a recession.</summary>
     private static int PhaseFactor(WorldEconomy phase) => phase switch
@@ -103,7 +182,7 @@ public sealed class CitySimulation
         var factor = PhaseFactor(foreign.Phase);
         foreign.PriceFactor = factor;
         foreign.TourismFactor = factor;
-        foreign.Immigrants = (int)RoundHalfAwayFromZero((long)Tuning.Settlers * (2 * (long)Percent - factor), (long)Percent);
+        foreign.Immigrants = (int)RoundHalfAwayFromZero((long)Tuning.Settlers * ((long)Percent + (long)Percent - factor), (long)Percent);
 
         var economy = city.Economy;
         economy.UtilityImportPrice = Tuning.UtilityImportPrice * factor / Percent;
@@ -459,14 +538,19 @@ public sealed class CitySimulation
         // W1 (spec 051 B1): the world economy's phase for the month, and the five foreign prices from it.
         WorldEconomyPhase(city);
 
+        // I1 (spec 052 B1): this month's internal events and their effects.
+        InternalEffects(city);
+
         // E (spec 035): the month's utility; what was bought by itself is paid at M7.
         var coverCost = Utility(city);
 
-        // M0: shops and industry work at the supply, hospitals at the essential supply (D-084, D-114).
-        city.Commercial.Capacity = Tuning.Capacity * city.Utilities.Supply / Percent;
-        city.Industry.Capacity = Tuning.Capacity * city.Utilities.Supply / Percent;
+        // M0: shops and industry work at the supply, hospitals at the essential supply (D-084, D-114). Spec 052 B2: an
+        // economic crisis lowers shops, workshops and offices further.
+        var working = (Percent - city.InternalEvents.ProductionCut) / Percent;
+        city.Commercial.Capacity = Tuning.Capacity * city.Utilities.Supply / Percent * working;
+        city.Industry.Capacity = Tuning.Capacity * city.Utilities.Supply / Percent * working;
         city.Health.Capacity = Tuning.Capacity * city.Utilities.EssentialSupply / Percent;
-        city.Offices.Capacity = Tuning.Capacity * city.Utilities.Supply / Percent;
+        city.Offices.Capacity = Tuning.Capacity * city.Utilities.Supply / Percent * working;
         city.Security.Capacity = Tuning.Capacity * city.Utilities.EssentialSupply / Percent;
         city.Emergency.Capacity = Tuning.Capacity * city.Utilities.EssentialSupply / Percent;
         city.Education.Capacity = Tuning.Capacity * city.Utilities.Supply / Percent;
@@ -496,8 +580,8 @@ public sealed class CitySimulation
         // N (spec 047 B1): pollution from this month's counts, so this month's sickness reads this month's pollution.
         Environment(city, people);
 
-        // M2
-        Health(city.Health, people, city.Environment.SicknessBonus);
+        // M2. Spec 052 B3: an outbreak adds its extra sickness to the pollution's bonus.
+        Health(city.Health, people, city.Environment.SicknessBonus + city.InternalEvents.ExtraSickness);
 
         // T (spec 037 C1): signal from the grid as it stands, scaled by the utility supply of E.
         Telecom(city);
@@ -625,6 +709,9 @@ public sealed class CitySimulation
 
         // W2 (spec 051 B4): the last draw of the step, next year's world economy, once every WorldEconomyMonths.
         WorldEconomyDraw(city);
+
+        // I2 (spec 052 B4): the crisis, outbreak and festival draws, after W2.
+        InternalDraws(city);
     }
 
     /// <summary>Spec 050: the three industry tiers, lowest first; each upper tier makes its goods from the tier below.</summary>
@@ -984,6 +1071,17 @@ public sealed class CitySimulation
         var tourismFactor = city.ForeignEvents.TourismFactor;
         var keptOrganic = KeptAfterEarthquake(city, WholeCount(organic * tourismFactor / Percent));
         var keptOvernight = KeptAfterEarthquake(city, WholeCount((paid + attraction) * tourismFactor / Percent));
+        // Spec 052 (D-123): an outbreak keeps tourists away, then a festival draws more, each group floored.
+        var outbreakKept = (Percent - Math.Clamp(city.InternalEvents.OutbreakTourismCut, 0, Percent)) / Percent;
+        keptOrganic = WholeCount(keptOrganic * outbreakKept);
+        keptOvernight = WholeCount(keptOvernight * outbreakKept);
+        if (city.InternalEvents.Festival)
+        {
+            var festival = (Percent + Tuning.FestivalTourismBonus) / Percent;
+            keptOrganic = WholeCount(keptOrganic * festival);
+            keptOvernight = WholeCount(keptOvernight * festival);
+        }
+
         if (city.NaturalEvents.TourismMonthsLeft > 0) city.NaturalEvents.TourismMonthsLeft--;
         tourism.PotentialTourists = (int)Math.Min(keptOrganic + keptOvernight, int.MaxValue);
         var tourists = Math.Min(keptOrganic + Math.Min(keptOvernight, beds), int.MaxValue);
@@ -1143,7 +1241,7 @@ public sealed class CitySimulation
     private static long RoundHalfAwayFromZero(long numerator, long denominator)
     {
         var quotient = Math.DivRem(Math.Abs(numerator), denominator, out var remainder);
-        if (remainder * 2 >= denominator)
+        if (remainder + remainder >= denominator)
         {
             quotient++;
         }
