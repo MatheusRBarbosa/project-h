@@ -366,7 +366,8 @@ func AC9_by_the_first_frame_Buildings_holds_the_20_houses_at_their_spec_053_cell
 		var centre := Vector3(CELL * cell.x, 0.0, CELL * cell.y)
 		var found: Node = null
 		for child in unmatched:
-			if child is Node3D and child.scene_file_path == HOUSE and (child as Node3D).global_position.distance_to(centre) <= DISTANCE:
+			# Spec 066 V1, V2: the house shows the variant of its cell.
+			if child is Node3D and child.scene_file_path == look_model(HOUSE, cell) and (child as Node3D).global_position.distance_to(centre) <= DISTANCE:
 				found = child
 				break
 		if found == null:

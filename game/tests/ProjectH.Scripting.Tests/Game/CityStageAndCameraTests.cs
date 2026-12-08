@@ -53,7 +53,7 @@ public class CityStageAndCameraTests
     [Fact] public void AC9_S2_the_editor_window_is_85_percent_and_centred_and_the_clock_bar_at_the_top_centre() => Check();
     [Fact] public void AC11_right_after_ready_Buildings_holds_the_20_starting_houses_on_fill_order_indexes_0_to_19() => Check();
     [Fact] public void AC11_W2_at_launch_each_type_is_its_own_model_in_module_order() => Check();
-    [Fact] public void AC11_W2_every_child_of_Buildings_has_no_rotation_scale_1_and_stands_on_y_0() => Check();
+    [Fact] public void AC11_W2_every_child_of_Buildings_faces_its_street_at_scale_1_and_stands_on_y_0() => Check();
     [Fact] public void AC11_W2_buildings_have_no_collision() => Check();
     [Fact] public void AC12_expand_in_the_routine_adds_a_house_on_index_20_and_a_workshop_on_index_21_by_the_time_Advance_returns() => Check();
     [Fact] public void AC13_contract_in_the_routine_removes_the_house_placed_last_and_the_others_keep_their_nodes() => Check();

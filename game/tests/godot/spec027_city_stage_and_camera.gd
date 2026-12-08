@@ -26,6 +26,12 @@ extends "res://tests/godot/checks.gd"
 ##   and a window pixel is turned into game units (to_game) before the camera casts a ray through it, since the game
 ##   reads mouse positions in game units. Drag distances that the spec turns into angles (K6: 0.25 degrees a pixel) are
 ##   game units (029 R1), sent as their window-pixel length (to_window_motion).
+## - Spec 066 (Building variants facing their street) replaces W2's "with no rotation (fronts face +Z)" and "one model per
+##   type": a house, shop or workshop shows the variant of its cell (look_model in checks.gd) and every building and site
+##   is turned to its cell's facing (look_yaw), still upright, at scale 1 and on y = 0. _expect_buildings and _node_at
+##   compare with the variant of each cell; AC11_W2_every_child_of_Buildings_has_no_rotation_scale_1_and_stands_on_y_0 is
+##   renamed AC11_W2_every_child_of_Buildings_faces_its_street_at_scale_1_and_stands_on_y_0. Spec 066's own checks are in
+##   spec066_building_variants.gd.
 ##
 ## The camera's state is read from %Camera alone: it sits at CameraPosition and looks at the focus (C1, C5), so
 ## Pitch = asin(-forward.y), Yaw = atan2(-forward.x, -forward.z), Distance = y / sin(Pitch) and the focus is
@@ -262,7 +268,8 @@ func _counts_2_1_1_1(copy: Node) -> void:
 	city.set("HealthBuildingCount", 1)
 
 
-func AC11_W2_every_child_of_Buildings_has_no_rotation_scale_1_and_stands_on_y_0() -> void:
+## Restated by spec 066 F3, F4: every child is turned to its cell's facing (was: no rotation), upright, at scale 1.
+func AC11_W2_every_child_of_Buildings_faces_its_street_at_scale_1_and_stands_on_y_0() -> void:
 	var stage := _open()
 	var buildings := _unique(stage, "Buildings") as Node3D
 	if buildings == null:
@@ -274,8 +281,7 @@ func AC11_W2_every_child_of_Buildings_has_no_rotation_scale_1_and_stands_on_y_0(
 			problem("%s, a child of %%Buildings, is a %s, not a Node3D." % [child.name, child.get_class()])
 			continue
 		var node := child as Node3D
-		expect(_is_identity(node.global_transform.basis),
-				"%s is rotated or scaled: its global basis is %s, expected the identity." % [node.name, node.global_transform.basis])
+		expect_facing_its_street(node, "%s at %s" % [node.name, _v(node.global_position)])
 		expect(absf(node.global_position.y) <= METRES, "%s stands at y = %.3f, not 0." % [node.name, node.global_position.y])
 
 
@@ -1391,17 +1397,18 @@ func _live(buildings: Node) -> Array[Node]:
 	return children
 
 
-## The child of %Buildings that is `model` on fill-order index `index`, or null.
+## The child of %Buildings that is `model` on fill-order index `index` (spec 066: the variant of that cell), or null.
 func _node_at(stage: Node, model: String, index: int) -> Node3D:
 	var buildings := stage.get_node_or_null("%Buildings")
 	for child in _live(buildings):
-		if child is Node3D and child.scene_file_path == model and (child as Node3D).global_position.distance_to(_centre(index)) <= METRES:
+		if child is Node3D and child.scene_file_path == look_model(model, look_cell(_centre(index))) and (child as Node3D).global_position.distance_to(_centre(index)) <= METRES:
 			return child
 	return null
 
 
 ## %Buildings holds exactly the buildings `expected`, each [model, fill-order index]: one live child per building,
-## that model's instance (its scene_file_path), at the cell's centre, with no rotation and scale 1.
+## that model's instance (its scene_file_path; spec 066: the variant of the cell), at the cell's centre, turned to the
+## cell's facing (spec 066 F2, F4; was: no rotation), at scale 1.
 func _expect_buildings(stage: Node, expected: Array, when: String) -> void:
 	var buildings := _unique(stage, "Buildings")
 	if buildings == null:
@@ -1411,16 +1418,16 @@ func _expect_buildings(stage: Node, expected: Array, when: String) -> void:
 	var unmatched := children.duplicate()
 	for wanted: Array in expected:
 		var found: Node = null
+		var model := look_model(wanted[0], look_cell(_centre(wanted[1])))
 		for child in unmatched:
-			if child is Node3D and child.scene_file_path == wanted[0] and (child as Node3D).global_position.distance_to(_centre(wanted[1])) <= METRES:
+			if child is Node3D and child.scene_file_path == model and (child as Node3D).global_position.distance_to(_centre(wanted[1])) <= METRES:
 				found = child
 				break
 		if found == null:
-			problem("%s: no child of %%Buildings is an instance of %s at the centre of fill-order index %d %s." % [when, wanted[0].get_file(), wanted[1], _v(_centre(wanted[1]))])
+			problem("%s: no child of %%Buildings is an instance of %s at the centre of fill-order index %d %s." % [when, model.get_file(), wanted[1], _v(_centre(wanted[1]))])
 			continue
 		unmatched.erase(found)
-		if not _is_identity((found as Node3D).global_transform.basis):
-			problem("%s: the %s on index %d is rotated or scaled (basis %s)." % [when, wanted[0].get_file(), wanted[1], (found as Node3D).global_transform.basis])
+		expect_turned(found as Node3D, look_yaw(look_cell(_centre(wanted[1]))), "%s: the %s on index %d" % [when, model.get_file(), wanted[1]])
 	for child in unmatched:
 		var where := _v((child as Node3D).global_position) if child is Node3D else "(not a Node3D)"
 		problem("%s: %%Buildings has a child that is no expected building: %s (%s) at %s." % [when, child.name, child.scene_file_path, where])

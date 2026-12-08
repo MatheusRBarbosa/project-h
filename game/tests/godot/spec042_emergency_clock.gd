@@ -255,7 +255,7 @@ func _expect_house(stage: Node, cell: Vector2i, standing: bool, when: String) ->
 	if buildings == null:
 		return
 	var node := _node_at(buildings, _cell(cell))
-	var house := node != null and node.scene_file_path == HOUSE
+	var house := node != null and is_look(node, HOUSE)
 	if standing:
 		expect(house, "%s: no house stands in %%Buildings on (%d, %d) (at %s); it still stands." % [when, cell.x, cell.y, _v(_cell(cell))])
 	else:

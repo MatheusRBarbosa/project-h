@@ -34,7 +34,7 @@ public class ConstructionSiteGameTests
 
     [Fact] public void AC7_with_the_starting_city_Buildings_has_20_children_all_houses_and_none_is_a_site() => Check();
     [Fact] public void AC8_count_21_gives_Housing_building_count_21_and_21_children_within_one_frame() => Check();
-    [Fact] public void AC8_the_new_house_is_a_site_at_its_cell_centre_on_y_0_with_no_rotation_and_scale_1() => Check();
+    [Fact] public void AC8_the_new_house_is_a_site_at_its_cell_centre_on_y_0_facing_its_street_at_scale_1() => Check();
     [Fact] public void AC8_the_other_20_children_are_the_same_house_nodes_as_before() => Check();
     [Fact] public void AC8_the_new_houses_block_streets_are_in_Streets_in_that_same_frame() => Check();
     [Fact] public void AC9_the_sites_AnimationPlayer_is_playing_Scene_from_its_start() => Check();

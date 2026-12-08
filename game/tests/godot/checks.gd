@@ -470,6 +470,138 @@ const MONTH_STEP_PROPERTIES: Array[String] = [
 
 
 
+# --- Spec 066: building variants and facing ----------------------------------------------------------
+#
+# Spec 066 V1, V2: houses, shops, the three workshop tiers and offices have three looks, a, b and c; variant a is the model
+# a check names, b and c are the files of the same name ending in _b and _c; n = (x + 2z) mod 3 of the cell (0 to 2 for
+# negative x and z too) picks a, b or c. Every other type keeps its one model. F2, F4: a cell with x even and z even faces
+# -Z (yaw 180), x odd and z even +X (90), both odd +Z (0), x even and z odd -X (270); a node's yaw is the direction its
+# front (+Z) points, (sin yaw, 0, cos yaw), within 1 degree. These are the spec's rules written out as the checks' oracle,
+# like spec 027's Rig; the game reads them from BuildingLook.
+# Every check that names a building model on a cell compares with look_model(model, cell), so the checks of earlier specs
+# that name the variant-a model (HOUSE, SHOP, WORKSHOP, OFFICE, PROCESSING, HIGH_TECH) are restated by this one place.
+
+## V1: the variant-a models of the six types with three looks.
+const LOOK_VARIANT_MODELS: Array[String] = [
+	"res://assets/models/buildings/building_house_small.glb",
+	"res://assets/models/buildings/building_shop_small.glb",
+	"res://assets/models/buildings/building_workshop_small.glb",
+	"res://assets/models/buildings/building_workshop_processing.glb",
+	"res://assets/models/buildings/building_workshop_hightech.glb",
+	"res://assets/models/buildings/building_office.glb",
+]
+
+## Spec 053: a cell is 20 m; the centre of cell (x, z) is (20x, 0, 20z).
+const LOOK_CELL_METRES := 20.0
+
+## F4: "within 1 degree".
+const LOOK_DEGREES := 1.0
+
+
+## V2: 0 (a), 1 (b) or 2 (c) for a type with variants, whose variant-a model is `model`; 0 for every other model.
+func look_variant(model: String, cell: Vector2i) -> int:
+	if not LOOK_VARIANT_MODELS.has(model):
+		return 0
+	return posmod(cell.x + 2 * cell.y, 3)
+
+
+## V1, V2: the model shown on `cell` for a building whose variant-a model is `model`.
+func look_model(model: String, cell: Vector2i) -> String:
+	var variant := look_variant(model, cell)
+	if variant == 0:
+		return model
+	return "%s_%s.glb" % [model.get_basename(), "b" if variant == 1 else "c"]
+
+
+## F2, F4: the yaw, in degrees, of everything standing on `cell`.
+func look_yaw(cell: Vector2i) -> float:
+	var x_odd := posmod(cell.x, 2) == 1
+	var z_odd := posmod(cell.y, 2) == 1
+	if not x_odd and not z_odd:
+		return 180.0
+	if x_odd and not z_odd:
+		return 90.0
+	if x_odd and z_odd:
+		return 0.0
+	return 270.0
+
+
+## The cell whose centre is nearest to `position`.
+func look_cell(position: Vector3) -> Vector2i:
+	return Vector2i(roundi(position.x / LOOK_CELL_METRES), roundi(position.z / LOOK_CELL_METRES))
+
+
+## Whether `node` is the model of `model`'s type for the cell it stands on (V1, V2).
+func is_look(node: Node, model: String) -> bool:
+	return node is Node3D and node.scene_file_path == look_model(model, look_cell((node as Node3D).global_position))
+
+
+## A node's yaw about the vertical axis, in degrees from 0 to 360: the direction its front (+Z) points.
+func yaw_of(node: Node3D) -> float:
+	var front := node.global_transform.basis.z
+	return fposmod(rad_to_deg(atan2(front.x, front.z)), 360.0)
+
+
+## How far apart two angles are, in degrees, from 0 to 180.
+func angle_off(a: float, b: float) -> float:
+	return absf(wrapf(a - b, -180.0, 180.0))
+
+
+## F4: `node` is turned `yaw` degrees about the vertical axis only (no tilt), within LOOK_DEGREES, at scale 1.
+func expect_turned(node: Node3D, yaw: float, what: String) -> void:
+	var basis := node.global_transform.basis
+	var scale := basis.get_scale()
+	expect(scale.distance_to(Vector3.ONE) <= 0.001, "%s has global scale %s, expected 1." % [what, scale])
+	var tilt := rad_to_deg(basis.y.normalized().angle_to(Vector3.UP))
+	expect(tilt <= LOOK_DEGREES, "%s is tilted %.2f degrees off upright; it turns about the vertical axis only." % [what, tilt])
+	var actual := yaw_of(node)
+	expect(angle_off(actual, yaw) <= LOOK_DEGREES, "%s has a yaw of %.2f degrees; expected %.0f (within %.0f)." % [what, actual, yaw, LOOK_DEGREES])
+
+
+## F3, F4: `node` is turned to the facing of the cell it stands on, upright, at scale 1.
+func expect_facing_its_street(node: Node3D, what: String) -> void:
+	expect_turned(node, look_yaw(look_cell(node.global_position)), what)
+
+
+## Spec 041 G2's roof height of a model: the highest point where the vertical line through its origin meets the triangles
+## of its meshes; the model's top when the line meets none. Read from the scene's state, without an instance. -1, with the
+## problem reported, when the model cannot be read.
+func roof_height_of(model: String) -> float:
+	if not ResourceLoader.exists(model):
+		problem("%s does not exist." % model)
+		return -1.0
+	var state := (load(model) as PackedScene).get_state()
+	var placed := {}
+	var best := -INF
+	var top := -INF
+	for i in state.get_node_count():
+		var path := String(state.get_node_path(i))
+		var parent := String(state.get_node_path(i, true))
+		var local := Transform3D.IDENTITY
+		var mesh: Mesh = null
+		for p in state.get_node_property_count(i):
+			var property := state.get_node_property_name(i, p)
+			if property == &"transform":
+				local = state.get_node_property_value(i, p)
+			elif property == &"mesh":
+				mesh = state.get_node_property_value(i, p) as Mesh
+		var to_model: Transform3D = Transform3D.IDENTITY if i == 0 else (placed.get(parent, Transform3D.IDENTITY) as Transform3D) * local
+		placed[path] = to_model
+		if mesh == null:
+			continue
+		top = maxf(top, (to_model * mesh.get_aabb()).end.y)
+		var faces := mesh.get_faces()
+		for f in range(0, faces.size() - 2, 3):
+			var hit: Variant = Geometry3D.ray_intersects_triangle(Vector3(0, 1000, 0), Vector3.DOWN,
+					to_model * faces[f], to_model * faces[f + 1], to_model * faces[f + 2])
+			if hit != null and (hit as Vector3).y > best:
+				best = (hit as Vector3).y
+	if best == -INF and top == -INF:
+		problem("%s has no mesh." % model)
+		return -1.0
+	return best if best != -INF else top
+
+
 ## A new, empty folder of the running check's own, as an absolute path, outside the player's save. Deleted
 ## after the check, with everything in it.
 func check_folder() -> String:

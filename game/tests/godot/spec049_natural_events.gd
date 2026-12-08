@@ -380,10 +380,13 @@ func _expect_buildings_follow_counts(city: Node, buildings: Node, when: String) 
 func _count_kinds(buildings: Node) -> Dictionary:
 	var kinds := {"houses": 0, "shops": 0, "workshops": 0}
 	for child in _live(buildings):
-		match child.scene_file_path:
-			HOUSE: kinds["houses"] += 1
-			SHOP: kinds["shops"] += 1
-			WORKSHOP: kinds["workshops"] += 1
+		# Spec 066 V1, V2: a house, shop or workshop is the variant of the cell it stands on.
+		if is_look(child, HOUSE):
+			kinds["houses"] += 1
+		elif is_look(child, SHOP):
+			kinds["shops"] += 1
+		elif is_look(child, WORKSHOP):
+			kinds["workshops"] += 1
 	return kinds
 
 

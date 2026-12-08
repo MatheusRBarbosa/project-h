@@ -357,7 +357,7 @@ func _run_ac19(stage: Node) -> bool:
 func _houses(buildings: Node) -> Dictionary:
 	var houses := {}
 	for child in _live(buildings):
-		if child.scene_file_path == HOUSE and child is Node3D:
+		if is_look(child, HOUSE):
 			houses[child.get_instance_id()] = (child as Node3D).global_position
 	return houses
 

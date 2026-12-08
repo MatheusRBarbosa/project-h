@@ -115,7 +115,7 @@ func AC26_build_prison_alone_returns_false_the_budget_stays_10000_and_no_prison_
 			_pass(stage, SITE_SECONDS + FRAME)
 		var others: Array[String] = []
 		for child in _live(buildings):
-			if child.scene_file_path != HOUSE:
+			if not is_look(child, HOUSE):
 				others.append("%s at %s" % [child.scene_file_path.get_file(), _v((child as Node3D).global_position)])
 		expect(others.is_empty(), "%s of Security.build_prison(): %%Buildings holds %s besides the houses; no prison or site appears." % [when, others])
 		expect_eq(_houses(buildings).size(), 20, "Houses in %%Buildings %s" % when)
@@ -361,10 +361,11 @@ func _expect_budget(city: Node, expected: float, when: String) -> void:
 			"%%City.EconomyBudget %s: expected %s, got %s." % [when, expected, budget])
 
 
+## Spec 066 V1, V2: a model of a type with three looks counts in any of its variants, each on the cell that shows it.
 func _count_of(buildings: Node, model: String) -> int:
 	var count := 0
 	for child in _live(buildings):
-		if child.scene_file_path == model:
+		if is_look(child, model):
 			count += 1
 	return count
 

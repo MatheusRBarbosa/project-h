@@ -15,6 +15,8 @@ extends "res://tests/godot/spec007_city_node_and_modules_panel.gd"
 ##   the run ends;
 ## - cell (X, Z) has its centre at (20 X, 0, 20 Z) (spec 053's 20 m cells), so cell (10, 0) is at (200, 0, 0);
 ## - a node "is a site" when its scene file path is SITE, "is a workshop" when it is WORKSHOP, "is a house" when HOUSE;
+##   spec 066 V1, V2 restate this: a house or workshop is the variant of the cell it stands on (look_model and is_look in
+##   checks.gd), so _expect_kind_at, which the later stages' checks extending this script use, compares with the variant;
 ## - real time passes in frames of FRAME s: _process on the stage root, then %ClockBar.Advance (spec064's _frame).
 ##
 ##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec033_administration.gd
@@ -83,7 +85,7 @@ func AC21_after_the_Run_the_20_houses_are_the_same_nodes_on_the_same_cells() -> 
 		return
 	var before := {}
 	for child in _live(buildings):
-		if child.scene_file_path == HOUSE and child is Node3D:
+		if is_look(child, HOUSE):
 			before[child.get_instance_id()] = (child as Node3D).global_position
 	expect_eq(before.size(), 20, "Setup: houses in %Buildings before the Run")
 	if not _run_ac21(stage):
@@ -109,7 +111,7 @@ func AC21_four_seconds_later_the_site_has_given_way_to_a_workshop_at_200_0_0() -
 	_expect_kind_at(buildings, FABRICAS_CELL, WORKSHOP, "4 s after the Run")
 	var houses := 0
 	for child in _live(buildings):
-		if child.scene_file_path == HOUSE:
+		if is_look(child, HOUSE):
 			houses += 1
 	expect_eq(houses, 20, "Houses in %Buildings 4 s after the Run")
 
@@ -219,18 +221,20 @@ func _pass(stage: Node, seconds: float) -> void:
 		_frame(stage)
 
 
-## The live node at `at` is an instance of `model`. False, with the problem reported, when it is not.
+## The live node at `at` is an instance of `model`, the variant of its cell for a type with three looks (spec 066 V1, V2).
+## False, with the problem reported, when it is not.
 func _expect_kind_at(buildings: Node, at: Vector3, model: String, when: String) -> bool:
 	var node := _node_at(buildings, at)
 	if node == null:
 		var where: Array[String] = []
 		for child in _live(buildings):
-			if child is Node3D and child.scene_file_path != HOUSE:
+			if child is Node3D and not is_look(child, HOUSE):
 				where.append("%s at %s" % [child.scene_file_path.get_file(), _v((child as Node3D).global_position)])
 		problem("%s: nothing stands at %s; the buildings other than houses are %s." % [when, _v(at), where])
 		return false
-	if node.scene_file_path != model:
-		problem("%s: the node at %s is %s, expected %s." % [when, _v(at), node.scene_file_path.get_file(), model.get_file()])
+	var wanted := look_model(model, look_cell(at))
+	if node.scene_file_path != wanted:
+		problem("%s: the node at %s is %s, expected %s." % [when, _v(at), node.scene_file_path.get_file(), wanted.get_file()])
 		return false
 	return true
 

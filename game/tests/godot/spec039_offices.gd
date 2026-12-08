@@ -130,7 +130,7 @@ func AC19_four_and_a_quarter_seconds_later_the_site_has_given_way_to_the_office_
 	_expect_kind_at(buildings, _cell(OFFICE_CELL), OFFICE, "4.25 s after the Run of Offices.expand()")
 	var offices := 0
 	for child in _live(buildings):
-		if child.scene_file_path == OFFICE:
+		if is_look(child, OFFICE):
 			offices += 1
 	expect_eq(offices, 1, "Office models in %Buildings 4.25 s after the Run")
 	expect_eq(_houses(buildings).size(), 20, "Houses in %Buildings 4.25 s after the Run")

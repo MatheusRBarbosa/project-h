@@ -7,6 +7,12 @@ extends "res://tests/godot/checks.gd"
 ## - every check builds its own copy of CityStage.tscn (open_city_stage): "the starting city", 20 houses on the first 20
 ##   cells of the fill order; "in the remote inspector" is setting the property on %City;
 ## - a node "is a site" when its scene file path is SITE, "is a house" when it is HOUSE;
+## - spec 066 (Building variants facing their street) restates two things: a house or shop is the variant of its cell
+##   (look_model and is_look in checks.gd: the 21st cell (1, 2) shows variant c, building_house_small_c.glb), and a site
+##   or building is turned to its cell's facing (F3, F4; was: no rotation): (1, 2) faces +X, a yaw of 90 degrees.
+##   _expect_kind_at and _expect_all compare with the variant and the facing; AC8's check is renamed from
+##   AC8_the_new_house_is_a_site_at_its_cell_centre_on_y_0_with_no_rotation_and_scale_1. Spec 066's own checks are in
+##   spec066_building_variants.gd;
 ## - real time passes in frames. One frame of s seconds is what the engine does every frame, written out: _process(s) on
 ##   the stage root (it comes first in tree order), then %ClockBar.Advance(s), the clock bar's own _process. Checks never
 ##   wait for real frames. Frames here are FRAME = 0.25 s, exact in binary, so "after t s", the first frame at or after
@@ -81,7 +87,8 @@ func AC8_count_21_gives_Housing_building_count_21_and_21_children_within_one_fra
 	expect_eq(_live(buildings).size(), 21, "Children of %Buildings after HousingBuildingCount = 21 and one frame")
 
 
-func AC8_the_new_house_is_a_site_at_its_cell_centre_on_y_0_with_no_rotation_and_scale_1() -> void:
+## Restated by spec 066 F3, F4: the site is turned to its cell's facing (cell (1, 2): +X, 90 degrees), no longer unturned.
+func AC8_the_new_house_is_a_site_at_its_cell_centre_on_y_0_facing_its_street_at_scale_1() -> void:
 	var stage := _open()
 	var city := _unique(stage, "City")
 	var buildings := _unique(stage, "Buildings")
@@ -95,8 +102,7 @@ func AC8_the_new_house_is_a_site_at_its_cell_centre_on_y_0_with_no_rotation_and_
 		return
 	expect_eq(node.scene_file_path, SITE, "The scene of the node at %s, the new house's cell, one frame after it was placed" % _v(NEW_21))
 	expect(absf(node.global_position.y) <= DISTANCE, "The site stands at y = %.3f, not 0." % node.global_position.y)
-	expect(_is_identity(node.global_transform.basis),
-			"The site is rotated or scaled: its global basis is %s, expected the identity." % node.global_transform.basis)
+	expect_turned(node, look_yaw(Vector2i(1, 2)), "The site at %s" % _v(NEW_21))
 
 
 func AC8_the_other_20_children_are_the_same_house_nodes_as_before() -> void:
@@ -367,7 +373,7 @@ func AC12_B8_a_finished_house_removed_and_put_back_between_two_frames_keeps_its_
 		return
 	_pass(stage, SITE_SECONDS)
 	var house := _node_at(_unique(stage, "Buildings"), NEW_21)
-	if house == null or house.scene_file_path != HOUSE:
+	if house == null or not is_look(house, HOUSE):
 		problem("Setup: 4 s after HousingBuildingCount = 21 there is no house at %s." % _v(NEW_21))
 		return
 	var id := house.get_instance_id()
@@ -375,7 +381,7 @@ func AC12_B8_a_finished_house_removed_and_put_back_between_two_frames_keeps_its_
 	city.set("HousingBuildingCount", 21)
 	_frame(stage)
 	var node := _node_at(_unique(stage, "Buildings"), NEW_21)
-	expect(node != null and node.get_instance_id() == id and node.scene_file_path == HOUSE,
+	expect(node != null and node.get_instance_id() == id and is_look(node, HOUSE),
 			"After HousingBuildingCount went to 20 and back to 21 between two frames, the finished house at %s did not keep its node." % _v(NEW_21))
 
 
@@ -410,7 +416,7 @@ func AC13_the_three_sites_all_become_houses_in_the_same_frame() -> void:
 		var houses := 0
 		for at in [NEW_21, NEW_22, NEW_23]:
 			var node := _node_at(buildings, at)
-			if node != null and node.scene_file_path == HOUSE:
+			if node != null and is_look(node, HOUSE):
 				houses += 1
 		if houses == 0:
 			continue
@@ -614,19 +620,20 @@ func _length(player: AnimationPlayer) -> float:
 	return player.get_animation(ANIMATION).length if player.has_animation(ANIMATION) else 0.0
 
 
-## The node at `at` is an instance of `model`. False, with the problem reported, when it is not.
+## The node at `at` is an instance of `model` (spec 066: the variant of its cell), turned to its cell's facing at scale 1
+## (spec 066 F3, F4; was: not rotated). False, with the problem reported, when it is not.
 func _expect_kind_at(stage: Node, at: Vector3, model: String, when: String) -> bool:
 	var node := _node_at(_unique(stage, "Buildings"), at)
 	if node == null:
 		problem("%s: nothing stands at %s." % [when, _v(at)])
 		return false
-	if node.scene_file_path != model:
-		problem("%s: the node at %s is %s, expected %s." % [when, _v(at), node.scene_file_path.get_file(), model.get_file()])
+	var wanted := look_model(model, look_cell(at))
+	if node.scene_file_path != wanted:
+		problem("%s: the node at %s is %s, expected %s." % [when, _v(at), node.scene_file_path.get_file(), wanted.get_file()])
 		return false
-	if not _is_identity(node.global_transform.basis):
-		problem("%s: the %s at %s is rotated or scaled (basis %s)." % [when, model.get_file(), _v(at), node.global_transform.basis])
-		return false
-	return true
+	var before := _problems.size()
+	expect_turned(node, look_yaw(look_cell(at)), "%s: the %s at %s" % [when, wanted.get_file(), _v(at)])
+	return _problems.size() == before
 
 
 ## AC-10: placed at 1x or 4x, the new house is still a site after 3.5 s and a house after 4 s, with 21 houses.
@@ -642,14 +649,14 @@ func _expect_site_then_house(stage: Node, speed: String) -> void:
 	_expect_all(_unique(stage, "Buildings"), HOUSE, 21, "%s, 4 s after the site appeared" % speed)
 
 
-## %Buildings has `count` live children, every one an instance of `model`.
+## %Buildings has `count` live children, every one an instance of `model` (spec 066: the variant of its cell).
 func _expect_all(buildings: Node, model: String, count: int, when: String) -> void:
 	if buildings == null:
 		return
 	var children := _live(buildings)
 	expect_eq(children.size(), count, "Children of %%Buildings %s" % when)
 	for child in children:
-		if child.scene_file_path != model:
+		if not is_look(child, model):
 			var where := _v((child as Node3D).global_position) if child is Node3D else "(not a Node3D)"
 			problem("%s, %%Buildings holds %s at %s, not a %s." % [when, child.scene_file_path.get_file(), where, model.get_file()])
 

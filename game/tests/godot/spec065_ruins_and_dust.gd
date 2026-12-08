@@ -11,8 +11,10 @@ extends "res://tests/godot/checks.gd"
 ## - "with %City.HousingBuildingCount set to 1 and one frame" leaves the house on (0, 0) alone: %Streets holds the 8
 ##   segments and 4 crossings of block (0, 0), 12 pieces;
 ## - a node "is" a model when its scene file path is that model (RUBBLE, BURNT, DUST, SITE); "at (x, y, z)" is its global
-##   position within DISTANCE; "not turned, scale 1" is a global basis that is the identity (so its yaw is 0 within far less
-##   than 1 degree);
+##   position within DISTANCE; "not turned, scale 1" is a yaw of 0 within 1 degree, upright, at scale 1. Spec 066 F3
+##   restates it for ruins and sites: they turn to their cell's facing ((0, 0) faces -Z, a yaw of 180 degrees); dust clouds
+##   still stand unturned (expect_turned and look_yaw in checks.gd). The two AC13/AC14 checks named "not_turned" for the
+##   charred house and the rubble pile are renamed "facing_its_street";
 ## - one frame of s seconds is what the engine does every frame, written out: the stage root's _process(s), then
 ##   %ClockBar.Advance(s) (where the clock ticks, and where a month step runs), then every AnimationPlayer under %Dust
 ##   that the engine would process (callback mode idle or physics) and that stood when the frame began advances by s, as
@@ -110,7 +112,8 @@ func AC12_R13_the_sandbox_has_no_Ruins_or_Dust_node() -> void:
 
 # --- AC-13: a burnt house leaves a charred house ------------------------------------------------------
 
-func AC13_in_the_frame_the_burnt_house_leaves_Buildings_Ruins_holds_one_charred_house_at_0_0_0_not_turned_scale_1() -> void:
+## Restated by spec 066 F3: the charred house turns to its cell's facing ((0, 0): -Z, 180 degrees), no longer unturned.
+func AC13_in_the_frame_the_burnt_house_leaves_Buildings_Ruins_holds_one_charred_house_at_0_0_0_facing_its_street_scale_1() -> void:
 	var stage := _burnt_house_stage()
 	if stage == null:
 		return
@@ -121,7 +124,7 @@ func AC13_in_the_frame_the_burnt_house_leaves_Buildings_Ruins_holds_one_charred_
 	expect_eq(children.size(), 1, "Children of %Ruins in the frame the burnt house left %Buildings")
 	if children.size() != 1:
 		return
-	_expect_model_at(children[0], BURNT, ORIGIN, "The child of %Ruins in the frame the burnt house left %Buildings")
+	_expect_model_at(children[0], BURNT, ORIGIN, "The child of %Ruins in the frame the burnt house left %Buildings", look_yaw(Vector2i.ZERO))
 
 
 func AC13_in_that_frame_Dust_and_Fires_have_no_child_and_Streets_still_has_12_pieces() -> void:
@@ -157,7 +160,8 @@ func AC13_R10_the_charred_house_keeps_its_node_through_the_next_month_step() -> 
 
 # --- AC-14: a collapse leaves a rubble pile under a dust cloud ------------------------------------------
 
-func AC14_in_the_frame_of_the_collapse_Buildings_has_no_child_and_Ruins_holds_one_rubble_pile_at_0_0_0_not_turned_scale_1() -> void:
+## Restated by spec 066 F3: the rubble pile turns to its cell's facing ((0, 0): -Z, 180 degrees), no longer unturned.
+func AC14_in_the_frame_of_the_collapse_Buildings_has_no_child_and_Ruins_holds_one_rubble_pile_at_0_0_0_facing_its_street_scale_1() -> void:
 	var stage := _collapse_stage()
 	if stage == null:
 		return
@@ -167,7 +171,7 @@ func AC14_in_the_frame_of_the_collapse_Buildings_has_no_child_and_Ruins_holds_on
 	var children := _live(ruins)
 	expect_eq(children.size(), 1, "Children of %Ruins in the frame the collapsed house left %Buildings")
 	if children.size() == 1:
-		_expect_model_at(children[0], RUBBLE, ORIGIN, "The child of %Ruins in the frame of the collapse")
+		_expect_model_at(children[0], RUBBLE, ORIGIN, "The child of %Ruins in the frame of the collapse", look_yaw(Vector2i.ZERO))
 
 
 func AC14_in_that_frame_Dust_holds_one_dust_cloud_at_0_0_0_not_turned_scale_1() -> void:
@@ -280,7 +284,7 @@ func AC16_after_the_collapse_HousingBuildingCount_1_empties_Ruins_and_shows_a_si
 	var children := _live(buildings)
 	expect_eq(children.size(), 1, "Children of %Buildings one frame after HousingBuildingCount = 1")
 	if children.size() == 1:
-		_expect_model_at(children[0], SITE, ORIGIN, "The child of %Buildings one frame after HousingBuildingCount = 1")
+		_expect_model_at(children[0], SITE, ORIGIN, "The child of %Buildings one frame after HousingBuildingCount = 1", look_yaw(Vector2i.ZERO))
 	expect_eq(_live(streets).size(), ONE_HOUSE_PIECES, "Pieces in %Streets one frame after HousingBuildingCount = 1")
 
 
@@ -615,18 +619,17 @@ func _dust_player(stage: Node) -> AnimationPlayer:
 	return players[0] as AnimationPlayer
 
 
-## The node is an instance of `model` at `at` (within DISTANCE), not turned and at scale 1 (an identity global basis).
-func _expect_model_at(node: Node, model: String, at: Vector3, what: String) -> void:
+## The node is an instance of `model` at `at` (within DISTANCE), turned `yaw` degrees about the vertical axis only (within
+## 1 degree) and at scale 1. Spec 066 F3 restates this script's "not turned": ruins and sites turn to their cell's facing
+## (yaw look_yaw(cell)); dust clouds still do not turn (yaw 0).
+func _expect_model_at(node: Node, model: String, at: Vector3, what: String, yaw: float = 0.0) -> void:
 	expect(node.scene_file_path == model, "%s is %s, not an instance of %s." % [what, node.scene_file_path if node.scene_file_path != "" else node.get_class(), model])
 	if not node is Node3D:
 		problem("%s is a %s, not a Node3D." % [what, node.get_class()])
 		return
 	var placed := node as Node3D
 	expect(placed.global_position.distance_to(at) <= DISTANCE, "%s stands at %s, not at %s." % [what, _v(placed.global_position), _v(at)])
-	var basis := placed.global_transform.basis
-	var yaw := rad_to_deg(basis.get_euler().y)
-	expect(absf(yaw) <= 1.0, "%s is turned by %.2f degrees about Y; ruins and dust stand unturned." % [what, yaw])
-	expect(_is_identity(basis), "%s is rotated or scaled: its global basis is %s, expected the identity (scale 1)." % [what, basis])
+	expect_turned(placed, yaw, what)
 
 
 func _is_live(node: Variant) -> bool:

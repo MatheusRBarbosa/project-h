@@ -38,10 +38,10 @@ public class RuinsAndDustGameTests
     [Fact] public void AC12_right_after_Ready_Ruins_and_Dust_exist_as_Node3D_and_have_no_children() => Check();
     [Fact] public void AC12_right_after_Ready_Buildings_has_20_children_and_Streets_59() => Check();
     [Fact] public void AC12_R13_the_sandbox_has_no_Ruins_or_Dust_node() => Check();
-    [Fact] public void AC13_in_the_frame_the_burnt_house_leaves_Buildings_Ruins_holds_one_charred_house_at_0_0_0_not_turned_scale_1() => Check();
+    [Fact] public void AC13_in_the_frame_the_burnt_house_leaves_Buildings_Ruins_holds_one_charred_house_at_0_0_0_facing_its_street_scale_1() => Check();
     [Fact] public void AC13_in_that_frame_Dust_and_Fires_have_no_child_and_Streets_still_has_12_pieces() => Check();
     [Fact] public void AC13_R10_the_charred_house_keeps_its_node_through_the_next_month_step() => Check();
-    [Fact] public void AC14_in_the_frame_of_the_collapse_Buildings_has_no_child_and_Ruins_holds_one_rubble_pile_at_0_0_0_not_turned_scale_1() => Check();
+    [Fact] public void AC14_in_the_frame_of_the_collapse_Buildings_has_no_child_and_Ruins_holds_one_rubble_pile_at_0_0_0_facing_its_street_scale_1() => Check();
     [Fact] public void AC14_in_that_frame_Dust_holds_one_dust_cloud_at_0_0_0_not_turned_scale_1() => Check();
     [Fact] public void AC14_in_that_frame_the_dust_clouds_AnimationPlayer_plays_Scene_from_its_start_with_loop_mode_none() => Check();
     [Fact] public void AC14_in_that_frame_Streets_still_has_12_pieces() => Check();

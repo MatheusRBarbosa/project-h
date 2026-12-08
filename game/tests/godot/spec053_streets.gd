@@ -9,6 +9,7 @@ extends "res://tests/godot/checks.gd"
 ##   (-2, 2), (2, 2);
 ## - grid corner (x, z) is the point (20x - 10, 0, 20z - 10); the centre of cell (X, Z) is (20X, 0, 20Z);
 ## - positions are compared within 0.01 m.
+## - spec 066 V1, V2: a house is the variant of the cell it stands on (look_model in checks.gd), so _house_at looks for it.
 ##
 ## How %Streets is read: every child of %Streets is one piece, a Node3D (E1: "one flat strip per segment" and
 ## "one 7 x 7 m square per crossing"; AC-12: "the strips that stayed are the same nodes"). A piece's place and size are
@@ -582,7 +583,7 @@ func _live(parent: Node) -> Array[Node]:
 
 
 func _house_at(buildings: Node, at: Vector3) -> Node3D:
-	return _model_at(buildings, HOUSE, at)
+	return _model_at(buildings, look_model(HOUSE, look_cell(at)), at)
 
 
 func _model_at(buildings: Node, model: String, at: Vector3) -> Node3D:
