@@ -69,7 +69,7 @@ public class DescriptionsTests
         ("Housing", "contract", "Removes one house. Gives back false and changes nothing when there are no houses left."),
         ("Commercial", "", "Commercial buildings such as shops, where people work and the city earns money."),
         ("Commercial", "demand", "How much the city wants new shops, 0 to 100. High when shops cannot serve everyone or have no room for goods."),
-        ("Commercial", "capacity", "How hard the shops work, as a percentage. Always 100 for now."),
+        ("Commercial", "capacity", "How hard the shops work, as a percentage. It follows the utility supply."), // restated by spec 044 (table C)
         ("Commercial", "building_count", "How many commercial buildings the city has."),
         ("Commercial", "jobs", "How many people have a job in commercial buildings."),
         ("Commercial", "revenue", "The money the shops made last month from what they sold."),
@@ -79,7 +79,7 @@ public class DescriptionsTests
         ("Commercial", "contract", "Removes one commercial building. Gives back false and changes nothing when there are none left."),
         ("Industry", "", "Industry buildings, which produce goods and give people jobs."),
         ("Industry", "demand", "How much the city wants new industry, 0 to 100. High when people have no job or shops run out of goods."),
-        ("Industry", "capacity", "How hard industry works, as a percentage. Always 100 for now."),
+        ("Industry", "capacity", "How hard industry works, as a percentage. It follows the utility supply."), // restated by spec 044 (table C)
         ("Industry", "building_count", "How many industry buildings the city has."),
         ("Industry", "production", "How many items industry made last month."),
         ("Industry", "jobs", "How many people have a job in industry."),
@@ -137,17 +137,17 @@ public class DescriptionsTests
         ("Telecom", "contract", "Removes the most recently built tower. Returns false if there is none."),
         ("Telecom", "build_tower", "Builds a tower on grid cell (x, z), each from -20 to 20. Returns false if the cell is taken or money is short."),
         ("Telecom", "remove_tower", "Removes the tower on the grid cell (x, z). Returns false if there is no tower there."),
-        ("Offices", "", "Office buildings: the highest revenue per worker, from educated people only. Empty until the city has education."),
-        ("Offices", "demand", "Demand for office buildings, from 0 to 100. It will grow with the city's education level; for now it is 0."),
+        ("Offices", "", "Office buildings: the city's top revenue per worker. Only people who finished university work there, and earn more."), // restated by spec 044 (table C)
+        ("Offices", "demand", "Demand for office buildings, from 0 to 100: it grows with people who finished university and have no office job."), // restated by spec 044 (table C)
         ("Offices", "capacity", "How hard the offices work, as a percentage. It follows the utility supply."),
         ("Offices", "building_count", "Number of office buildings."),
-        ("Offices", "jobs", "Educated people working in offices."),
+        ("Offices", "jobs", "People who finished university working in offices."), // restated by spec 044 (table C)
         ("Offices", "revenue", "Money all office buildings made this month."),
         ("Offices", "build_cost", "What one office building costs to build."),
         ("Offices", "expand", "Builds one office building for its build cost. Returns false if the budget is too small."),
         ("Offices", "contract", "Removes one office building. Returns false if there is none."),
         ("Security", "", "The city's police: stations with patrol cars, and prisons. Patrols lower crime, and crime makes people less happy."),
-        ("Security", "crime", "How much crime there is, from 0 to 100. Unemployment, unhappiness and city size raise it; police patrols lower it."),
+        ("Security", "crime", "How much crime there is, 0 to 100. Unemployment, unhappiness and city size raise it; police and education lower it."), // restated by spec 044 (table C)
         ("Security", "capacity", "How hard the police works, as a percentage. It follows the utility supply of essential buildings, served first."),
         ("Security", "building_count", "Number of police stations."),
         ("Security", "staff_count", "Police officers employed. They crew the patrol cars."),

@@ -104,10 +104,10 @@ public class EconomyVariablesTests
         { "Economy", "maintenance_cost", "What the city pays every month to keep its buildings standing." },
         // Spec 023 R8 replaces the three demand texts.
         { "Commercial", "demand", "How much the city wants new shops, 0 to 100. High when shops cannot serve everyone or have no room for goods." },
-        { "Commercial", "capacity", "How hard the shops work, as a percentage. Always 100 for now." },
+        { "Commercial", "capacity", "How hard the shops work, as a percentage. It follows the utility supply." }, // restated by spec 044 (table C)
         { "Commercial", "revenue", "The money the shops made last month from what they sold." },
         { "Industry", "demand", "How much the city wants new industry, 0 to 100. High when people have no job or shops run out of goods." },
-        { "Industry", "capacity", "How hard industry works, as a percentage. Always 100 for now." },
+        { "Industry", "capacity", "How hard industry works, as a percentage. It follows the utility supply." }, // restated by spec 044 (table C)
         { "Industry", "production", "How many items industry made last month." },
         // Restated by spec 040 (G6): Health.capacity follows the essential supply (D-114).
         { "Health", "capacity", "How hard health care works, as a percentage. It follows the utility supply of essential buildings, served first." },

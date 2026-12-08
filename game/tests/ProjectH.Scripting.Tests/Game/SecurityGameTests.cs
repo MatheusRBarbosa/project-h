@@ -12,7 +12,8 @@ namespace ProjectH.Scripting.Tests.Game;
 //   gives budget 3500, a site on cell (2, 2) at (40, 0, 40) and the prison model there 4.25 s later), the two models of
 //   "Assets needed" (within their lot, on y 0, origin at the lot centre, the heights of the model notes, no collision),
 //   AC-27 (a new City node's five Security properties at 0, in the inspector, G2's group and Health's hints, a script reads
-//   what the node holds), AC-20's inspector part and AC-28's Modules panel part (a Security section right after Offices,
+//   what the node holds), AC-20's inspector part (restated by spec 044: spec 039's guard that no property outside
+//   Education is about educated people) and AC-28's Modules panel part (a Security section right after Offices,
 //   building_count 1 after a run): SecurityGameTests below (game/tests/godot/spec040_security.gd).
 // - AC-28's sandbox part (restated by spec 041: twelve boxes, Emergency now fills the third cell of the fourth row; was: eleven boxes in three columns and four rows, Security at row 4, column 2, the third cell of that
 //   row empty, equal fixed boxes inside the window, the title at the top and the rows in one ScrollContainer, Security's
@@ -55,7 +56,7 @@ public class SecurityGameTests
     [Fact] public void AC27_G2_each_Security_property_has_the_type_hint_and_range_of_its_Health_counterpart_in_a_Security_group() => Check();
     [Fact] public void AC27_the_sandbox_and_the_City_stage_load_with_every_Security_value_0() => Check();
     [Fact] public void AC27_a_script_reads_the_SecurityBuildingCount_set_on_the_City_node() => Check();
-    [Fact] public void AC20_the_City_node_has_no_inspector_property_for_educated_people() => Check();
+    [Fact] public void AC20_restated_by_044_no_inspector_property_outside_Education_names_educated_people() => Check();
     [Fact] public void AC28_the_Modules_panel_has_a_Security_section_right_after_Offices() => Check();
     [Fact] public void AC28_the_Security_section_lists_the_14_variables_and_the_6_methods_of_AC1() => Check();
     [Fact] public void AC28_after_a_run_that_calls_Security_expand_the_section_shows_building_count_1_at_its_next_refresh() => Check();

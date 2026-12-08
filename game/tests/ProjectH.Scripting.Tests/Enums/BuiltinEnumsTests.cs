@@ -665,7 +665,7 @@ public class BuiltinEnumsListTests
         ("ZoneType", "COMMERCIAL", "Commercial buildings: the shops."),
         ("ZoneType", "INDUSTRY", "Industry buildings: workshops that make goods."),
         // Spec 039 G5: ZoneType.OFFICE, fourth (E2).
-        ("ZoneType", "OFFICE", "Office buildings, where educated people work."),
+        ("ZoneType", "OFFICE", "Office buildings, where people who finished university work."), // restated by spec 044 (table C)
         // Spec 035 F5: the fourth built-in enum, SurplusMode (B1).
         ("SurplusMode", "", "What happens to utility left over each month. Use one with Utilities.set_surplus."),
         ("SurplusMode", "WASTE", "Left-over utility is not used and is lost."),

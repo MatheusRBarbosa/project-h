@@ -7,7 +7,7 @@ using ProjectH.Scripting.World;
 namespace ProjectH.Scripting.Tests.Security;
 
 // Spec 040 - Security: police stations, crewed patrol cars, prisons and a crime index that lowers happiness.
-// The Scripting criteria of "Module and methods" (AC-1 to AC-7), AC-20 (nobody is educated), the descriptions of AC-29, the
+// The Scripting criteria of "Module and methods" (AC-1 to AC-7), AC-20 (restated by spec 044), the descriptions of AC-29, the
 // constants (AC-30) and "Prisons next to police stations" as scripts see it (AC-31, AC-32, AC-37's run) are here. The month
 // step (AC-8 to AC-19, AC-21 to AC-23, AC-34 to AC-36) is in SecurityMonthStepTests.cs, the grid (AC-24, AC-25, AC-33,
 // AC-37's grid, AC-38) in World/SecurityPlacementTests.cs, code assistance (AC-29) in
@@ -296,14 +296,16 @@ public class SecurityModuleTests
     // ---- AC-20 ----
 
     /// <summary>
-    /// AC-20: "there is no way for scripts, the inspector or the host to set educated people". No public member of
-    /// CityState or of any of its module objects names educated people (the inspector half is in spec040_security.gd).
-    /// Restated by spec 043 (its note for the qa-agent): the guard leaves out the Education module (CityState.Education and
-    /// EducationState, whose members name the education levels) and keeps guarding every other module object, and
-    /// OfficesState, SecurityState, PopulationState and Prisoner by name. Spec 044 connects the levels to Offices and Security.
+    /// Restated by spec 044. AC-20's second sentence ("there is no way for scripts, the inspector or the host to set
+    /// educated people") no longer holds: spec 043 lets the host set the levels, and spec 044 D drops that guard. What
+    /// stays is spec 044's Contract ("No new public names": offices and Security read the Education levels, they get no
+    /// value of their own for them) and spec 039's guard that no property is about educated people: no public member of
+    /// CityState or of any module object but Education names educated people (the inspector half is in
+    /// spec040_security.gd). Restated by spec 043: the Education module (CityState.Education and EducationState) is left
+    /// out; OfficesState, SecurityState, PopulationState and Prisoner are guarded by name.
     /// </summary>
     [Fact]
-    public void AC20_the_host_has_no_value_for_educated_people()
+    public void AC20_restated_by_044_no_public_member_outside_Education_names_educated_people()
     {
         var found = new List<string>();
         var guarded = new List<Type> { typeof(OfficesState), typeof(SecurityState), typeof(PopulationState), typeof(Prisoner) };
@@ -340,9 +342,12 @@ public class SecurityModuleTests
         Assert.True(found.Count == 0, $"Members naming educated people outside the Education module: {string.Join(", ", found)}.");
     }
 
-    /// <summary>Restated by spec 043 (its note for the qa-agent): every module but Education, whose members name the levels.</summary>
+    /// <summary>
+    /// Restated by spec 044 (Contract: no new public names): no script module but Education lists a variable or method for
+    /// educated people. Restated by spec 043: every module but Education, whose members name the levels.
+    /// </summary>
     [Fact]
-    public void AC20_no_module_lists_a_variable_or_method_for_educated_people()
+    public void AC20_restated_by_044_no_module_but_Education_lists_a_variable_or_method_for_educated_people()
     {
         var found = CityModules.All
             .Where(module => module.Name != "Education")
@@ -772,7 +777,7 @@ public class SecurityDescriptionsAndTuningTests
     public static TheoryData<string, string, string> TableG6() => new()
     {
         { "Security", "", "The city's police: stations with patrol cars, and prisons. Patrols lower crime, and crime makes people less happy." },
-        { "Security", "crime", "How much crime there is, from 0 to 100. Unemployment, unhappiness and city size raise it; police patrols lower it." },
+        { "Security", "crime", "How much crime there is, 0 to 100. Unemployment, unhappiness and city size raise it; police and education lower it." }, // restated by spec 044 (table C)
         { "Security", "capacity", "How hard the police works, as a percentage. It follows the utility supply of essential buildings, served first." },
         { "Security", "building_count", "Number of police stations." },
         { "Security", "staff_count", "Police officers employed. They crew the patrol cars." },

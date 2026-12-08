@@ -18,7 +18,9 @@ namespace ProjectH.Scripting.Tests.Offices;
 // gives an exact list.
 //
 // Nobody is educated until Education exists (B1), so hiring, office revenue and office salaries cannot be observed here:
-// see the report of the RED pass.
+// see the report of the RED pass. Restated by spec 044: they are checked with people at ADVANCED in
+// Education/EducationFeedsOfficesAndSecurityTests.cs; the G5 texts of Offices, demand, jobs and ZoneType.OFFICE below follow
+// spec 044's table C.
 //
 // Earlier tests restated by this spec (a tenth module, OFFICE in TaxType and ZoneType, office_tax_rate):
 // - spec 006/007: ModuleDescriptionTests (M1 gains Offices and office_tax_rate; 73 variables, 24 methods);
@@ -460,11 +462,11 @@ public class OfficesDescriptionTests
     /// <summary>Table G5's Offices rows. Member "" is the module itself. Plain text.</summary>
     public static readonly (string Member, string Text)[] OfficesRows =
     [
-        ("", "Office buildings: the highest revenue per worker, from educated people only. Empty until the city has education."),
-        ("demand", "Demand for office buildings, from 0 to 100. It will grow with the city's education level; for now it is 0."),
+        ("", "Office buildings: the city's top revenue per worker. Only people who finished university work there, and earn more."), // restated by spec 044 (table C)
+        ("demand", "Demand for office buildings, from 0 to 100: it grows with people who finished university and have no office job."), // restated by spec 044 (table C)
         ("capacity", "How hard the offices work, as a percentage. It follows the utility supply."),
         ("building_count", "Number of office buildings."),
-        ("jobs", "Educated people working in offices."),
+        ("jobs", "People who finished university working in offices."), // restated by spec 044 (table C)
         ("revenue", "Money all office buildings made this month."),
         ("build_cost", "What one office building costs to build."),
         ("expand", "Builds one office building for its build cost. Returns false if the budget is too small."),
@@ -478,7 +480,7 @@ public class OfficesDescriptionTests
         ("TaxType", "OFFICE", "The tax on offices.", true),
         ("TaxType", "", "The kinds of building that pay tax: houses, commercial, industry and offices. Use one with Economy.set_tax_rate.", true),
         ("Commercial", "", "Commercial buildings such as shops, where people work and the city earns money.", false),
-        ("ZoneType", "OFFICE", "Office buildings, where educated people work.", true),
+        ("ZoneType", "OFFICE", "Office buildings, where people who finished university work.", true), // restated by spec 044 (table C)
     ];
 
     public static TheoryData<string, string> OfficesData()

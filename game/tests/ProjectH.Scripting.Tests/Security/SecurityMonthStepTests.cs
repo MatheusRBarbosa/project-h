@@ -18,7 +18,9 @@ namespace ProjectH.Scripting.Tests.Security;
 /// with no officers, 95 unemployed; its count stays 100.
 ///
 /// AC-20 (nobody is educated, so low_education_share is 1) is every expected value below, which the spec works out with
-/// share 1, and SecurityModuleTests.AC20_*. AC-23 ("with no station, no prison and no people every existing month-step test
+/// share 1, and SecurityModuleTests.AC20_*. Restated by spec 044 (B1, B3): the share is now (uneducated + basic_educated) /
+/// count; every city below leaves the levels unset, so item D puts everyone at NONE and the share is still 1. Cities with
+/// other levels are in Education/EducationFeedsOfficesAndSecurityTests.cs. AC-23 ("with no station, no prison and no people every existing month-step test
 /// gives its expected values") is the existing month-step suites (Simulation/, Utilities/UtilitiesMonthStepTests.cs,
 /// Telecom/TelecomMonthStepTests.cs, Offices/OfficesMonthStepTests.cs), of which only
 /// HealthQueueTests.AC2_no_hospital_the_queue_grows_second_month changes (restated), plus AC23_ below.

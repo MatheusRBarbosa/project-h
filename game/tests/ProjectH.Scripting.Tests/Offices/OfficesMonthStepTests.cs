@@ -6,6 +6,10 @@ namespace ProjectH.Scripting.Tests.Offices;
 /// <summary>
 /// Spec 039 "The month step, with nobody educated": AC-7 to AC-12 and the rules of section C (C1 employed, C2 utility,
 /// C3 capacity, C4 jobs, C5 money, C6 demand) that can be observed while nobody is educated (B2), on the public contract
+/// (restated by spec 044: "educated" is Education.advanced_educated, A1. These cities set no level and have no school and no
+/// newcomer, so item D puts everyone at NONE, nobody is at ADVANCED and every value below holds, as spec 044 D says. Hiring,
+/// office revenue and tax, office salaries, offices let go last and the office demand target are checked with people at
+/// ADVANCED in Education/EducationFeedsOfficesAndSecurityTests.cs)
 /// <see cref="CitySimulation"/>. "Step" is one CitySimulation.Step with a scripted random source (here always the lower
 /// limit). "Enough utility" is <see cref="Utility.OrderConsumption"/> (Utilities.Ordered = consumption, which counts
 /// UtilityPerOffice 4 for each office, C2) right before each Step. Every value not named is 0. Money and percentages are

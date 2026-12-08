@@ -18,8 +18,9 @@ namespace ProjectH.Scripting.Tests.Education;
 /// CityModules.ReadText.
 ///
 /// AC-21 ("With no school and no teacher, every existing month-step test gives its expected values") is the existing
-/// month-step suites (Simulation/, Utilities/, Telecom/, Offices/, Security/, Emergency/), none of which changes; D6 below
-/// checks that the levels themselves change nothing outside Education.
+/// month-step suites (Simulation/, Utilities/, Telecom/, Offices/, Security/, Emergency/), none of which changes. D6 ("nothing
+/// outside Education reads the levels") is restated by spec 044: offices hire people at ADVANCED and only NONE and BASIC
+/// commit crimes; the AC17_D6_ tests below follow it, and Education/EducationFeedsOfficesAndSecurityTests.cs is spec 044.
 /// </summary>
 public class EducationMonthStepTests
 {
@@ -573,7 +574,7 @@ public class EducationMonthStepTests
             .Check();
     }
 
-    // ---- AC-17 and D6: nothing else reads the levels ----
+    // ---- AC-17 and D6 (D6 restated by spec 044: offices and Security read the levels) ----
 
     [Fact]
     public void AC17_studying_changes_nothing_else_in_city_H()
@@ -600,9 +601,13 @@ public class EducationMonthStepTests
             .Check();
     }
 
-    /// <summary>D6 (spec 039 B1 until spec 044): with advanced education present, offices still hire nobody.</summary>
+    /// <summary>
+    /// D6, restated by spec 044 (its note for the qa-agent): D6 ("nothing outside Education reads the levels") no longer
+    /// holds; offices hire people at ADVANCED (spec 044 A1). City E with 2 offices and 50 at ADVANCED: 10, 20 and 30 office
+    /// jobs after Steps 1, 2 and 3 (OfficeHiresPerBuilding 5 a building, OfficeJobsPerBuilding 15). Was: offices hire nobody.
+    /// </summary>
     [Fact]
-    public void AC17_D6_offices_hire_nobody_with_advanced_education_present()
+    public void AC17_D6_restated_by_044_offices_hire_people_with_advanced_education_10_20_30()
     {
         var city = CityE(more: city =>
         {
@@ -612,47 +617,52 @@ public class EducationMonthStepTests
             city.Education.AdvancedEducated = 50;
         });
 
-        StepsE(city, 2);
-
-        new Expect("City E with 2 offices and 50 at ADVANCED, after 2 Steps")
-            .Number("Offices.Jobs", city.Offices.Jobs, 0)
+        var jobs = new[] { 10, 20, 30 };
+        StepsE(city, 3, step => new Expect($"City E with 2 offices and 50 at ADVANCED, after Step {step}")
+            .Number("Offices.Jobs", city.Offices.Jobs, jobs[step - 1])
             .Levels(city, "20 0 30 50")
-            .Check();
+            .Check());
     }
 
-    /// <summary>D6 (spec 040 E5 until spec 044): crime and arrests are the same with educated people as with everyone at NONE.</summary>
+    /// <summary>
+    /// D6, restated by spec 044 (its note for the qa-agent): the D6 city uses BASIC instead of MIDDLE and ADVANCED, since
+    /// those now lower crime (spec 044 B1); people at NONE and BASIC commit crimes alike, so crime and arrests are the same
+    /// with 10 at NONE and 90 at BASIC as with everyone at NONE, crime 50 set by the host so that patrols arrest people. Was:
+    /// 0 20 30 50 against 100 at NONE.
+    /// </summary>
     [Fact]
-    public void AC17_D6_crime_and_arrests_are_the_same_with_educated_people_as_with_everyone_at_NONE()
+    public void AC17_D6_restated_by_044_crime_and_arrests_are_the_same_with_BASIC_as_with_everyone_at_NONE()
     {
         static CityState Police(Action<CityState> levels) => CityE(more: city =>
         {
             city.Security.BuildingCount = 1;
             city.Security.StaffCount = 6;
             city.Security.PrisonCount = 1;
+            city.Security.Crime = 50; // so the patrols arrest people from the first Step
             levels(city);
         });
 
         var none = Police(city => city.Education.Uneducated = 100);
-        var educated = Police(city =>
+        var basic = Police(city =>
         {
-            city.Education.BasicEducated = 20;
-            city.Education.MiddleEducated = 30;
-            city.Education.AdvancedEducated = 50;
+            city.Education.Uneducated = 10;
+            city.Education.BasicEducated = 90;
         });
 
         for (var step = 1; step <= 4; step++)
         {
             StepE(none);
-            StepE(educated);
-            new Expect($"City E with police, everyone at NONE against 0 20 30 50, after Step {step}")
-                .Number("Security.Crime", educated.Security.Crime, none.Security.Crime)
-                .Number("Security.Arrests", educated.Security.Arrests, none.Security.Arrests)
-                .Number("Population.Count", educated.Population.Count, none.Population.Count)
+            StepE(basic);
+            new Expect($"City E with police, everyone at NONE against 10 at NONE and 90 at BASIC, after Step {step}")
+                .Number("Security.Crime", basic.Security.Crime, none.Security.Crime)
+                .Number("Security.Arrests", basic.Security.Arrests, none.Security.Arrests)
+                .Number("Population.Count", basic.Population.Count, none.Population.Count)
                 .Check();
         }
 
         Assert.True(none.Security.Crime > 0, $"Setup: crime is {none.Security.Crime} after 4 Steps; the comparison means nothing at 0.");
-        new Expect("After 4 Steps").Levels(educated, "0 20 30 50").Check();
+        Assert.True(none.Security.Prisoners > 0, "Setup: nobody was ever arrested; the comparison of arrests means nothing.");
+        new Expect("After 4 Steps").Levels(basic, "10 90 0 0").Check();
     }
 
     // ---- AC-18 to AC-20: money, utility and jobs ----

@@ -4,7 +4,7 @@ extends "res://tests/godot/spec039_offices.gd"
 ## site on cell (1, 2) at (20, 0, 40) and the police station model there 4.25 s later; expand() then build_prison() shows
 ## a site on cell (2, 2) at (40, 0, 40) and the prison model there 4.25 s later), the two models of "Assets needed",
 ## AC-27 (a new City node's five Security properties at 0, in the inspector, with Health's hints, G2), AC-20's inspector
-## part (no property for educated people) and AC-28's Modules panel part (a Security section after Offices; building_count
+## part as restated by spec 044 (no property outside Education for educated people) and AC-28's Modules panel part (a Security section after Offices; building_count
 ## 1 after a run). AC-28's sandbox boxes are in spec040_sandbox_boxes.gd; the Scripting criteria are in
 ## game/tests/ProjectH.Scripting.Tests (Security/, World/SecurityPlacementTests.cs, CodeAssistance/SecurityCodeAssistTests.cs).
 ##
@@ -72,7 +72,7 @@ const SECURITY_CHECKS: Array[String] = [
 	"AC27_G2_each_Security_property_has_the_type_hint_and_range_of_its_Health_counterpart_in_a_Security_group",
 	"AC27_the_sandbox_and_the_City_stage_load_with_every_Security_value_0",
 	"AC27_a_script_reads_the_SecurityBuildingCount_set_on_the_City_node",
-	"AC20_the_City_node_has_no_inspector_property_for_educated_people",
+	"AC20_restated_by_044_no_inspector_property_outside_Education_names_educated_people",
 	"AC28_the_Modules_panel_has_a_Security_section_right_after_Offices",
 	"AC28_the_Security_section_lists_the_14_variables_and_the_6_methods_of_AC1",
 	"AC28_after_a_run_that_calls_Security_expand_the_section_shows_building_count_1_at_its_next_refresh",
@@ -288,19 +288,21 @@ func AC27_a_script_reads_the_SecurityBuildingCount_set_on_the_City_node() -> voi
 			"What a Run of print(Security.building_count, Security.car_count) printed after %City.SecurityBuildingCount = 2")
 
 
-## AC-20: "there is no way for scripts, the inspector or the host to set educated people".
-func AC20_the_City_node_has_no_inspector_property_for_educated_people() -> void:
+## AC-20, restated by spec 044: its second sentence ("there is no way for scripts, the inspector or the host to set
+## educated people") goes, since spec 043 lets the host set the levels. What stays is spec 039's guard and spec 044's
+## Contract ("No new public names"): no inspector property outside the Education group names educated people.
+func AC20_restated_by_044_no_inspector_property_outside_Education_names_educated_people() -> void:
 	var city := _new_city()
 	if city == null:
 		return
 	var exported := _exported_by_name(city)
 	expect(exported.has("SecurityCrime"), "Setup: a City node made from its script does not export SecurityCrime (spec 040 G2).")
 	# Restated by spec 043 (its note for the qa-agent): the Education group's own properties (E2) are left out; every other
-	# property is still guarded until spec 044.
+	# property is guarded (spec 044 adds no public name).
 	for name: String in exported:
 		if name.begins_with("Education"):
 			continue
-		expect(not name.to_lower().contains("educat"), "%%City exports %s: no property outside Education names educated people (AC-20)." % name)
+		expect(not name.to_lower().contains("educat"), "%%City exports %s: no property outside Education names educated people (AC-20 as restated by spec 044)." % name)
 	city.free()
 
 
