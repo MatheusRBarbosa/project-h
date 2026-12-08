@@ -32,6 +32,13 @@ public class ForeignEventsMonthStepTests
     /// <summary>The draws of one Step of a new CityState before this spec, chance events off.</summary>
     private static readonly (int, int)[] BeforeOff = [HealthDemand];
 
+    /// <summary>
+    /// Restated by spec 052 (B4, B6, its note for the qa-agent): after W2, I2 draws three times from 1 to 100 at the end of
+    /// every Step with chance events on (crisis, outbreak, festival); this source answers them 100, so no internal event
+    /// starts and every expected value holds. With chance events off I2 draws nothing.
+    /// </summary>
+    private static readonly (int, int)[] I2 = [Chance, Chance, Chance];
+
     private static string Show(IEnumerable<(int Min, int Max)> draws) => string.Join(" ", draws.Select(draw => $"({draw.Min}, {draw.Max})"));
 
     /// <summary>A source whose W2 draw (the second draw from 1 to 100 of the Step) is answered <paramref name="answer"/>; Q3 gets 100.</summary>
@@ -63,9 +70,9 @@ public class ForeignEventsMonthStepTests
 
         StepTo(city, ref done, 10, (step, draws) =>
         {
-            if (!draws.Asked.SequenceEqual(Before))
+            if (!draws.Asked.SequenceEqual([.. Before, .. I2]))
             {
-                problems.Add($"Step {step} asked {draws.Shown}; before this spec it asked {Show(Before)}.");
+                problems.Add($"Step {step} asked {draws.Shown}; before this spec it asked {Show(Before)}, then spec 052's I2 {Show(I2)}.");
             }
 
             if (World.Reads(city, "forecast") != "WorldEconomy.NORMAL")
@@ -87,8 +94,8 @@ public class ForeignEventsMonthStepTests
         var draws = W2Answered(1);
         World.Step(city, draws);
 
-        Assert.True(draws.Asked.SequenceEqual([.. Before, Chance]),
-            $"Step 11 asked {draws.Shown}; expected the draws of before, {Show(Before)}, then one more (1, 100).");
+        Assert.True(draws.Asked.SequenceEqual([.. Before, Chance, .. I2]),
+            $"Step 11 asked {draws.Shown}; expected the draws of before, {Show(Before)}, then one more (1, 100), then spec 052's I2 {Show(I2)}.");
     }
 
     [Fact]
@@ -117,9 +124,9 @@ public class ForeignEventsMonthStepTests
 
         StepTo(city, ref done, 22, (step, draws) =>
         {
-            if (!draws.Asked.SequenceEqual(Before))
+            if (!draws.Asked.SequenceEqual([.. Before, .. I2]))
             {
-                problems.Add($"Step {step} asked {draws.Shown}; expected {Show(Before)}.");
+                problems.Add($"Step {step} asked {draws.Shown}; expected {Show(Before)} {Show(I2)} (spec 052's I2 last).");
             }
 
             if (World.Printed(city) != World.Boom)
@@ -143,7 +150,7 @@ public class ForeignEventsMonthStepTests
 
         var draws = W2Answered(100);
         World.Step(city, draws);
-        Assert.True(draws.Asked.SequenceEqual([.. Before, Chance]), $"Step 23 asked {draws.Shown}; expected {Show(Before)} (1, 100).");
+        Assert.True(draws.Asked.SequenceEqual([.. Before, Chance, .. I2]), $"Step 23 asked {draws.Shown}; expected {Show(Before)} (1, 100) {Show(I2)} (spec 052's I2 last).");
         Assert.Equal("WorldEconomy.BOOM WorldEconomy.NORMAL", World.PhaseAndForecast(city));
 
         World.Step(city);
@@ -160,7 +167,7 @@ public class ForeignEventsMonthStepTests
 
         StepTo(city, ref done, 36, (step, draws) =>
         {
-            if (draws.Count(1, 100) == 2)
+            if (draws.Count(1, 100) == 2 + I2.Length) // restated by spec 052: every Step with chance events on also asks I2's three
             {
                 extra.Add(step);
             }
@@ -180,7 +187,7 @@ public class ForeignEventsMonthStepTests
         var draws = new Draws().Answer(1, 100, 1, 1).Answer(1, 3, 2);
         World.Step(city, draws);
 
-        Assert.True(draws.Asked.SequenceEqual([HealthDemand, Chance, (1, 3), Chance]),
+        Assert.True(draws.Asked.SequenceEqual([HealthDemand, Chance, (1, 3), Chance, .. I2]), // restated by spec 052 (B6): I2 after W2
             $"Step 11 asked {draws.Shown}; expected (1, 5) (1, 100) (1, 3) (1, 100): Q3's chance and strength, then W2.");
         Assert.Equal("WorldEconomy.NORMAL WorldEconomy.BOOM", World.PhaseAndForecast(city));
         Assert.True(city.NaturalEvents.EarthquakeForecast, "Setup: Q3 answered 1 forecasts no earthquake.");
@@ -843,7 +850,7 @@ public class ForeignEventsMonthStepTests
 
         StepTo(city, ref done, 24, (step, draws) =>
         {
-            if (draws.Count(1, 100) == 2)
+            if (draws.Count(1, 100) == 2 + I2.Length) // restated by spec 052: every Step with chance events on also asks I2's three
             {
                 extra.Add(step);
             }

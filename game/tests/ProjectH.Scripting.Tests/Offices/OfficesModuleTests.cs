@@ -90,7 +90,7 @@ public class OfficesModuleTests
     [Fact]
     public void AC1_CityModules_All_lists_the_nine_modules_as_before_then_Offices()
         => Assert.Equal(
-            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism", "NaturalEvents", "ForeignEvents"], // restated by spec 045 (B1): Transport fourteenth; restated by spec 046 (B1): Leisure fifteenth; restated by spec 047 (A1): Environment sixteenth; restated by spec 048 (A1): Tourism seventeenth; restated by spec 049 (A1): NaturalEvents eighteenth; restated by spec 051 (A1): ForeignEvents nineteenth
+            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism", "NaturalEvents", "ForeignEvents", "InternalEvents"], // restated by spec 045 (B1): Transport fourteenth; restated by spec 046 (B1): Leisure fifteenth; restated by spec 047 (A1): Environment sixteenth; restated by spec 048 (A1): Tourism seventeenth; restated by spec 049 (A1): NaturalEvents eighteenth; restated by spec 051 (A1): ForeignEvents nineteenth; restated by spec 052 (A1): InternalEvents twentieth
             CityModules.All.Select(module => module.Name).ToArray());
 
     [Fact]
@@ -464,7 +464,7 @@ public class OfficesDescriptionTests
     [
         ("", "Office buildings: the city's top revenue per worker. Only people who finished university work there, and earn more."), // restated by spec 044 (table C)
         ("demand", "Demand for office buildings, from 0 to 100: it grows with people who finished university and have no office job."), // restated by spec 044 (table C)
-        ("capacity", "How hard the offices work, as a percentage. It follows the utility supply."),
+        ("capacity", "How hard the offices work, as a percentage. It follows the utility supply and drops in an economic crisis."), // restated by spec 052 (C5): the crisis lowers it too
         ("building_count", "Number of office buildings."),
         ("jobs", "People who finished university working in offices."), // restated by spec 044 (table C)
         ("revenue", "Money all office buildings made this month."),

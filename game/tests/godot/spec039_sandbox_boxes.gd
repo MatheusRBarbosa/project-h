@@ -46,25 +46,28 @@ extends "res://tests/godot/spec037_sandbox_boxes.gd"
 ## rows or the old places are renamed.
 
 ## G3d: the rows' separation (TightList, like the Modules panel).
-const ROW_SEPARATION := 4
+## Restated by spec 052 (C2, D-181): the InternalEvents box's eight rows do not fit its scroll area 4 apart (8 rows of 18
+## units and 7 gaps of 4 make 172 units in a scroll area of 163), so the rows of every sandbox box stand 2 apart (158
+## units); the checks named after a separation of 4 are renamed after 2.
+const ROW_SEPARATION := 2
 
 ## The last variable of Utilities (spec 035 A2), the 14th row.
 const UTILITIES_LAST_ROW := "export_revenue"
 
 const OFFICES_BOX_CHECKS: Array[String] = [
-	"AC22_at_1920_by_1080_nineteen_boxes_in_tree_order_Offices_tenth_at_row_3_column_2",
-	"AC22_at_1920_by_1080_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
+	"AC22_at_1920_by_1080_twenty_boxes_in_tree_order_Offices_tenth_at_row_3_column_2",
+	"AC22_at_1920_by_1080_all_twenty_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
 	"AC22_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC22_at_1920_by_1080_Utilities_shows_a_scroll_bar_and_scrolled_to_its_end_export_revenue_is_fully_inside_its_scroll_area",
 	"AC22_at_1920_by_1080_a_scroll_bar_shows_exactly_when_a_boxs_rows_are_taller_than_its_scroll_area_and_Administration_has_none",
-	"AC22_at_1920_by_1080_the_rows_container_of_every_box_has_a_separation_of_4",
+	"AC22_at_1920_by_1080_the_rows_container_of_every_box_has_a_separation_of_2",
 	"AC22_at_1920_by_1080_Refresh_leaves_the_Utilities_scroll_position_unchanged",
-	"AC22_at_1152_by_648_nineteen_boxes_in_tree_order_Offices_tenth_at_row_3_column_2",
-	"AC22_at_1152_by_648_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
+	"AC22_at_1152_by_648_twenty_boxes_in_tree_order_Offices_tenth_at_row_3_column_2",
+	"AC22_at_1152_by_648_all_twenty_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
 	"AC22_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC22_at_1152_by_648_Utilities_shows_a_scroll_bar_and_scrolled_to_its_end_export_revenue_is_fully_inside_its_scroll_area",
 	"AC22_at_1152_by_648_a_scroll_bar_shows_exactly_when_a_boxs_rows_are_taller_than_its_scroll_area_and_Administration_has_none",
-	"AC22_at_1152_by_648_the_rows_container_of_every_box_has_a_separation_of_4",
+	"AC22_at_1152_by_648_the_rows_container_of_every_box_has_a_separation_of_2",
 	"AC22_at_1152_by_648_Refresh_leaves_the_Utilities_scroll_position_unchanged",
 ]
 
@@ -90,11 +93,11 @@ func _run_all() -> void:
 	quit(1 if _failed > 0 else 0)
 
 
-func AC22_at_1920_by_1080_nineteen_boxes_in_tree_order_Offices_tenth_at_row_3_column_2() -> void:
+func AC22_at_1920_by_1080_twenty_boxes_in_tree_order_Offices_tenth_at_row_3_column_2() -> void:
 	await _expect_tenth_box(BIG)
 
 
-func AC22_at_1920_by_1080_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
+func AC22_at_1920_by_1080_all_twenty_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
 	await _expect_g3a(BIG)
 
 
@@ -110,7 +113,7 @@ func AC22_at_1920_by_1080_a_scroll_bar_shows_exactly_when_a_boxs_rows_are_taller
 	await _expect_scroll_bars(BIG)
 
 
-func AC22_at_1920_by_1080_the_rows_container_of_every_box_has_a_separation_of_4() -> void:
+func AC22_at_1920_by_1080_the_rows_container_of_every_box_has_a_separation_of_2() -> void:
 	await _expect_row_separation(BIG)
 
 
@@ -118,11 +121,11 @@ func AC22_at_1920_by_1080_Refresh_leaves_the_Utilities_scroll_position_unchanged
 	await _expect_refresh_keeps_scroll(BIG)
 
 
-func AC22_at_1152_by_648_nineteen_boxes_in_tree_order_Offices_tenth_at_row_3_column_2() -> void:
+func AC22_at_1152_by_648_twenty_boxes_in_tree_order_Offices_tenth_at_row_3_column_2() -> void:
 	await _expect_tenth_box(SMALL)
 
 
-func AC22_at_1152_by_648_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
+func AC22_at_1152_by_648_all_twenty_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
 	await _expect_g3a(SMALL)
 
 
@@ -138,7 +141,7 @@ func AC22_at_1152_by_648_a_scroll_bar_shows_exactly_when_a_boxs_rows_are_taller_
 	await _expect_scroll_bars(SMALL)
 
 
-func AC22_at_1152_by_648_the_rows_container_of_every_box_has_a_separation_of_4() -> void:
+func AC22_at_1152_by_648_the_rows_container_of_every_box_has_a_separation_of_2() -> void:
 	await _expect_row_separation(SMALL)
 
 
@@ -258,7 +261,8 @@ func _expect_g3a(window: Vector2i) -> void:
 		_expect_near(rect.position.x, cell.position.x, "%s, left edge" % what, place)
 		_expect_near(rect.position.y, cell.position.y, "%s, top edge" % what, place)
 		expect(_encloses(area, rect), "%s (%s) is not inside the window's %s game units." % [what, rect, area])
-	_expect_last_place_empty(sandbox, boxes, window)
+	# Restated by spec 052 (C2, D-179): the fourth place of the fifth row is no longer empty: InternalEvents, the twentieth
+	# box, fills it, and its cell is checked in the loop above like every other box's.
 
 
 ## G3b: the title first, at the top, outside the scroll area with the hairline; the rows in one ScrollContainer that does

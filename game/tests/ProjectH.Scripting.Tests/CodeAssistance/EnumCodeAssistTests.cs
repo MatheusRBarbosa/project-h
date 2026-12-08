@@ -250,7 +250,7 @@ public class EnumCodeAssistTests
 
     [Fact]
     public void AC6_a_TaxType_ai_file_is_not_offered_on_an_import_line()
-        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents ForeignEvents", "import |", ("TaxType.ai", "class TaxType:")); // restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism; restated by spec 049 (D3): and NaturalEvents; restated by spec 051 (C3): and ForeignEvents
+        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents ForeignEvents InternalEvents", "import |", ("TaxType.ai", "class TaxType:")); // restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism; restated by spec 049 (D3): and NaturalEvents; restated by spec 051 (C3): and ForeignEvents; restated by spec 052 (A1): InternalEvents twentieth
 
     /// <summary>A5: "gives no Class suggestion", also where names are suggested; the ServiceType.ai file the same way.</summary>
     [Fact]
@@ -258,7 +258,7 @@ public class EnumCodeAssistTests
     {
         (string Name, string Text)[] files = [("TaxType.ai", "class TaxType:"), ("ServiceType.ai", "class ServiceType:\n    var HEALTH = 1")];
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents ForeignEvents", "import |", files); // restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism; restated by spec 049 (D3): and NaturalEvents; restated by spec 051 (C3): and ForeignEvents
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents ForeignEvents InternalEvents", "import |", files); // restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism; restated by spec 049 (D3): and NaturalEvents; restated by spec 051 (C3): and ForeignEvents; restated by spec 052 (A1): InternalEvents twentieth
         Suggests($"{ValueStart}; {EnumNames}", "print(|", files);
         Suggests("Keyword: var if while for function import; Function: print wait_month", "|", files);
         Suggests("EnumMember: HEALTH", "print(ServiceType.|", files);

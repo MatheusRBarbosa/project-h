@@ -295,10 +295,12 @@ func AC22_the_Modules_panel_has_a_NaturalEvents_section_right_after_Tourism() ->
 	expect(tourism >= 0 and tourism + 1 < titles.size() and titles[tourism + 1] == "NaturalEvents",
 			"The sections of %%ModulesPanel are %s: NaturalEvents does not come right after Tourism." % [titles])
 	expect(titles.count("NaturalEvents") == 1, "%%ModulesPanel has %d sections titled NaturalEvents." % titles.count("NaturalEvents"))
-	# Restated by spec 051 (C1, AC-12): ForeignEvents now follows NaturalEvents and is the last section.
+	# Restated by spec 051 (C1, AC-12): ForeignEvents now follows NaturalEvents. Restated by spec 052 (C1, AC-15):
+	# InternalEvents follows ForeignEvents and is the last section.
 	var events := titles.find("NaturalEvents")
-	expect(events >= 0 and events + 1 < titles.size() and titles[events + 1] == "ForeignEvents" and titles[-1] == "ForeignEvents",
-			"The sections of %%ModulesPanel are %s: ForeignEvents, the last, does not come right after NaturalEvents." % [titles])
+	expect(events >= 0 and events + 2 < titles.size() and titles[events + 1] == "ForeignEvents" and titles[events + 2] == "InternalEvents"
+			and titles[-1] == "InternalEvents",
+			"The sections of %%ModulesPanel are %s: ForeignEvents then InternalEvents, the last, do not come right after NaturalEvents." % [titles])
 
 
 ## "listing the six variables of AC-1 and no methods", with every exported value 0: a new city's values (A2).

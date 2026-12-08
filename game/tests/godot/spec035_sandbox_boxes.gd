@@ -38,10 +38,10 @@ extends "res://tests/godot/spec033_sandbox_boxes.gd"
 
 const UTILITY_BOX_CHECKS: Array[String] = [
 	"AC22_at_1920_by_1080_Utilities_is_the_eighth_box_at_the_right_of_the_second_row",
-	"AC22_at_1920_by_1080_all_nineteen_boxes_are_the_same_size",
+	"AC22_at_1920_by_1080_all_twenty_boxes_are_the_same_size",
 	"AC22_at_1920_by_1080_every_box_shows_its_title_and_every_row_in_the_box_or_its_scroll_area",
 	"AC22_at_1152_by_648_Utilities_is_the_eighth_box_at_the_right_of_the_second_row",
-	"AC22_at_1152_by_648_all_nineteen_boxes_are_the_same_size",
+	"AC22_at_1152_by_648_all_twenty_boxes_are_the_same_size",
 	"AC22_at_1152_by_648_every_box_shows_its_title_and_every_row_in_the_box_or_its_scroll_area",
 ]
 
@@ -71,7 +71,7 @@ func AC22_at_1920_by_1080_Utilities_is_the_eighth_box_at_the_right_of_the_second
 	await _expect_eighth_box(BIG)
 
 
-func AC22_at_1920_by_1080_all_nineteen_boxes_are_the_same_size() -> void:
+func AC22_at_1920_by_1080_all_twenty_boxes_are_the_same_size() -> void:
 	await _expect_same_size(BIG)
 
 
@@ -83,7 +83,7 @@ func AC22_at_1152_by_648_Utilities_is_the_eighth_box_at_the_right_of_the_second_
 	await _expect_eighth_box(SMALL)
 
 
-func AC22_at_1152_by_648_all_nineteen_boxes_are_the_same_size() -> void:
+func AC22_at_1152_by_648_all_twenty_boxes_are_the_same_size() -> void:
 	await _expect_same_size(SMALL)
 
 

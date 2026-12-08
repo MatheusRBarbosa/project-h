@@ -22,6 +22,8 @@ extends "res://tests/godot/spec011_sandbox_and_editor_window.gd"
 ## boxes and last in the Modules panel; the checks named after seventeen boxes or sections are renamed after eighteen.
 ## Restated by spec 051 (C2, AC-13, D-179): nineteen boxes in four columns and five rows; the checks named after eighteen
 ## boxes are renamed after nineteen.
+## Restated by spec 052 (C2, AC-16, D-179): twenty boxes, InternalEvents in the fourth place of the fifth row; the check
+## named after nineteen boxes is renamed after twenty.
 ##
 ##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec014_window_fit.gd
 const BIG := Vector2i(1920, 1080)
@@ -41,7 +43,7 @@ const FIT_CHECKS: Array[String] = [
 	"AC3_at_1920_by_1080_the_sandbox_fills_the_window",
 	"AC3_at_1920_by_1080_the_editor_window_is_85_percent_and_centred",
 	"AC3_at_1920_by_1080_the_title_bar_is_28px_high_and_the_dots_12px",
-	"AC3_at_1920_by_1080_nineteen_equal_boxes_8px_apart_below_the_top_band",
+	"AC3_at_1920_by_1080_twenty_equal_boxes_8px_apart_below_the_top_band",
 	"AC4_R6_at_2560_by_1080_Files_Modules_and_the_Console_keep_their_1920_by_1080_size_in_game_units",
 	"AC4_R6_at_2560_by_1080_the_code_area_is_544_game_units_wider_and_as_tall_as_at_1920_by_1080",
 	"AC6_R1_at_1920_by_1080_no_part_of_the_sandbox_is_scaled",
@@ -161,15 +163,16 @@ func AC3_at_1920_by_1080_the_title_bar_is_28px_high_and_the_dots_12px() -> void:
 ## Restated by spec 051 (C2, AC-13, D-179): nineteen boxes in four columns and five rows, each a quarter of the width and a
 ## fifth of the height below the top band (about 198 units at 1920 x 1080); ForeignEvents is the nineteenth, third in the
 ## fifth row, whose fourth place stays empty.
-func AC3_at_1920_by_1080_nineteen_equal_boxes_8px_apart_below_the_top_band() -> void:
+## Restated by spec 052 (C2, AC-16): twenty boxes; InternalEvents fills the fourth place of the fifth row.
+func AC3_at_1920_by_1080_twenty_equal_boxes_8px_apart_below_the_top_band() -> void:
 	var sandbox: Control = await _fit_sandbox(BIG)
 	if sandbox == null or _in_sandbox(sandbox, "ModuleBoxes") == null:
 		return
 	if not _is_laid_out_at(sandbox, BIG):
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 19:
-		problem("Expected nineteen boxes under %%ModuleBoxes, found %d." % boxes.size())
+	if boxes.size() != 20:
+		problem("Expected twenty boxes under %%ModuleBoxes, found %d." % boxes.size())
 		return
 	var rects: Array[Rect2] = []
 	for box in boxes:
@@ -179,7 +182,7 @@ func AC3_at_1920_by_1080_nineteen_equal_boxes_8px_apart_below_the_top_band() -> 
 	_expect_near(size.x, expected.x, "Box 1's width (a quarter of what the 8 px gaps leave of 1920)")
 	_expect_near(size.y, expected.y, "Box 1's height (a fifth of what the top band and the 8 px gaps leave of 1080)")
 	_expect_near(size.y, 198.4, "Box 1's height (AC-13: about 198 units at 1920 x 1080)")
-	for index in 19:
+	for index in 20:
 		var rect := rects[index]
 		var what := "Box %d (%s)" % [index + 1, MODULES[index]]
 		_expect_near(rect.size.x, size.x, "%s, width (the same as the first box's)" % what)

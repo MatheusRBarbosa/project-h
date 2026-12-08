@@ -31,24 +31,24 @@ extends "res://tests/godot/spec047_sandbox_boxes.gd"
 const TOURISM_LAST_ROW := "hotel_cost"
 
 const TOURISM_BOX_CHECKS: Array[String] = [
-	"AC15_at_1920_by_1080_nineteen_boxes_in_tree_order_Tourism_seventeenth_at_row_5_column_1_under_Education",
-	"AC15_at_1920_by_1080_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window",
+	"AC15_at_1920_by_1080_twenty_boxes_in_tree_order_Tourism_seventeenth_at_row_5_column_1_under_Education",
+	"AC15_at_1920_by_1080_all_twenty_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window",
 	"AC15_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
-	"AC15_at_1920_by_1080_the_rows_of_every_box_are_4_units_apart",
+	"AC15_at_1920_by_1080_the_rows_of_every_box_are_2_units_apart",
 	"AC15_at_1920_by_1080_scrolled_to_its_end_Tourism_shows_hotel_cost_fully_inside_its_scroll_area_under_its_title",
 	"AC15_at_1920_by_1080_the_Tourism_box_lists_the_variables_of_AC1_with_their_values",
-	"AC15_at_1152_by_648_nineteen_boxes_in_tree_order_Tourism_seventeenth_at_row_5_column_1_under_Education",
-	"AC15_at_1152_by_648_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window",
+	"AC15_at_1152_by_648_twenty_boxes_in_tree_order_Tourism_seventeenth_at_row_5_column_1_under_Education",
+	"AC15_at_1152_by_648_all_twenty_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window",
 	"AC15_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
-	"AC15_at_1152_by_648_the_rows_of_every_box_are_4_units_apart",
+	"AC15_at_1152_by_648_the_rows_of_every_box_are_2_units_apart",
 	"AC15_at_1152_by_648_scrolled_to_its_end_Tourism_shows_hotel_cost_fully_inside_its_scroll_area_under_its_title",
 	"AC15_at_1152_by_648_the_Tourism_box_lists_the_variables_of_AC1_with_their_values",
-	"AC15_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_nineteen_boxes_ends_4_units_left_of_it_Tourism_included",
-	"AC15_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_nineteen_boxes_ends_within_1_unit_of_the_edge_Tourism_included",
-	"AC15_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_nineteen_boxes_Tourism_included",
-	"AC15_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_nineteen_boxes_ends_4_units_left_of_it_Tourism_included",
-	"AC15_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_nineteen_boxes_ends_within_1_unit_of_the_edge_Tourism_included",
-	"AC15_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_nineteen_boxes_Tourism_included",
+	"AC15_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_twenty_boxes_ends_4_units_left_of_it_Tourism_included",
+	"AC15_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_twenty_boxes_ends_within_1_unit_of_the_edge_Tourism_included",
+	"AC15_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_twenty_boxes_Tourism_included",
+	"AC15_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_twenty_boxes_ends_4_units_left_of_it_Tourism_included",
+	"AC15_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_twenty_boxes_ends_within_1_unit_of_the_edge_Tourism_included",
+	"AC15_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_twenty_boxes_Tourism_included",
 ]
 
 
@@ -73,20 +73,20 @@ func _run_all() -> void:
 	quit(1 if _failed > 0 else 0)
 
 
-func AC15_at_1920_by_1080_nineteen_boxes_in_tree_order_Tourism_seventeenth_at_row_5_column_1_under_Education() -> void:
+func AC15_at_1920_by_1080_twenty_boxes_in_tree_order_Tourism_seventeenth_at_row_5_column_1_under_Education() -> void:
 	await _expect_seventeenth_box(BIG)
 
 
-func AC15_at_1920_by_1080_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window() -> void:
-	await _expect_nineteen_then(BIG, "g3a")
+func AC15_at_1920_by_1080_all_twenty_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window() -> void:
+	await _expect_twenty_then(BIG, "g3a")
 
 
 func AC15_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling() -> void:
-	await _expect_nineteen_then(BIG, "title")
+	await _expect_twenty_then(BIG, "title")
 
 
-func AC15_at_1920_by_1080_the_rows_of_every_box_are_4_units_apart() -> void:
-	await _expect_nineteen_then(BIG, "separation")
+func AC15_at_1920_by_1080_the_rows_of_every_box_are_2_units_apart() -> void:
+	await _expect_twenty_then(BIG, "separation")
 
 
 func AC15_at_1920_by_1080_scrolled_to_its_end_Tourism_shows_hotel_cost_fully_inside_its_scroll_area_under_its_title() -> void:
@@ -97,20 +97,20 @@ func AC15_at_1920_by_1080_the_Tourism_box_lists_the_variables_of_AC1_with_their_
 	await _expect_tourism_rows(BIG)
 
 
-func AC15_at_1152_by_648_nineteen_boxes_in_tree_order_Tourism_seventeenth_at_row_5_column_1_under_Education() -> void:
+func AC15_at_1152_by_648_twenty_boxes_in_tree_order_Tourism_seventeenth_at_row_5_column_1_under_Education() -> void:
 	await _expect_seventeenth_box(SMALL)
 
 
-func AC15_at_1152_by_648_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window() -> void:
-	await _expect_nineteen_then(SMALL, "g3a")
+func AC15_at_1152_by_648_all_twenty_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window() -> void:
+	await _expect_twenty_then(SMALL, "g3a")
 
 
 func AC15_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling() -> void:
-	await _expect_nineteen_then(SMALL, "title")
+	await _expect_twenty_then(SMALL, "title")
 
 
-func AC15_at_1152_by_648_the_rows_of_every_box_are_4_units_apart() -> void:
-	await _expect_nineteen_then(SMALL, "separation")
+func AC15_at_1152_by_648_the_rows_of_every_box_are_2_units_apart() -> void:
+	await _expect_twenty_then(SMALL, "separation")
 
 
 func AC15_at_1152_by_648_scrolled_to_its_end_Tourism_shows_hotel_cost_fully_inside_its_scroll_area_under_its_title() -> void:
@@ -121,33 +121,33 @@ func AC15_at_1152_by_648_the_Tourism_box_lists_the_variables_of_AC1_with_their_v
 	await _expect_tourism_rows(SMALL)
 
 
-func AC15_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_nineteen_boxes_ends_4_units_left_of_it_Tourism_included() -> void:
-	if await _nineteen_starting_boxes_with_tourism(BIG):
+func AC15_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_twenty_boxes_ends_4_units_left_of_it_Tourism_included() -> void:
+	if await _twenty_starting_boxes_with_tourism(BIG):
 		await _expect_values_clear_of_the_bar(BIG)
 
 
-func AC15_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_nineteen_boxes_ends_within_1_unit_of_the_edge_Tourism_included() -> void:
-	if await _nineteen_starting_boxes_with_tourism(BIG):
+func AC15_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_twenty_boxes_ends_within_1_unit_of_the_edge_Tourism_included() -> void:
+	if await _twenty_starting_boxes_with_tourism(BIG):
 		await _expect_values_at_the_edge(BIG)
 
 
-func AC15_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_nineteen_boxes_Tourism_included() -> void:
-	if await _nineteen_starting_boxes_with_tourism(BIG):
+func AC15_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_twenty_boxes_Tourism_included() -> void:
+	if await _twenty_starting_boxes_with_tourism(BIG):
 		await _expect_values_in_full(BIG)
 
 
-func AC15_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_nineteen_boxes_ends_4_units_left_of_it_Tourism_included() -> void:
-	if await _nineteen_starting_boxes_with_tourism(SMALL):
+func AC15_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_twenty_boxes_ends_4_units_left_of_it_Tourism_included() -> void:
+	if await _twenty_starting_boxes_with_tourism(SMALL):
 		await _expect_values_clear_of_the_bar(SMALL)
 
 
-func AC15_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_nineteen_boxes_ends_within_1_unit_of_the_edge_Tourism_included() -> void:
-	if await _nineteen_starting_boxes_with_tourism(SMALL):
+func AC15_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_twenty_boxes_ends_within_1_unit_of_the_edge_Tourism_included() -> void:
+	if await _twenty_starting_boxes_with_tourism(SMALL):
 		await _expect_values_at_the_edge(SMALL)
 
 
-func AC15_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_nineteen_boxes_Tourism_included() -> void:
-	if await _nineteen_starting_boxes_with_tourism(SMALL):
+func AC15_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_twenty_boxes_Tourism_included() -> void:
+	if await _twenty_starting_boxes_with_tourism(SMALL):
 		await _expect_values_in_full(SMALL)
 
 
@@ -234,7 +234,7 @@ func _expect_tourism_rows(window: Vector2i) -> void:
 
 ## AC-15's last bullet is about all seventeen boxes: true when the starting sandbox has them, the Tourism box among them
 ## with a value label for each of its sixteen variables; false, with the problem reported, otherwise.
-func _nineteen_starting_boxes_with_tourism(window: Vector2i) -> bool:
+func _twenty_starting_boxes_with_tourism(window: Vector2i) -> bool:
 	var sandbox: Control = await _starting_sandbox(window)
 	if sandbox == null:
 		return false

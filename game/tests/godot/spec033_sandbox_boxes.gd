@@ -225,7 +225,8 @@ func _expect_box_in_place(sandbox: Control, boxes: Array[PanelContainer], index:
 		_expect_near(area.end.y - rect.end.y, GAP, "%s, bottom edge (8 units above the sandbox's bottom edge)" % what, gap)
 
 
-## AC-13: "its fourth place stays empty until spec 052's InternalEvents": no box lies in the fourth cell of the fifth row.
+## Spec 051 AC-13: "its fourth place stays empty until spec 052's InternalEvents": no box lies in the fourth cell of the
+## fifth row. Restated by spec 052 (C2): InternalEvents now fills that place, so no check calls this any more.
 func _expect_last_place_empty(sandbox: Control, boxes: Array[PanelContainer], window: Vector2i) -> void:
 	var cell := _grid_cell(sandbox.get_global_rect(), BOX_COLUMNS * BOX_ROWS - 1)
 	for index in boxes.size():

@@ -40,7 +40,7 @@ public class TourismCodeAssistTests
 
     [Fact]
     public void AC16_import_lines_offer_every_module_Tourism_seventeenth() // renamed by spec 049: eighteen modules now
-        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents ForeignEvents", "import |"); // restated by spec 049 (D3): and NaturalEvents; restated by spec 051 (C3): and ForeignEvents
+        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents ForeignEvents InternalEvents", "import |"); // restated by spec 049 (D3): and NaturalEvents; restated by spec 051 (C3): and ForeignEvents; restated by spec 052 (A1): InternalEvents twentieth
 
     [Fact]
     public void AC16_once_imported_Tourism_is_not_offered_again_on_an_import_line()
@@ -48,7 +48,7 @@ public class TourismCodeAssistTests
         // Only meaningful once Tourism exists: without its import it is offered.
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "Tourism" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment NaturalEvents ForeignEvents", "import Tourism\nimport |"); // restated by spec 049 (D3): and NaturalEvents; restated by spec 051 (C3): and ForeignEvents
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment NaturalEvents ForeignEvents InternalEvents", "import Tourism\nimport |"); // restated by spec 049 (D3): and NaturalEvents; restated by spec 051 (C3): and ForeignEvents; restated by spec 052 (A1): InternalEvents twentieth
     }
 
     // ---- D3: where a name is typed ----

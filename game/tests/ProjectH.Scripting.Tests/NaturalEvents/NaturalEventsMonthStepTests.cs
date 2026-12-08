@@ -68,6 +68,13 @@ public class NaturalEventsMonthStepTests
     private static readonly (int, int) Care = (1, 4);
     private static readonly (int, int) HealthDemand = (1, 5);
 
+    /// <summary>
+    /// Restated by spec 052 (B4, B6, its note for the qa-agent): after Q3 (and W2 at Steps 11, 23, ...), I2 draws three times
+    /// from 1 to 100 at the end of every Step with chance events on, the crisis, outbreak and festival draws; answered with
+    /// the upper limit (100) they start nothing, so every expected value of this spec holds.
+    /// </summary>
+    private static readonly (int, int)[] I2 = [(1, 100), (1, 100), (1, 100)];
+
     // ---- Cities ----
 
     /// <summary>A city with the given buildings set by the host and placed on the grid (CityGrid.Sync), <paramref name="more"/> applied before the sync.</summary>
@@ -140,8 +147,9 @@ public class NaturalEventsMonthStepTests
 
         Step(CityQ(), draws);
 
-        Assert.True(draws.Asked.Count >= 3 && draws.Asked[^2] == Chance && draws.Asked[^1] == Strength,
-            $"The draws of the Step were {draws.Shown}; B7: the chance (1, 100) and the strength (1, 3) come last.");
+        // Restated by spec 052 (B6): I2's three draws follow them as the Step's last.
+        Assert.True(draws.Asked.Count >= 6 && draws.Asked[^5] == Chance && draws.Asked[^4] == Strength && draws.Asked.TakeLast(3).SequenceEqual(I2),
+            $"The draws of the Step were {draws.Shown}; B7: the chance (1, 100) and the strength (1, 3) come last but for I2's three draws (spec 052).");
     }
 
     [Theory]
@@ -157,7 +165,7 @@ public class NaturalEventsMonthStepTests
 
         Assert.Equal(0, draws.Count(1, 3));
         Assert.Equal("false 0 0 0 false 0", Quake.Printed(city));
-        Assert.Equal(1, draws.Count(1, 100));
+        Assert.Equal(1 + I2.Length, draws.Count(1, 100)); // restated by spec 052 (B6): Q3's draw, then I2's three
     }
 
     /// <summary>
@@ -172,12 +180,13 @@ public class NaturalEventsMonthStepTests
 
         Step(CityQ(), draws);
 
-        Assert.True(draws.Asked.Count >= 2 && draws.Asked[^1] == Chance,
-            $"The draws of City Q's Step were {draws.Shown}; the last must be (1, 100).");
-        var before = draws.Asked.Take(draws.Asked.Count - 1).ToArray();
+        // Restated by spec 052 (B6): Q3's draw is followed by I2's three draws (1 to 100), the Step's last.
+        Assert.True(draws.Asked.Count >= 5 && draws.Asked.TakeLast(4).All(draw => draw == Chance),
+            $"The draws of City Q's Step were {draws.Shown}; the last four must be (1, 100): Q3's, then I2's three.");
+        var before = draws.Asked.Take(draws.Asked.Count - 4).ToArray();
         Assert.True(before.Length >= 1 && before[0] == HealthDemand && before.Skip(1).All(draw => draw == Care),
-            $"The draws of City Q's Step were {draws.Shown}; before the (1, 100) draw only the health draws are asked.");
-        Assert.Equal(1, draws.Count(1, 100));
+            $"The draws of City Q's Step were {draws.Shown}; before the (1, 100) draws only the health draws are asked.");
+        Assert.Equal(1 + I2.Length, draws.Count(1, 100));
     }
 
     /// <summary>EarthquakeChance (1): "At EarthquakeChance (1) or less", so 1 forecasts and 2 does not (AC-4).</summary>
@@ -286,7 +295,7 @@ public class NaturalEventsMonthStepTests
         Assert.True(city.NaturalEvents.Earthquake, "earthquake is false after the Step; a scheduled earthquake strikes even when nothing can collapse.");
         Assert.Equal(1, Placed(city, BuildingType.Health));
         Assert.Equal(1, city.Health.BuildingCount);
-        Assert.Equal([HealthDemand, Chance], draws.Asked.ToArray());
+        Assert.Equal([HealthDemand, Chance, .. I2], draws.Asked.ToArray()); // restated by spec 052 (B6): then I2's three draws
     }
 
     /// <summary>B2 step 1: "buildings counted but not placed are not standing"; the Step does not sync the grid before Q1.</summary>
@@ -306,7 +315,7 @@ public class NaturalEventsMonthStepTests
         Assert.True(city.NaturalEvents.Earthquake, "earthquake is false after the Step.");
         Assert.Equal(20, city.Housing.BuildingCount);
         Assert.Equal(0, city.Emergency.Incidents);
-        Assert.Equal([HealthDemand, Chance], draws.Asked.ToArray());
+        Assert.Equal([HealthDemand, Chance, .. I2], draws.Asked.ToArray()); // restated by spec 052 (B6): then I2's three draws
     }
 
     [Fact]
@@ -530,7 +539,7 @@ public class NaturalEventsMonthStepTests
         Assert.Equal(2, city.Industry.BuildingCount);
         Assert.Equal(1, city.Housing.BuildingCount);
         Assert.Equal(1, draws.Count(1, 1));
-        Assert.Equal([(1, 4), (1, 1), HealthDemand, Chance], draws.Asked.ToArray());
+        Assert.Equal([(1, 4), (1, 1), HealthDemand, Chance, .. I2], draws.Asked.ToArray()); // restated by spec 052 (B6): then I2's three draws
         Assert.Equal(1, city.Emergency.Incidents);
     }
 
@@ -597,7 +606,7 @@ public class NaturalEventsMonthStepTests
 
         Step(Strike(city, 1), draws);
 
-        Assert.Equal([(1, 20), (1, 19), Care, HealthDemand, Care, Chance], draws.Asked.ToArray());
+        Assert.Equal([(1, 20), (1, 19), Care, HealthDemand, Care, Chance, .. I2], draws.Asked.ToArray()); // restated by spec 052 (B6): then I2's three draws
         Assert.Equal(95, city.Population.Count);
         Assert.Equal(2, city.Health.UnattendedPatients);
     }
@@ -610,7 +619,7 @@ public class NaturalEventsMonthStepTests
 
         Step(Strike(city, 1), draws);
 
-        Assert.Equal([(1, 20), (1, 19), HealthDemand, Chance], draws.Asked.ToArray());
+        Assert.Equal([(1, 20), (1, 19), HealthDemand, Chance, .. I2], draws.Asked.ToArray()); // restated by spec 052 (B6): then I2's three draws
         Assert.Equal(0, city.Health.UnattendedPatients);
     }
 
@@ -622,7 +631,7 @@ public class NaturalEventsMonthStepTests
 
         Step(Strike(city, 3), draws);
 
-        Assert.Equal([(1, 20), (1, 19), (1, 18), (1, 17), (1, 16), Care, Care, Care, HealthDemand, Care, Chance], draws.Asked.ToArray());
+        Assert.Equal([(1, 20), (1, 19), (1, 18), (1, 17), (1, 16), Care, Care, Care, HealthDemand, Care, Chance, .. I2], draws.Asked.ToArray()); // restated by spec 052 (B6): then I2's three draws
         Assert.Equal(90, city.Population.Count);
         Assert.Equal(4, city.Health.UnattendedPatients);
     }
@@ -952,7 +961,8 @@ public class NaturalEventsMonthStepTests
         Step(Strike(on, 1), onDraws);
         Step(Strike(off, 1), offDraws);
 
-        Assert.Equal(onDraws.Asked.Take(onDraws.Asked.Count - 1).ToArray(), offDraws.Asked.ToArray());
+        // Restated by spec 052 (B4): with chance events on, Q3's draw and I2's three end the Step; with them off, none of the four.
+        Assert.Equal(onDraws.Asked.Take(onDraws.Asked.Count - 1 - I2.Length).ToArray(), offDraws.Asked.ToArray());
         Assert.Equal([(1, 20), (1, 19), Care], offDraws.Asked.Take(3).ToArray());
         Assert.Equal(0, offDraws.Count(1, 100));
         Assert.True(off.NaturalEvents.Earthquake, "earthquake is false after the Step with ChanceEventsOn false.");

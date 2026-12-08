@@ -40,7 +40,7 @@ public class ForeignEventsCodeAssistTests
 
     [Fact]
     public void AC14_import_lines_offer_the_nineteen_modules_ForeignEvents_last()
-        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents ForeignEvents", "import |");
+        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents ForeignEvents InternalEvents", "import |"); // restated by spec 052 (A1): InternalEvents twentieth
 
     [Fact]
     public void AC14_once_imported_ForeignEvents_is_not_offered_again_on_an_import_line()
@@ -48,7 +48,7 @@ public class ForeignEventsCodeAssistTests
         // Only meaningful once ForeignEvents exists: without its import it is offered.
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "ForeignEvents" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents", "import ForeignEvents\nimport |");
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents InternalEvents", "import ForeignEvents\nimport |"); // restated by spec 052 (A1): InternalEvents twentieth
     }
 
     /// <summary>A2: WorldEconomy is an enum, never offered on an import line.</summary>

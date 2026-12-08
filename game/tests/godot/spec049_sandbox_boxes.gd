@@ -10,7 +10,7 @@ extends "res://tests/godot/spec048_sandbox_boxes.gd"
 ## panel has a padding of 12 left, 6 top, 12 right and 6 bottom, and its BoxStack (the column holding the title, the
 ## hairline and the rows) separates them by 2. At 1152 x 648 and at 1920 x 1080.
 ##
-## Built on the box checks of specs 039 to 048 (_boxes_sandbox, _the_boxes, _expect_nineteen_then (spec 047's, restated),
+## Built on the box checks of specs 039 to 048 (_boxes_sandbox, _the_boxes, _expect_twenty_then (spec 047's, restated),
 ## _scroll_of, _rows_container_of, _name_label, _encloses, _box, _title_of, _labels_in, _starting_sandbox, _value_labels, and
 ## spec 041's AC-33 helpers), read exactly as there. The variables each box lists are spec011's VARIABLES (restated with the
 ## six of NaturalEvents).
@@ -35,24 +35,24 @@ const BOX_STACK_SEPARATION := 2
 ## rows or the old places are renamed.
 
 const EVENTS_BOX_CHECKS: Array[String] = [
-	"AC23_at_1920_by_1080_nineteen_boxes_in_tree_order_NaturalEvents_second_in_the_fifth_row_beside_Tourism",
-	"AC23_at_1920_by_1080_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window",
+	"AC23_at_1920_by_1080_twenty_boxes_in_tree_order_NaturalEvents_second_in_the_fifth_row_beside_Tourism",
+	"AC23_at_1920_by_1080_all_twenty_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window",
 	"AC23_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
-	"AC23_at_1920_by_1080_the_rows_of_every_box_are_4_units_apart",
+	"AC23_at_1920_by_1080_the_rows_of_every_box_are_2_units_apart",
 	"AC23_at_1920_by_1080_NaturalEvents_shows_its_six_rows_with_no_scroll_bar_and_forecast_strength_fully_inside_its_scroll_area",
 	"AC23_at_1920_by_1080_the_NaturalEvents_box_lists_the_variables_of_AC1_with_their_values",
-	"AC23_at_1152_by_648_nineteen_boxes_in_tree_order_NaturalEvents_second_in_the_fifth_row_beside_Tourism",
-	"AC23_at_1152_by_648_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window",
+	"AC23_at_1152_by_648_twenty_boxes_in_tree_order_NaturalEvents_second_in_the_fifth_row_beside_Tourism",
+	"AC23_at_1152_by_648_all_twenty_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window",
 	"AC23_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
-	"AC23_at_1152_by_648_the_rows_of_every_box_are_4_units_apart",
+	"AC23_at_1152_by_648_the_rows_of_every_box_are_2_units_apart",
 	"AC23_at_1152_by_648_NaturalEvents_shows_its_six_rows_with_no_scroll_bar_and_forecast_strength_fully_inside_its_scroll_area",
 	"AC23_at_1152_by_648_the_NaturalEvents_box_lists_the_variables_of_AC1_with_their_values",
-	"AC23_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_nineteen_boxes_ends_4_units_left_of_it_NaturalEvents_included",
-	"AC23_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_nineteen_boxes_ends_within_1_unit_of_the_edge_NaturalEvents_included",
-	"AC23_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_nineteen_boxes_NaturalEvents_included",
-	"AC23_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_nineteen_boxes_ends_4_units_left_of_it_NaturalEvents_included",
-	"AC23_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_nineteen_boxes_ends_within_1_unit_of_the_edge_NaturalEvents_included",
-	"AC23_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_nineteen_boxes_NaturalEvents_included",
+	"AC23_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_twenty_boxes_ends_4_units_left_of_it_NaturalEvents_included",
+	"AC23_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_twenty_boxes_ends_within_1_unit_of_the_edge_NaturalEvents_included",
+	"AC23_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_twenty_boxes_NaturalEvents_included",
+	"AC23_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_twenty_boxes_ends_4_units_left_of_it_NaturalEvents_included",
+	"AC23_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_twenty_boxes_ends_within_1_unit_of_the_edge_NaturalEvents_included",
+	"AC23_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_twenty_boxes_NaturalEvents_included",
 	"AC23_D2_every_box_uses_the_theme_variation_ModuleBox_with_a_padding_of_12_6_12_6",
 	"AC23_D2_every_box_holds_a_BoxStack_with_the_title_the_hairline_and_the_rows_2_units_apart",
 ]
@@ -79,20 +79,20 @@ func _run_all() -> void:
 	quit(1 if _failed > 0 else 0)
 
 
-func AC23_at_1920_by_1080_nineteen_boxes_in_tree_order_NaturalEvents_second_in_the_fifth_row_beside_Tourism() -> void:
+func AC23_at_1920_by_1080_twenty_boxes_in_tree_order_NaturalEvents_second_in_the_fifth_row_beside_Tourism() -> void:
 	await _expect_eighteenth_box(BIG)
 
 
-func AC23_at_1920_by_1080_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window() -> void:
-	await _expect_nineteen_then(BIG, "g3a")
+func AC23_at_1920_by_1080_all_twenty_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window() -> void:
+	await _expect_twenty_then(BIG, "g3a")
 
 
 func AC23_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling() -> void:
-	await _expect_nineteen_then(BIG, "title")
+	await _expect_twenty_then(BIG, "title")
 
 
-func AC23_at_1920_by_1080_the_rows_of_every_box_are_4_units_apart() -> void:
-	await _expect_nineteen_then(BIG, "separation")
+func AC23_at_1920_by_1080_the_rows_of_every_box_are_2_units_apart() -> void:
+	await _expect_twenty_then(BIG, "separation")
 
 
 func AC23_at_1920_by_1080_NaturalEvents_shows_its_six_rows_with_no_scroll_bar_and_forecast_strength_fully_inside_its_scroll_area() -> void:
@@ -103,20 +103,20 @@ func AC23_at_1920_by_1080_the_NaturalEvents_box_lists_the_variables_of_AC1_with_
 	await _expect_events_rows(BIG)
 
 
-func AC23_at_1152_by_648_nineteen_boxes_in_tree_order_NaturalEvents_second_in_the_fifth_row_beside_Tourism() -> void:
+func AC23_at_1152_by_648_twenty_boxes_in_tree_order_NaturalEvents_second_in_the_fifth_row_beside_Tourism() -> void:
 	await _expect_eighteenth_box(SMALL)
 
 
-func AC23_at_1152_by_648_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window() -> void:
-	await _expect_nineteen_then(SMALL, "g3a")
+func AC23_at_1152_by_648_all_twenty_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window() -> void:
+	await _expect_twenty_then(SMALL, "g3a")
 
 
 func AC23_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling() -> void:
-	await _expect_nineteen_then(SMALL, "title")
+	await _expect_twenty_then(SMALL, "title")
 
 
-func AC23_at_1152_by_648_the_rows_of_every_box_are_4_units_apart() -> void:
-	await _expect_nineteen_then(SMALL, "separation")
+func AC23_at_1152_by_648_the_rows_of_every_box_are_2_units_apart() -> void:
+	await _expect_twenty_then(SMALL, "separation")
 
 
 func AC23_at_1152_by_648_NaturalEvents_shows_its_six_rows_with_no_scroll_bar_and_forecast_strength_fully_inside_its_scroll_area() -> void:
@@ -127,33 +127,33 @@ func AC23_at_1152_by_648_the_NaturalEvents_box_lists_the_variables_of_AC1_with_t
 	await _expect_events_rows(SMALL)
 
 
-func AC23_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_nineteen_boxes_ends_4_units_left_of_it_NaturalEvents_included() -> void:
-	if await _nineteen_starting_boxes_with_events(BIG):
+func AC23_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_twenty_boxes_ends_4_units_left_of_it_NaturalEvents_included() -> void:
+	if await _twenty_starting_boxes_with_events(BIG):
 		await _expect_values_clear_of_the_bar(BIG)
 
 
-func AC23_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_nineteen_boxes_ends_within_1_unit_of_the_edge_NaturalEvents_included() -> void:
-	if await _nineteen_starting_boxes_with_events(BIG):
+func AC23_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_twenty_boxes_ends_within_1_unit_of_the_edge_NaturalEvents_included() -> void:
+	if await _twenty_starting_boxes_with_events(BIG):
 		await _expect_values_at_the_edge(BIG)
 
 
-func AC23_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_nineteen_boxes_NaturalEvents_included() -> void:
-	if await _nineteen_starting_boxes_with_events(BIG):
+func AC23_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_twenty_boxes_NaturalEvents_included() -> void:
+	if await _twenty_starting_boxes_with_events(BIG):
 		await _expect_values_in_full(BIG)
 
 
-func AC23_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_nineteen_boxes_ends_4_units_left_of_it_NaturalEvents_included() -> void:
-	if await _nineteen_starting_boxes_with_events(SMALL):
+func AC23_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_twenty_boxes_ends_4_units_left_of_it_NaturalEvents_included() -> void:
+	if await _twenty_starting_boxes_with_events(SMALL):
 		await _expect_values_clear_of_the_bar(SMALL)
 
 
-func AC23_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_nineteen_boxes_ends_within_1_unit_of_the_edge_NaturalEvents_included() -> void:
-	if await _nineteen_starting_boxes_with_events(SMALL):
+func AC23_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_twenty_boxes_ends_within_1_unit_of_the_edge_NaturalEvents_included() -> void:
+	if await _twenty_starting_boxes_with_events(SMALL):
 		await _expect_values_at_the_edge(SMALL)
 
 
-func AC23_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_nineteen_boxes_NaturalEvents_included() -> void:
-	if await _nineteen_starting_boxes_with_events(SMALL):
+func AC23_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_twenty_boxes_NaturalEvents_included() -> void:
+	if await _twenty_starting_boxes_with_events(SMALL):
 		await _expect_values_in_full(SMALL)
 
 
@@ -283,7 +283,7 @@ func _expect_events_rows(window: Vector2i) -> void:
 
 ## AC-33 for all eighteen boxes: true when the starting sandbox has them, the NaturalEvents box among them with a value
 ## label for each of its six variables; false, with the problem reported, otherwise.
-func _nineteen_starting_boxes_with_events(window: Vector2i) -> bool:
+func _twenty_starting_boxes_with_events(window: Vector2i) -> bool:
 	var sandbox: Control = await _starting_sandbox(window)
 	if sandbox == null:
 		return false

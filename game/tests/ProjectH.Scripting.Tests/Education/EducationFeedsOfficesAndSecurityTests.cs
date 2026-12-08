@@ -625,8 +625,8 @@ public class Spec044DescriptionsTests
         { "Offices", "demand", "Demand for office buildings, from 0 to 100: it grows with people who finished university and have no office job." },
         { "Offices", "jobs", "People who finished university working in offices." },
         { "Security", "crime", "How much crime there is, 0 to 100. Unemployment, unhappiness and city size raise it; police and education lower it." },
-        { "Commercial", "capacity", "How hard the shops work, as a percentage. It follows the utility supply." },
-        { "Industry", "capacity", "How hard industry works, as a percentage. It follows the utility supply." },
+        { "Commercial", "capacity", "How hard the shops work, as a percentage. It follows the utility supply and drops in an economic crisis." }, // restated by spec 052 (C5): the crisis lowers it too
+        { "Industry", "capacity", "How hard industry works, as a percentage. It follows the utility supply and drops in an economic crisis." }, // restated by spec 052 (C5): the crisis lowers it too
     };
 
     [Theory]

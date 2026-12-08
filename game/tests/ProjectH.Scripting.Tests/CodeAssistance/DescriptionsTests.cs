@@ -79,7 +79,7 @@ public class DescriptionsTests
         ("Housing", "contract", "Removes one house. Gives back false and changes nothing when there are no houses left."),
         ("Commercial", "", "Commercial buildings such as shops, where people work and the city earns money."),
         ("Commercial", "demand", "How much the city wants new shops, 0 to 100. High when shops cannot serve everyone or have no room for goods."),
-        ("Commercial", "capacity", "How hard the shops work, as a percentage. It follows the utility supply."), // restated by spec 044 (table C)
+        ("Commercial", "capacity", "How hard the shops work, as a percentage. It follows the utility supply and drops in an economic crisis."), // restated by spec 044 (table C); restated by spec 052 (C5)
         ("Commercial", "building_count", "How many commercial buildings the city has."),
         ("Commercial", "jobs", "How many people have a job in commercial buildings."),
         ("Commercial", "revenue", "The money the shops made last month from what they sold."),
@@ -91,7 +91,7 @@ public class DescriptionsTests
         ("Commercial", "sold", "Goods of the given kind the shops sold last month."), // spec 050 (G4)
         ("Industry", "", "Industry buildings, which produce goods and give people jobs."),
         ("Industry", "demand", "Demand for basic workshops, from 0 to 100."), // restated by spec 050 (G4)
-        ("Industry", "capacity", "How hard industry works, as a percentage. It follows the utility supply."), // restated by spec 044 (table C)
+        ("Industry", "capacity", "How hard industry works, as a percentage. It follows the utility supply and drops in an economic crisis."), // restated by spec 044 (table C); restated by spec 052 (C5)
         ("Industry", "building_count", "Workshops of every kind."), // restated by spec 050 (G4)
         ("Industry", "production", "Goods of every kind made last month."), // restated by spec 050 (G4)
         ("Industry", "jobs", "How many people have a job in industry."),
@@ -160,7 +160,7 @@ public class DescriptionsTests
         ("Telecom", "houses_in_range", "How many houses without signal a tower on the grid cell (x, z) would reach. Builds nothing."), // restated by spec 056 (D2)
         ("Offices", "", "Office buildings: the city's top revenue per worker. Only people who finished university work there, and earn more."), // restated by spec 044 (table C)
         ("Offices", "demand", "Demand for office buildings, from 0 to 100: it grows with people who finished university and have no office job."), // restated by spec 044 (table C)
-        ("Offices", "capacity", "How hard the offices work, as a percentage. It follows the utility supply."),
+        ("Offices", "capacity", "How hard the offices work, as a percentage. It follows the utility supply and drops in an economic crisis."), // restated by spec 052 (C5): the crisis lowers it too
         ("Offices", "building_count", "Number of office buildings."),
         ("Offices", "jobs", "People who finished university working in offices."), // restated by spec 044 (table C)
         ("Offices", "revenue", "Money all office buildings made this month."),
@@ -314,6 +314,17 @@ public class DescriptionsTests
         ("ForeignEvents", "price_factor", "Percentage applied this month to every price of trade abroad: 130 in a boom, 100 when normal, 70 in a recession."),
         ("ForeignEvents", "immigrants", "Newcomers from abroad each month: 4 in a boom, 5 when normal, 7 in a recession. They still need free houses."),
         ("ForeignEvents", "tourism_factor", "Percentage of the tourists who want to come this month: 130 in a boom, 100 when normal, 70 in a recession."),
+        // Spec 052 C5 (and the D-123 amendment's festival rows): InternalEvents twentieth. Its capacity rows of Commercial,
+        // Industry and Offices are restated above.
+        ("InternalEvents", "", "Rare events inside the city: an economic crisis, a disease outbreak or a festival, each announced one month ahead."),
+        ("InternalEvents", "economic_crisis", "True while the city is going through an economic crisis."),
+        ("InternalEvents", "crisis_forecast", "True if an economic crisis will start at the start of next month. The forecast is never wrong."),
+        ("InternalEvents", "production_cut", "Percent less work for shops, workshops and offices this month: 30 in a crisis's first month, 5 less each month after."),
+        ("InternalEvents", "outbreak", "True while a disease outbreak is going on."),
+        ("InternalEvents", "outbreak_forecast", "True if a disease outbreak will start at the start of next month. The forecast is never wrong."),
+        ("InternalEvents", "extra_sickness", "Extra percent of people falling ill this month due to an outbreak: 5 in its first month, then less. 0 without one."),
+        ("InternalEvents", "festival", "True while a festival in the city draws more tourists this month."),
+        ("InternalEvents", "festival_forecast", "True if a festival takes place next month, bringing 50 % more tourists for that month. The forecast is never wrong."),
     ];
 
     public static TheoryData<string, string, string> TableDRows()

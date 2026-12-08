@@ -74,6 +74,15 @@ public sealed class CitySimulation
         city.ForeignEvents.Forecast = phase;
     }
 
+    /// <summary>Spec 052 B5 (host only): a crisis starts at the next month step. Stub written by the qa-agent at RED.</summary>
+    public static void ScheduleCrisis(CityState city) => throw new NotImplementedException();
+
+    /// <summary>Spec 052 B5 (host only): an outbreak starts at the next month step. Stub written by the qa-agent at RED.</summary>
+    public static void ScheduleOutbreak(CityState city) => throw new NotImplementedException();
+
+    /// <summary>Spec 052 B5, D-123 amendment (host only): a festival takes place at the next month step. Stub written by the qa-agent at RED.</summary>
+    public static void ScheduleFestival(CityState city) => throw new NotImplementedException();
+
     /// <summary>Spec 051 B: the factor F of a phase, 100 + WorldEconomySwing in a boom, 100 when normal, 100 - WorldEconomySwing in a recession.</summary>
     private static int PhaseFactor(WorldEconomy phase) => phase switch
     {

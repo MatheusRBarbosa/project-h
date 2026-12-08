@@ -95,7 +95,7 @@ public class NaturalEventsModuleTests
     [Fact]
     public void AC1_CityModules_All_lists_the_modules_as_before_in_the_same_order_then_NaturalEvents()
         => Assert.Equal(
-            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism", "NaturalEvents", "ForeignEvents"], // restated by spec 051 (A1): ForeignEvents nineteenth
+            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism", "NaturalEvents", "ForeignEvents", "InternalEvents"], // restated by spec 051 (A1): ForeignEvents nineteenth; restated by spec 052 (A1): InternalEvents twentieth
             CityModules.All.Select(module => module.Name).ToArray());
 
     [Fact]

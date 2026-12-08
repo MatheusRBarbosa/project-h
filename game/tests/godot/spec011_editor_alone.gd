@@ -15,6 +15,7 @@ extends "res://tests/godot/checks.gd"
 ## Restated by spec 049 (D2, AC-23; D1, AC-22): eighteen modules, NaturalEvents eighteenth, at the right of the sixth row of
 ## boxes and last in the Modules panel; the checks named after seventeen boxes or sections are renamed after eighteen.
 ## Restated by spec 051 (C1): nineteen sections, ForeignEvents after NaturalEvents.
+## Restated by spec 052 (C1): twenty sections, InternalEvents after ForeignEvents.
 ##
 ##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec011_editor_alone.gd
 
@@ -68,6 +69,9 @@ const VARIABLES := {
 			"forecast_strength"],
 	# Spec 051 A1, C1: the nineteenth section, as a new CityState has it (A3: NORMAL NORMAL 100 5 100).
 	"ForeignEvents": ["world_economy", "forecast", "price_factor", "immigrants", "tourism_factor"],
+	# Spec 052 A1, C1: the twentieth section, as a new CityState has it (A2: no event, no forecast).
+	"InternalEvents": ["economic_crisis", "crisis_forecast", "production_cut", "outbreak", "outbreak_forecast", "extra_sickness",
+			"festival", "festival_forecast"],
 }
 
 ## Spec 035 A2: the Utilities values of a new CityState that are not 0 (plant_cost is the constant UtilityPlantCost).
@@ -86,7 +90,10 @@ const NOT_ZERO_TEXTS := {"plant_cost": "2000", "surplus_mode": "SurplusMode.WAST
 		"basic_export_price": "50", "intermediate_export_price": "120", "high_tech_export_price": "300",
 		# Spec 051 A3: a new city's world economy is NORMAL, both factors 100, 5 newcomers.
 		"world_economy": "WorldEconomy.NORMAL", "forecast": "WorldEconomy.NORMAL", "price_factor": "100", "immigrants": "5",
-		"tourism_factor": "100"}
+		"tourism_factor": "100",
+		# Spec 052 A2: a new city has no internal event and none is forecast.
+		"economic_crisis": "false", "crisis_forecast": "false", "outbreak": "false", "outbreak_forecast": "false",
+		"festival": "false", "festival_forecast": "false"}
 
 ## Spec 017 B2, B5: build_cost is not a value of the city; it is always the module's build cost, with or without a city.
 ## Spec 039 A2: and Offices' OfficeCost. Spec 040 A2: and Security's StationCost (prison_cost 4000 is in NOT_ZERO_TEXTS).

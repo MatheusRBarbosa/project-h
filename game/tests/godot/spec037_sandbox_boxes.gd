@@ -36,10 +36,10 @@ extends "res://tests/godot/spec035_sandbox_boxes.gd"
 
 const TELECOM_BOX_CHECKS: Array[String] = [
 	"AC27_at_1920_by_1080_Telecom_is_the_ninth_box_at_the_left_of_the_third_row",
-	"AC27_at_1920_by_1080_all_nineteen_boxes_are_the_same_size",
+	"AC27_at_1920_by_1080_all_twenty_boxes_are_the_same_size",
 	"AC27_at_1920_by_1080_every_box_shows_its_title_and_every_row_in_the_box_or_its_scroll_area",
 	"AC27_at_1152_by_648_Telecom_is_the_ninth_box_at_the_left_of_the_third_row",
-	"AC27_at_1152_by_648_all_nineteen_boxes_are_the_same_size",
+	"AC27_at_1152_by_648_all_twenty_boxes_are_the_same_size",
 	"AC27_at_1152_by_648_every_box_shows_its_title_and_every_row_in_the_box_or_its_scroll_area",
 ]
 
@@ -69,7 +69,7 @@ func AC27_at_1920_by_1080_Telecom_is_the_ninth_box_at_the_left_of_the_third_row(
 	await _expect_ninth_box(BIG)
 
 
-func AC27_at_1920_by_1080_all_nineteen_boxes_are_the_same_size() -> void:
+func AC27_at_1920_by_1080_all_twenty_boxes_are_the_same_size() -> void:
 	await _expect_same_size(BIG)
 
 
@@ -81,7 +81,7 @@ func AC27_at_1152_by_648_Telecom_is_the_ninth_box_at_the_left_of_the_third_row()
 	await _expect_ninth_box(SMALL)
 
 
-func AC27_at_1152_by_648_all_nineteen_boxes_are_the_same_size() -> void:
+func AC27_at_1152_by_648_all_twenty_boxes_are_the_same_size() -> void:
 	await _expect_same_size(SMALL)
 
 

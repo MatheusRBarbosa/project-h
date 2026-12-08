@@ -37,22 +37,22 @@ const TRANSPORT_LAST_ROW := "happiness_bonus"
 ## rows or the old places are renamed.
 
 const TRANSPORT_BOX_CHECKS: Array[String] = [
-	"AC29_at_1920_by_1080_nineteen_boxes_in_tree_order_the_thirteen_of_today_then_Transport_at_row_4_column_2",
-	"AC29_at_1920_by_1080_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window",
+	"AC29_at_1920_by_1080_twenty_boxes_in_tree_order_the_thirteen_of_today_then_Transport_at_row_4_column_2",
+	"AC29_at_1920_by_1080_all_twenty_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window",
 	"AC29_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
-	"AC29_at_1920_by_1080_the_rows_of_every_box_are_4_units_apart",
+	"AC29_at_1920_by_1080_the_rows_of_every_box_are_2_units_apart",
 	"AC29_at_1920_by_1080_scrolled_to_its_end_Transport_shows_happiness_bonus_fully_inside_its_scroll_area_and_the_title_at_the_top",
-	"AC29_at_1152_by_648_nineteen_boxes_in_tree_order_the_thirteen_of_today_then_Transport_at_row_4_column_2",
-	"AC29_at_1152_by_648_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window",
+	"AC29_at_1152_by_648_twenty_boxes_in_tree_order_the_thirteen_of_today_then_Transport_at_row_4_column_2",
+	"AC29_at_1152_by_648_all_twenty_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window",
 	"AC29_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
-	"AC29_at_1152_by_648_the_rows_of_every_box_are_4_units_apart",
+	"AC29_at_1152_by_648_the_rows_of_every_box_are_2_units_apart",
 	"AC29_at_1152_by_648_scrolled_to_its_end_Transport_shows_happiness_bonus_fully_inside_its_scroll_area_and_the_title_at_the_top",
-	"AC29_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_nineteen_boxes_ends_4_units_left_of_it",
-	"AC29_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_nineteen_boxes_ends_within_1_unit_of_the_edge",
-	"AC29_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_nineteen_boxes",
-	"AC29_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_nineteen_boxes_ends_4_units_left_of_it",
-	"AC29_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_nineteen_boxes_ends_within_1_unit_of_the_edge",
-	"AC29_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_nineteen_boxes",
+	"AC29_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_twenty_boxes_ends_4_units_left_of_it",
+	"AC29_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_twenty_boxes_ends_within_1_unit_of_the_edge",
+	"AC29_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_twenty_boxes",
+	"AC29_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_twenty_boxes_ends_4_units_left_of_it",
+	"AC29_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_twenty_boxes_ends_within_1_unit_of_the_edge",
+	"AC29_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_twenty_boxes",
 ]
 
 
@@ -77,11 +77,11 @@ func _run_all() -> void:
 	quit(1 if _failed > 0 else 0)
 
 
-func AC29_at_1920_by_1080_nineteen_boxes_in_tree_order_the_thirteen_of_today_then_Transport_at_row_4_column_2() -> void:
+func AC29_at_1920_by_1080_twenty_boxes_in_tree_order_the_thirteen_of_today_then_Transport_at_row_4_column_2() -> void:
 	await _expect_fourteenth_box(BIG)
 
 
-func AC29_at_1920_by_1080_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window() -> void:
+func AC29_at_1920_by_1080_all_twenty_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window() -> void:
 	await _expect_thirteen_then(BIG, "g3a")
 
 
@@ -89,7 +89,7 @@ func AC29_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_
 	await _expect_thirteen_then(BIG, "title")
 
 
-func AC29_at_1920_by_1080_the_rows_of_every_box_are_4_units_apart() -> void:
+func AC29_at_1920_by_1080_the_rows_of_every_box_are_2_units_apart() -> void:
 	await _expect_thirteen_then(BIG, "separation")
 
 
@@ -97,11 +97,11 @@ func AC29_at_1920_by_1080_scrolled_to_its_end_Transport_shows_happiness_bonus_fu
 	await _expect_transport_scrolled_to_its_end(BIG)
 
 
-func AC29_at_1152_by_648_nineteen_boxes_in_tree_order_the_thirteen_of_today_then_Transport_at_row_4_column_2() -> void:
+func AC29_at_1152_by_648_twenty_boxes_in_tree_order_the_thirteen_of_today_then_Transport_at_row_4_column_2() -> void:
 	await _expect_fourteenth_box(SMALL)
 
 
-func AC29_at_1152_by_648_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window() -> void:
+func AC29_at_1152_by_648_all_twenty_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window() -> void:
 	await _expect_thirteen_then(SMALL, "g3a")
 
 
@@ -109,7 +109,7 @@ func AC29_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_S
 	await _expect_thirteen_then(SMALL, "title")
 
 
-func AC29_at_1152_by_648_the_rows_of_every_box_are_4_units_apart() -> void:
+func AC29_at_1152_by_648_the_rows_of_every_box_are_2_units_apart() -> void:
 	await _expect_thirteen_then(SMALL, "separation")
 
 
@@ -117,32 +117,32 @@ func AC29_at_1152_by_648_scrolled_to_its_end_Transport_shows_happiness_bonus_ful
 	await _expect_transport_scrolled_to_its_end(SMALL)
 
 
-func AC29_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_nineteen_boxes_ends_4_units_left_of_it() -> void:
+func AC29_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_twenty_boxes_ends_4_units_left_of_it() -> void:
 	if await _fifteen_starting_boxes(BIG):
 		await _expect_values_clear_of_the_bar(BIG)
 
 
-func AC29_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_nineteen_boxes_ends_within_1_unit_of_the_edge() -> void:
+func AC29_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_twenty_boxes_ends_within_1_unit_of_the_edge() -> void:
 	if await _fifteen_starting_boxes(BIG):
 		await _expect_values_at_the_edge(BIG)
 
 
-func AC29_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_nineteen_boxes() -> void:
+func AC29_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_twenty_boxes() -> void:
 	if await _fifteen_starting_boxes(BIG):
 		await _expect_values_in_full(BIG)
 
 
-func AC29_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_nineteen_boxes_ends_4_units_left_of_it() -> void:
+func AC29_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_twenty_boxes_ends_4_units_left_of_it() -> void:
 	if await _fifteen_starting_boxes(SMALL):
 		await _expect_values_clear_of_the_bar(SMALL)
 
 
-func AC29_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_nineteen_boxes_ends_within_1_unit_of_the_edge() -> void:
+func AC29_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_twenty_boxes_ends_within_1_unit_of_the_edge() -> void:
 	if await _fifteen_starting_boxes(SMALL):
 		await _expect_values_at_the_edge(SMALL)
 
 
-func AC29_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_nineteen_boxes() -> void:
+func AC29_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_twenty_boxes() -> void:
 	if await _fifteen_starting_boxes(SMALL):
 		await _expect_values_in_full(SMALL)
 

@@ -92,12 +92,12 @@ public class SecuritySandboxBoxesTests
 
     private static void Check([CallerMemberName] string check = "") => GodotChecks.Of(CheckScript).ShouldPass(check);
 
-    [Fact] public void AC28_at_1920_by_1080_nineteen_boxes_in_tree_order_Security_eleventh_at_row_3_column_3() => Check();
-    [Fact] public void AC28_at_1920_by_1080_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() => Check();
+    [Fact] public void AC28_at_1920_by_1080_twenty_boxes_in_tree_order_Security_eleventh_at_row_3_column_3() => Check();
+    [Fact] public void AC28_at_1920_by_1080_all_twenty_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() => Check();
     [Fact] public void AC28_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling() => Check();
     [Fact] public void AC28_at_1920_by_1080_Security_shows_a_scroll_bar_and_scrolled_to_its_end_prison_cost_is_fully_inside_its_scroll_area() => Check();
-    [Fact] public void AC28_at_1152_by_648_nineteen_boxes_in_tree_order_Security_eleventh_at_row_3_column_3() => Check();
-    [Fact] public void AC28_at_1152_by_648_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() => Check();
+    [Fact] public void AC28_at_1152_by_648_twenty_boxes_in_tree_order_Security_eleventh_at_row_3_column_3() => Check();
+    [Fact] public void AC28_at_1152_by_648_all_twenty_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() => Check();
     [Fact] public void AC28_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling() => Check();
     [Fact] public void AC28_at_1152_by_648_Security_shows_a_scroll_bar_and_scrolled_to_its_end_prison_cost_is_fully_inside_its_scroll_area() => Check();
 

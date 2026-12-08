@@ -51,12 +51,12 @@ const STARTING_VALUES := {"Economy": {"budget": "10000"}, "Emergency": {"build_c
 ## rows or the old places are renamed.
 
 const EMERGENCY_BOX_CHECKS: Array[String] = [
-	"AC26_at_1920_by_1080_nineteen_boxes_in_tree_order_Emergency_twelfth_at_row_3_column_4",
-	"AC26_at_1920_by_1080_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
+	"AC26_at_1920_by_1080_twenty_boxes_in_tree_order_Emergency_twelfth_at_row_3_column_4",
+	"AC26_at_1920_by_1080_all_twenty_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
 	"AC26_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC26_at_1920_by_1080_scrolled_to_its_end_Emergency_shows_build_cost_fully_inside_its_scroll_area_and_the_title_at_the_top",
-	"AC26_at_1152_by_648_nineteen_boxes_in_tree_order_Emergency_twelfth_at_row_3_column_4",
-	"AC26_at_1152_by_648_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
+	"AC26_at_1152_by_648_twenty_boxes_in_tree_order_Emergency_twelfth_at_row_3_column_4",
+	"AC26_at_1152_by_648_all_twenty_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
 	"AC26_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC26_at_1152_by_648_scrolled_to_its_end_Emergency_shows_build_cost_fully_inside_its_scroll_area_and_the_title_at_the_top",
 	"AC33_at_1920_by_1080_Economy_and_Emergency_show_their_vertical_scroll_bars",
@@ -90,11 +90,11 @@ func _run_all() -> void:
 	quit(1 if _failed > 0 else 0)
 
 
-func AC26_at_1920_by_1080_nineteen_boxes_in_tree_order_Emergency_twelfth_at_row_3_column_4() -> void:
+func AC26_at_1920_by_1080_twenty_boxes_in_tree_order_Emergency_twelfth_at_row_3_column_4() -> void:
 	await _expect_twelfth_box(BIG)
 
 
-func AC26_at_1920_by_1080_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
+func AC26_at_1920_by_1080_all_twenty_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
 	await _expect_eleven_then(BIG, "g3a")
 
 
@@ -106,11 +106,11 @@ func AC26_at_1920_by_1080_scrolled_to_its_end_Emergency_shows_build_cost_fully_i
 	await _expect_emergency_scrolled_to_its_end(BIG)
 
 
-func AC26_at_1152_by_648_nineteen_boxes_in_tree_order_Emergency_twelfth_at_row_3_column_4() -> void:
+func AC26_at_1152_by_648_twenty_boxes_in_tree_order_Emergency_twelfth_at_row_3_column_4() -> void:
 	await _expect_twelfth_box(SMALL)
 
 
-func AC26_at_1152_by_648_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
+func AC26_at_1152_by_648_all_twenty_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
 	await _expect_eleven_then(SMALL, "g3a")
 
 

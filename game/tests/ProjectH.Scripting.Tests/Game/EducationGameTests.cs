@@ -102,22 +102,22 @@ public class EducationSandboxBoxesTests
 
     private static void Check([CallerMemberName] string check = "") => GodotChecks.Of(CheckScript).ShouldPass(check);
 
-    [Fact] public void AC26_at_1920_by_1080_nineteen_boxes_in_tree_order_Education_thirteenth_at_row_4_column_1() => Check();
-    [Fact] public void AC26_at_1920_by_1080_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window() => Check();
+    [Fact] public void AC26_at_1920_by_1080_twenty_boxes_in_tree_order_Education_thirteenth_at_row_4_column_1() => Check();
+    [Fact] public void AC26_at_1920_by_1080_all_twenty_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window() => Check();
     [Fact] public void AC26_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling() => Check();
-    [Fact] public void AC26_at_1920_by_1080_the_rows_of_every_box_are_4_units_apart() => Check();
+    [Fact] public void AC26_at_1920_by_1080_the_rows_of_every_box_are_2_units_apart() => Check();
     [Fact] public void AC26_at_1920_by_1080_scrolled_to_its_end_Education_shows_operational_cost_fully_inside_its_scroll_area_and_the_title_at_the_top() => Check();
-    [Fact] public void AC26_at_1152_by_648_nineteen_boxes_in_tree_order_Education_thirteenth_at_row_4_column_1() => Check();
-    [Fact] public void AC26_at_1152_by_648_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window() => Check();
+    [Fact] public void AC26_at_1152_by_648_twenty_boxes_in_tree_order_Education_thirteenth_at_row_4_column_1() => Check();
+    [Fact] public void AC26_at_1152_by_648_all_twenty_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window() => Check();
     [Fact] public void AC26_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling() => Check();
-    [Fact] public void AC26_at_1152_by_648_the_rows_of_every_box_are_4_units_apart() => Check();
+    [Fact] public void AC26_at_1152_by_648_the_rows_of_every_box_are_2_units_apart() => Check();
     [Fact] public void AC26_at_1152_by_648_scrolled_to_its_end_Education_shows_operational_cost_fully_inside_its_scroll_area_and_the_title_at_the_top() => Check();
-    [Fact] public void AC26_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_nineteen_boxes_ends_4_units_left_of_it() => Check();
-    [Fact] public void AC26_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_nineteen_boxes_ends_within_1_unit_of_the_edge() => Check();
-    [Fact] public void AC26_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_nineteen_boxes() => Check();
-    [Fact] public void AC26_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_nineteen_boxes_ends_4_units_left_of_it() => Check();
-    [Fact] public void AC26_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_nineteen_boxes_ends_within_1_unit_of_the_edge() => Check();
-    [Fact] public void AC26_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_nineteen_boxes() => Check();
+    [Fact] public void AC26_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_twenty_boxes_ends_4_units_left_of_it() => Check();
+    [Fact] public void AC26_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_twenty_boxes_ends_within_1_unit_of_the_edge() => Check();
+    [Fact] public void AC26_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_twenty_boxes() => Check();
+    [Fact] public void AC26_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_twenty_boxes_ends_4_units_left_of_it() => Check();
+    [Fact] public void AC26_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_twenty_boxes_ends_within_1_unit_of_the_edge() => Check();
+    [Fact] public void AC26_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_twenty_boxes() => Check();
 
     /// <summary>A check added to the script without a test here would run and fail unseen.</summary>
     [Fact]

@@ -9,6 +9,10 @@ extends "res://tests/godot/spec049_sandbox_boxes.gd"
 ## box and the Modules panel's ForeignEvents section show world_economy WorldEconomy.RECESSION and price_factor 70.
 ## At 1152 x 648 and at 1920 x 1080.
 ##
+## Restated by spec 052 (C2, AC-16, D-179): twenty boxes; InternalEvents takes the fourth place of the fifth row, beside
+## ForeignEvents, so every row is full: the checks named after nineteen boxes, after a fifth row of three, or after an empty
+## fourth place are renamed.
+##
 ## Built on the box checks of specs 033 to 049 (_boxes_sandbox, _the_boxes, _grid_cell, _expect_box_in_place,
 ## _expect_last_place_empty, _expect_g3a, _expect_title_and_scroll_area, _scroll_of, _rows_container_of, _name_label,
 ## _encloses, _box, _box_value, _title_of, _labels_in, _starting_sandbox, _value_labels), read exactly as there.
@@ -33,19 +37,19 @@ const FOREIGN_VARIABLES: Array[String] = ["world_economy", "forecast", "price_fa
 const FOREIGN_NEW_VALUES: Array[String] = ["WorldEconomy.NORMAL", "WorldEconomy.NORMAL", "100", "5", "100"]
 
 const FOREIGN_BOX_CHECKS: Array[String] = [
-	"AC13_at_1920_by_1080_nineteen_boxes_in_tree_order_ForeignEvents_third_in_the_fifth_row_beside_NaturalEvents",
-	"AC13_at_1920_by_1080_rows_1_to_4_hold_four_boxes_each_and_the_fifth_holds_Tourism_NaturalEvents_and_ForeignEvents",
-	"AC13_at_1920_by_1080_the_fourth_place_of_the_fifth_row_is_empty",
-	"AC13_at_1920_by_1080_all_nineteen_boxes_have_the_same_size_fill_four_columns_and_five_rows_and_stay_inside_the_window",
+	"AC13_at_1920_by_1080_twenty_boxes_in_tree_order_ForeignEvents_third_in_the_fifth_row_beside_NaturalEvents",
+	"AC13_at_1920_by_1080_rows_1_to_4_hold_four_boxes_each_and_the_fifth_holds_Tourism_NaturalEvents_ForeignEvents_and_InternalEvents",
+	"AC13_at_1920_by_1080_the_fourth_place_of_the_fifth_row_holds_InternalEvents",
+	"AC13_at_1920_by_1080_all_twenty_boxes_have_the_same_size_fill_four_columns_and_five_rows_and_stay_inside_the_window",
 	"AC13_at_1920_by_1080_every_box_is_about_198_units_tall",
 	"AC13_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC13_at_1920_by_1080_ForeignEvents_shows_its_five_rows_with_no_scroll_bar",
 	"AC13_at_1920_by_1080_NaturalEvents_still_shows_its_six_rows_with_no_scroll_bar",
 	"AC13_at_1920_by_1080_the_ForeignEvents_box_lists_the_variables_of_AC1_with_their_values",
-	"AC13_at_1152_by_648_nineteen_boxes_in_tree_order_ForeignEvents_third_in_the_fifth_row_beside_NaturalEvents",
-	"AC13_at_1152_by_648_rows_1_to_4_hold_four_boxes_each_and_the_fifth_holds_Tourism_NaturalEvents_and_ForeignEvents",
-	"AC13_at_1152_by_648_the_fourth_place_of_the_fifth_row_is_empty",
-	"AC13_at_1152_by_648_all_nineteen_boxes_have_the_same_size_fill_four_columns_and_five_rows_and_stay_inside_the_window",
+	"AC13_at_1152_by_648_twenty_boxes_in_tree_order_ForeignEvents_third_in_the_fifth_row_beside_NaturalEvents",
+	"AC13_at_1152_by_648_rows_1_to_4_hold_four_boxes_each_and_the_fifth_holds_Tourism_NaturalEvents_ForeignEvents_and_InternalEvents",
+	"AC13_at_1152_by_648_the_fourth_place_of_the_fifth_row_holds_InternalEvents",
+	"AC13_at_1152_by_648_all_twenty_boxes_have_the_same_size_fill_four_columns_and_five_rows_and_stay_inside_the_window",
 	"AC13_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC13_at_1152_by_648_ForeignEvents_shows_its_five_rows_with_no_scroll_bar",
 	"AC13_at_1152_by_648_NaturalEvents_still_shows_its_six_rows_with_no_scroll_bar",
@@ -80,19 +84,19 @@ func _run_all() -> void:
 	quit(1 if _failed > 0 else 0)
 
 
-func AC13_at_1920_by_1080_nineteen_boxes_in_tree_order_ForeignEvents_third_in_the_fifth_row_beside_NaturalEvents() -> void:
+func AC13_at_1920_by_1080_twenty_boxes_in_tree_order_ForeignEvents_third_in_the_fifth_row_beside_NaturalEvents() -> void:
 	await _expect_nineteenth_box(BIG)
 
 
-func AC13_at_1920_by_1080_rows_1_to_4_hold_four_boxes_each_and_the_fifth_holds_Tourism_NaturalEvents_and_ForeignEvents() -> void:
+func AC13_at_1920_by_1080_rows_1_to_4_hold_four_boxes_each_and_the_fifth_holds_Tourism_NaturalEvents_ForeignEvents_and_InternalEvents() -> void:
 	await _expect_rows_of_the_grid(BIG)
 
 
-func AC13_at_1920_by_1080_the_fourth_place_of_the_fifth_row_is_empty() -> void:
-	await _expect_fourth_place_empty(BIG)
+func AC13_at_1920_by_1080_the_fourth_place_of_the_fifth_row_holds_InternalEvents() -> void:
+	await _expect_fourth_place_holds_internal_events(BIG)
 
 
-func AC13_at_1920_by_1080_all_nineteen_boxes_have_the_same_size_fill_four_columns_and_five_rows_and_stay_inside_the_window() -> void:
+func AC13_at_1920_by_1080_all_twenty_boxes_have_the_same_size_fill_four_columns_and_five_rows_and_stay_inside_the_window() -> void:
 	await _expect_g3a(BIG)
 
 
@@ -122,19 +126,19 @@ func AC13_at_1920_by_1080_the_ForeignEvents_box_lists_the_variables_of_AC1_with_
 	await _expect_foreign_rows(BIG)
 
 
-func AC13_at_1152_by_648_nineteen_boxes_in_tree_order_ForeignEvents_third_in_the_fifth_row_beside_NaturalEvents() -> void:
+func AC13_at_1152_by_648_twenty_boxes_in_tree_order_ForeignEvents_third_in_the_fifth_row_beside_NaturalEvents() -> void:
 	await _expect_nineteenth_box(SMALL)
 
 
-func AC13_at_1152_by_648_rows_1_to_4_hold_four_boxes_each_and_the_fifth_holds_Tourism_NaturalEvents_and_ForeignEvents() -> void:
+func AC13_at_1152_by_648_rows_1_to_4_hold_four_boxes_each_and_the_fifth_holds_Tourism_NaturalEvents_ForeignEvents_and_InternalEvents() -> void:
 	await _expect_rows_of_the_grid(SMALL)
 
 
-func AC13_at_1152_by_648_the_fourth_place_of_the_fifth_row_is_empty() -> void:
-	await _expect_fourth_place_empty(SMALL)
+func AC13_at_1152_by_648_the_fourth_place_of_the_fifth_row_holds_InternalEvents() -> void:
+	await _expect_fourth_place_holds_internal_events(SMALL)
 
 
-func AC13_at_1152_by_648_all_nineteen_boxes_have_the_same_size_fill_four_columns_and_five_rows_and_stay_inside_the_window() -> void:
+func AC13_at_1152_by_648_all_twenty_boxes_have_the_same_size_fill_four_columns_and_five_rows_and_stay_inside_the_window() -> void:
 	await _expect_g3a(SMALL)
 
 
@@ -243,15 +247,16 @@ func _expect_nineteenth_box(window: Vector2i) -> void:
 	if sandbox == null:
 		return
 	var boxes := _boxes(sandbox)
-	expect_eq(boxes.size(), 19, "In a %d x %d window, the boxes under %%ModuleBoxes" % [window.x, window.y])
-	if boxes.size() != 19:
+	# Restated by spec 052 (C2): twenty boxes, InternalEvents after ForeignEvents.
+	expect_eq(boxes.size(), 20, "In a %d x %d window, the boxes under %%ModuleBoxes" % [window.x, window.y])
+	if boxes.size() != 20:
 		return
 	var titles: Array[String] = []
 	for box in boxes:
 		titles.append(_title_of(box))
 	expect_eq(titles, ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities",
 			"Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism",
-			"NaturalEvents", "ForeignEvents"] as Array[String],
+			"NaturalEvents", "ForeignEvents", "InternalEvents"] as Array[String],
 			"In a %d x %d window, the titles of the boxes in tree order" % [window.x, window.y])
 	_expect_box_in_place(sandbox, boxes, 18, window)
 
@@ -286,24 +291,23 @@ func _expect_rows_of_the_grid(window: Vector2i) -> void:
 		["Industry", "Health", "Administration", "Utilities"],
 		["Telecom", "Offices", "Security", "Emergency"],
 		["Education", "Transport", "Leisure", "Environment"],
-		["Tourism", "NaturalEvents", "ForeignEvents"],
+		["Tourism", "NaturalEvents", "ForeignEvents", "InternalEvents"], # restated by spec 052 (C2): InternalEvents fourth
 	]
 	for row in mini(rows.size(), expected.size()):
 		expect_eq(rows[row], expected[row], "In a %d x %d window, the boxes of row %d, from the left" % [window.x, window.y, row + 1])
 
 
-func _expect_fourth_place_empty(window: Vector2i) -> void:
+## Restated by spec 052 (C2, D-179): the fourth place of the fifth row is no longer empty: the twentieth box, InternalEvents,
+## stands in it, right of ForeignEvents, 8 units from the sandbox's right and bottom edges.
+func _expect_fourth_place_holds_internal_events(window: Vector2i) -> void:
 	var sandbox: Control = await _boxes_sandbox(window)
 	if sandbox == null:
 		return
 	var boxes := _the_boxes(sandbox, window)
-	if boxes.is_empty():
+	if boxes.size() < 20:
+		problem("In a %d x %d window: expected twenty boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
 		return
-	_expect_last_place_empty(sandbox, boxes, window)
-	var foreign := boxes[18].get_global_rect()
-	var area := sandbox.get_global_rect()
-	expect(area.end.x - foreign.end.x > foreign.size.x,
-			"In a %d x %d window, the ForeignEvents box (%s) is not followed by an empty place at the right of the fifth row." % [window.x, window.y, foreign])
+	_expect_box_in_place(sandbox, boxes, 19, window)
 
 
 ## AC-13: "the ForeignEvents box and the NaturalEvents box each show every row without scrolling": no vertical scroll bar, the
