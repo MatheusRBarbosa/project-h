@@ -47,6 +47,7 @@ public partial class CityStage : Node3D
         [BuildingType.Park] = "res://assets/models/buildings/leisure_park.glb",
         [BuildingType.SportsCourt] = "res://assets/models/buildings/leisure_sports_court.glb",
         [BuildingType.Plaza] = "res://assets/models/buildings/leisure_plaza.glb",
+        [BuildingType.CleaningStation] = "res://assets/models/buildings/environment_cleaning_station.glb",
     };
 
     // Spec 041 G2: a flame marker on the roof of the house of every active fire, under %Fires; spec 042 F2 scales it by stage. Look only.
@@ -83,6 +84,11 @@ public partial class CityStage : Node3D
     // Spec 063 A1: the terrain around the grid, 2 cm under %Ground so the two never flicker. Decoration only (A3).
     private const string TerrainModelPath = "res://assets/models/terrain/terrain_world.glb";
     private static readonly Vector3 TerrainPosition = new(0, -0.02f, 0);
+
+    // Spec 047 Assets needed: the cleaning station's vanes turn slowly about their own up axis. Look only.
+    private static readonly StringName VanesNode = "environment_cleaning_station_vanes";
+    private const float VanesTurnSpeed = 0.5f; // radians a second of real time
+    private readonly List<Node3D> _vanes = new();
 
     private PackedScene _segmentModel = null!;
     private PackedScene _crossingModel = null!;
@@ -208,6 +214,7 @@ public partial class CityStage : Node3D
         }
 
         UpdateBuildings();
+        TurnVanes(delta);
 
         if (CameraKeysAllowed())
         {
@@ -483,11 +490,25 @@ public partial class CityStage : Node3D
                 _shownAsSite.Add(building);
                 PlayCrane(node);
             }
+            else if (node.FindChild(VanesNode, true, false) is Node3D vanes)
+            {
+                _vanes.Add(vanes);
+            }
         }
 
         if (changed)
         {
             UpdateStreets(grid);
+        }
+    }
+
+    /// <summary>Spec 047: turns the vanes of every cleaning station standing, dropping those whose station has gone.</summary>
+    private void TurnVanes(double delta)
+    {
+        _vanes.RemoveAll(vanes => !IsInstanceValid(vanes) || vanes.IsQueuedForDeletion());
+        foreach (var vanes in _vanes)
+        {
+            vanes.RotateObjectLocal(Vector3.Up, VanesTurnSpeed * (float)delta);
         }
     }
 

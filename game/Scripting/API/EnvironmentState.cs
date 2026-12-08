@@ -4,7 +4,6 @@ namespace ProjectH.Scripting.API;
 /// Spec 047: the quality of the city's air and ground water (A2, A3) and its cleaning stations. The month step (item N,
 /// M0) sets the emissions, cleaning, capacity and sickness bonus; the script methods of the Environment module change the
 /// station count; the host may set the count and the pollution. new CityState(): no station, 0 pollution, every value 0.
-/// Contract written by the qa-agent at RED: plain values where the spec's Contract names a value, stubs where a rule lives.
 /// </summary>
 public sealed class EnvironmentState
 {
@@ -18,10 +17,10 @@ public sealed class EnvironmentState
     public int WaterPollution { get; set; }
 
     /// <summary>A2: 100 - air pollution (air_quality).</summary>
-    public int AirQuality => throw new NotImplementedException();
+    public int AirQuality => 100 - AirPollution;
 
     /// <summary>A2: 100 - water pollution (water_quality).</summary>
-    public int WaterQuality => throw new NotImplementedException();
+    public int WaterQuality => 100 - WaterPollution;
 
     /// <summary>A3: air pollution the city made this month (air_emissions).</summary>
     public double AirEmissions { get; set; }

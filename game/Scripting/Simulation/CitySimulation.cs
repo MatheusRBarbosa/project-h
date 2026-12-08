@@ -203,6 +203,7 @@ public sealed class CitySimulation
         city.Security.Capacity = Tuning.Capacity * city.Utilities.EssentialSupply / Percent;
         city.Emergency.Capacity = Tuning.Capacity * city.Utilities.EssentialSupply / Percent;
         city.Education.Capacity = Tuning.Capacity * city.Utilities.Supply / Percent;
+        city.Environment.Capacity = Tuning.Capacity * city.Utilities.Supply / Percent;
 
         // M1: last month's forecast moves in or out; nobody lives above the houses' places. Prisoners take no house place
         // (spec 040 C3, D-130), so the count may reach places + prisoners.
@@ -221,8 +222,11 @@ public sealed class CitySimulation
         // D (spec 043 C): learning, right after M1, so later items see this month's graduates.
         Education(city, Math.Max(0, people - countBefore));
 
+        // N (spec 047 B1): pollution from this month's counts, so this month's sickness reads this month's pollution.
+        Environment(city, people);
+
         // M2
-        Health(city.Health, people);
+        Health(city.Health, people, city.Environment.SicknessBonus);
 
         // T (spec 037 C1): signal from the grid as it stands, scaled by the utility supply of E.
         Telecom(city);
@@ -312,7 +316,8 @@ public sealed class CitySimulation
             + Math.Max(0, city.Education.AdvancedSchools) * Tuning.UniversityUpkeep
             + city.Transport.BusStopCount * Tuning.BusStopUpkeep
             + city.Transport.MetroStationCount * Tuning.MetroStationUpkeep
-            + city.Leisure.Upkeep();
+            + city.Leisure.Upkeep()
+            + Math.Max(0, city.Environment.BuildingCount) * Tuning.CleaningStationUpkeep;
         economy.Expenses = economy.MaintenanceCost + city.Health.OperationalCost + city.Security.OperationalCost
             + city.Emergency.OperationalCost + city.Education.OperationalCost + coverCost;
         economy.Budget += economy.Income - economy.Expenses;
@@ -383,7 +388,8 @@ public sealed class CitySimulation
             + Math.Max(0, city.Education.AdvancedSchools) * Tuning.UtilityPerUniversity
             + city.Transport.BusStopCount * Tuning.UtilityPerBusStop
             + city.Transport.MetroStationCount * Tuning.UtilityPerMetroStation
-            + city.Leisure.UtilityUse();
+            + city.Leisure.UtilityUse()
+            + Math.Max(0, city.Environment.BuildingCount) * Tuning.UtilityPerCleaningStation;
         utilities.Consumption = consumption;
         utilities.Production = plants * Tuning.UtilityPlantOutput;
         utilities.Imported = utilities.Ordered;
@@ -448,6 +454,34 @@ public sealed class CitySimulation
     }
 
     /// <summary>
+    /// N, environment (spec 047 B1): for air, then water, the month's emissions less what nature, the cleaning stations and
+    /// (air only) the leisure places take out give a target from 0 to 100; pollution eases toward it like a demand. Then
+    /// the sickness bonus is worked out from the new qualities.
+    /// </summary>
+    private static void Environment(CityState city, long people)
+    {
+        var environment = city.Environment;
+        var workshops = Math.Max(0, city.Industry.BuildingCount) * city.Industry.Capacity / Percent;
+        environment.AirEmissions = workshops * Tuning.AirPerWorkshop;
+        environment.WaterEmissions = workshops * Tuning.WaterPerWorkshop + Math.Max(0, people) * Tuning.WaterPerPerson;
+        environment.Cleaning = Math.Max(0, environment.BuildingCount) * Tuning.CleaningPerStation * environment.Capacity / Percent;
+        environment.LeisureCleaning = city.Leisure.BuildingCount * Tuning.LeisureAirCleaning;
+
+        environment.AirPollution = (int)Eased(
+            environment.AirPollution,
+            environment.AirEmissions - Tuning.NatureCleaning - environment.Cleaning - environment.LeisureCleaning);
+        environment.WaterPollution = (int)Eased(
+            environment.WaterPollution,
+            environment.WaterEmissions - Tuning.NatureCleaning - environment.Cleaning);
+
+        // Rounded to 9 decimals so a value like 1.02 prints as written, not with a binary fraction's tail.
+        environment.SicknessBonus = Math.Round(
+            (Percent - environment.AirQuality) * Tuning.SicknessPerAirPoint
+                + (Percent - environment.WaterQuality) * Tuning.SicknessPerWaterPoint,
+            9);
+    }
+
+    /// <summary>
     /// T, telecom (spec 037 C1): the grid is synced, covered_houses and coverage are worked out from it, and the bonus is
     /// TelecomMaxBonus x coverage / 100 x supply / 100.
     /// </summary>
@@ -479,7 +513,7 @@ public sealed class CitySimulation
     private static double Whole(double value) => Math.Round(Math.Round(value, 9), MidpointRounding.AwayFromZero);
 
     /// <summary>M2, the health step of docs/modules.md section 4.6, in its order.</summary>
-    private void Health(HealthState health, long people)
+    private void Health(HealthState health, long people, double sicknessBonus)
     {
         var queue = health.Queue;
         var inRooms = health.InRooms;
@@ -507,11 +541,16 @@ public sealed class CitySimulation
             inRooms.RemoveRange(rooms, inRooms.Count - rooms);
         }
 
-        // 4. The demand is drawn every month; then the care of each new patient, in queue order.
-        var demand = _random.Next(Tuning.HealthDemandMin, Tuning.HealthDemandMax);
+        // 4. The demand is drawn every month, plus the pollution's bonus (spec 047 B2); then the care of each new patient,
+        // in queue order.
+        var drawn = _random.Next(Tuning.HealthDemandMin, Tuning.HealthDemandMax);
+        var demand = Math.Round(drawn + sicknessBonus, 9);
         health.Demand = demand;
         var room = Math.Max(0, people - queue.Count - inRooms.Count);
-        var newPatients = Math.Min(Math.Max(0, RoundHalfAwayFromZero(people * demand, 100)), room);
+        var ill = sicknessBonus == 0
+            ? RoundHalfAwayFromZero(people * drawn, 100)
+            : (long)Math.Min(Whole(people * demand / Percent), long.MaxValue);
+        var newPatients = Math.Min(Math.Max(0, ill), room);
         for (long index = 0; index < newPatients; index++)
         {
             queue.Add(new Patient(_random.Next(Tuning.CareNeededMin, Tuning.CareNeededMax), 0));

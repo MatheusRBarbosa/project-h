@@ -246,6 +246,11 @@ public partial class CityNode : Node
 	[Export(PropertyHint.Range, WholeRange)]
 	public int EducationAdvancedTeachers { get => State.Education.AdvancedTeachers; set => State.Education.AdvancedTeachers = value; }
 
+	// Spec 047 C2: the station count alone, with the type and hint of HealthBuildingCount. Pollution is never saved (D-046).
+	[ExportGroup("Environment")]
+	[Export(PropertyHint.Range, WholeRange)]
+	public int EnvironmentStationCount { get => State.Environment.BuildingCount; set => State.Environment.BuildingCount = value; }
+
 	/// <summary>
 	/// Spec 041 Contract, for the Godot checks only: starts a fire on the house at cell (x, z) of the city's grid as last
 	/// synced and returns the new incident's id, or 0. Nothing in the game calls it, and the player cannot.

@@ -524,6 +524,27 @@ public static class CityModules
                 ("radius", "How far a place of the given type reaches, in grid cells, in every direction.",
                     LeisureQuery((_, type) => (double)LeisureState.Radius(type))),
             ]),
+        new CityModule(
+            "Environment",
+            "The quality of the city's air and ground water. Pollution makes more people ill; cleaning stations clean it.",
+            [
+                ("air_quality", "How clean the air is, from 0 (very polluted) to 100 (clean).", city => city.Environment.AirQuality),
+                ("water_quality", "How clean the ground water is, from 0 (very polluted) to 100 (clean).", city => city.Environment.WaterQuality),
+                ("air_emissions", "Air pollution made this month by workshops. It falls when they work less.", city => city.Environment.AirEmissions),
+                ("water_emissions", "Water pollution made this month by workshops and the people's sewage.", city => city.Environment.WaterEmissions),
+                ("cleaning", "Pollution points the cleaning stations removed this month, from the air and from the water.", city => city.Environment.Cleaning),
+                ("leisure_cleaning", "Pollution points parks, sports courts and plazas removed from the air this month.", city => city.Environment.LeisureCleaning),
+                ("capacity", "How hard the cleaning stations work, in percent. It drops when the city is short of utility.", city => city.Environment.Capacity),
+                ("sickness_bonus", "Extra percentage of people falling ill this month because of polluted air and water.", city => city.Environment.SicknessBonus),
+                ("building_count", "Number of cleaning stations.", city => city.Environment.BuildingCount),
+                BuildCost("What one cleaning station costs to build.", Tuning.CleaningStationCost),
+            ],
+            Buildings(
+                city => city.Environment.BuildingCount,
+                (city, count) => city.Environment.BuildingCount = count,
+                Tuning.CleaningStationCost,
+                "Builds one cleaning station, which cleans both air and ground water. Returns false if the budget is too small.",
+                "Removes one cleaning station. Returns false if there is none.")),
     ];
 
     /// <summary>

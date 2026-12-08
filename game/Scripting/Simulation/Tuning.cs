@@ -394,4 +394,37 @@ public static class Tuning
 
     /// <summary>Happiness points full leisure coverage gives at full utility supply; a city with no leisure loses them.</summary>
     public const double LeisureMaxBonus = 10;
+
+    /// <summary>Air pollution one workshop makes a month at full capacity (spec 047, D-120: in proportion to Industry.capacity).</summary>
+    public const double AirPerWorkshop = 5;
+
+    /// <summary>Water pollution one workshop makes a month at full capacity.</summary>
+    public const double WaterPerWorkshop = 4;
+
+    /// <summary>Water pollution (sewage) one person makes a month (D-120).</summary>
+    public const double WaterPerPerson = 0.04;
+
+    /// <summary>Pollution points nature takes out of the air and of the water each month (D-121).</summary>
+    public const double NatureCleaning = 5;
+
+    /// <summary>Air pollution points one leisure place takes out a month, whatever the utility supply (D-121).</summary>
+    public const double LeisureAirCleaning = 2;
+
+    /// <summary>Pollution points one cleaning station takes out of the air and of the water each month at full capacity.</summary>
+    public const double CleaningPerStation = 15;
+
+    /// <summary>Percentage of people falling ill added per air quality point lost.</summary>
+    public const double SicknessPerAirPoint = 0.02;
+
+    /// <summary>Percentage of people falling ill added per water quality point lost.</summary>
+    public const double SicknessPerWaterPoint = 0.02;
+
+    /// <summary>What one cleaning station costs to build.</summary>
+    public const double CleaningStationCost = 2500;
+
+    /// <summary>Monthly upkeep of one cleaning station.</summary>
+    public const double CleaningStationUpkeep = 40;
+
+    /// <summary>Utility one cleaning station uses a month.</summary>
+    public const double UtilityPerCleaningStation = 6;
 }
