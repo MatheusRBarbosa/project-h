@@ -17,7 +17,7 @@ public class TelecomCodeAssistTests
     private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType"; // restated by spec 045 (E3): and TransportMode; restated by spec 046 (E3): and LeisureType
 
     private const string TelecomMembers =
-        "Attribute: tower_count tower_cost tower_radius covered_houses coverage happiness_bonus; Method: expand contract build_tower remove_tower";
+        "Attribute: tower_count tower_cost tower_radius covered_houses coverage happiness_bonus; Method: expand contract build_tower remove_tower houses_in_range"; // restated by spec 056 (AC-20): houses_in_range
 
     // ---- AC-28: import lines ----
 
@@ -74,7 +74,7 @@ public class TelecomCodeAssistTests
     [InlineData("import Telecom\nTelecom.to|")]
     [InlineData("import Telecom\nprint(Telecom.|")]
     [InlineData("import Telecom\nwhile Telecom.coverage < 100:\n    Telecom.|")]
-    public void AC28_after_Telecom_dot_the_offers_are_exactly_its_10_members(string marked)
+    public void AC28_after_Telecom_dot_the_offers_are_exactly_its_11_members(string marked)
         => Suggests(TelecomMembers, marked);
 
     [Fact]
@@ -89,7 +89,7 @@ public class TelecomCodeAssistTests
     public void AC28_E4_the_members_of_Telecom_have_their_descriptions_and_parameters()
     {
         var result = Suggest("import Telecom\nTelecom.|");
-        Assert.Equal(10, result.Count);
+        Assert.Equal(11, result.Count); // restated by spec 056 (AC-20): houses_in_range is the eleventh
 
         foreach (var suggestion in result)
         {
@@ -100,12 +100,13 @@ public class TelecomCodeAssistTests
         Assert.Empty(result.Single(suggestion => suggestion.Name == "contract").Parameters);
         Assert.Equal(["x", "z"], result.Single(suggestion => suggestion.Name == "build_tower").Parameters.ToArray());
         Assert.Equal(["x", "z"], result.Single(suggestion => suggestion.Name == "remove_tower").Parameters.ToArray());
+        Assert.Equal(["x", "z"], result.Single(suggestion => suggestion.Name == "houses_in_range").Parameters.ToArray()); // spec 056 AC-19
         Assert.Empty(result.Single(suggestion => suggestion.Name == "coverage").Parameters);
     }
 
     /// <summary>In a class file that imports Telecom, the same members are offered.</summary>
     [Fact]
-    public void AC28_in_a_class_file_after_Telecom_dot_the_same_10_members()
+    public void AC28_in_a_class_file_after_Telecom_dot_the_same_11_members()
         => SuggestsIn("Masts.ai", TelecomMembers, "import Telecom\nclass Masts:\n    function f():\n        Telecom.|", (Main, ""));
 
     // ---- E4 on hover ----

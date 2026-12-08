@@ -104,7 +104,7 @@ public class DescriptionsTests
         ("Health", "rooms", "How many hospital rooms there are. A sick person needs a free room to be treated."),
         ("Health", "treatment_rate", "How much care the health staff give each month. More staff treat people faster."),
         ("Health", "build_cost", "What one more hospital costs. Health.expand() needs at least this much in Economy.budget."),
-        ("Health", "expand", "Builds one more hospital for its build_cost. Gives back false when the budget is too small."),
+        ("Health", "expand", "Builds one hospital, on grid cell (x, z) if given. Returns false if the cell is taken or money is short."), // restated by spec 056 (D2)
         ("Health", "contract", "Removes one hospital. Gives back false and changes nothing when there are none left."),
         ("Health", "hire_staff", "Hires one more health care worker. Gives back false when no hospital job is free or nobody is out of work."),
         ("Health", "fire_staff", "Lets one health care worker go. Gives back false and changes nothing when there is no staff left."),
@@ -112,6 +112,7 @@ public class DescriptionsTests
         ("Administration", "district_count", "How many districts the city has."),
         ("Administration", "create_district", "Creates a district called name on cells (x1, z1) to (x2, z2) for the zones given. False if the name or area is taken."),
         ("Administration", "set_zones", "Changes the building types the district called name allows. Buildings already there stay. False if no such district."),
+        ("Administration", "houses_in_range", "How many houses stand within radius cells of the grid cell (x, z), served or not."), // restated by spec 056 (D2)
         ("Utilities", "", "The city's energy and water as one resource. Buildings use it and plants make it; short of it, the city works less."),
         ("Utilities", "consumption", "Utility the city's buildings used this month, in units."),
         ("Utilities", "production", "Utility the city's plants made this month, in units."),
@@ -127,7 +128,7 @@ public class DescriptionsTests
         ("Utilities", "plant_cost", "What one utility plant costs to build."),
         ("Utilities", "surplus_mode", "What happens to utility left over: SurplusMode.WASTE or SurplusMode.SELL."),
         ("Utilities", "export_revenue", "Money made this month by selling utility."),
-        ("Utilities", "build_plant", "Builds one utility plant for its cost, at least 2 cells from every house. Returns false without the money or a cell."),
+        ("Utilities", "build_plant", "Builds a plant not next to a house, on grid cell (x, z) if given. Returns false if no cell fits or money is short."), // restated by spec 056 (D2)
         ("Utilities", "remove_plant", "Removes one utility plant. Returns false if there is none."),
         ("Utilities", "buy", "Buys utility at Economy.utility_import_price, paid now, used next month only. Returns false if the budget is too small."),
         ("Utilities", "set_surplus", "Chooses what happens to utility left over each month: SurplusMode.SELL sells it, SurplusMode.WASTE lets it go."),
@@ -142,6 +143,7 @@ public class DescriptionsTests
         ("Telecom", "contract", "Removes the most recently built tower. Returns false if there is none."),
         ("Telecom", "build_tower", "Builds a tower on grid cell (x, z), each from -20 to 20. Returns false if the cell is taken or money is short."),
         ("Telecom", "remove_tower", "Removes the tower on the grid cell (x, z). Returns false if there is no tower there."),
+        ("Telecom", "houses_in_range", "How many houses without signal a tower on the grid cell (x, z) would reach. Builds nothing."), // restated by spec 056 (D2)
         ("Offices", "", "Office buildings: the city's top revenue per worker. Only people who finished university work there, and earn more."), // restated by spec 044 (table C)
         ("Offices", "demand", "Demand for office buildings, from 0 to 100: it grows with people who finished university and have no office job."), // restated by spec 044 (table C)
         ("Offices", "capacity", "How hard the offices work, as a percentage. It follows the utility supply."),
@@ -166,11 +168,11 @@ public class DescriptionsTests
         ("Security", "operational_cost", "What the police costs each month in officers' salaries."),
         ("Security", "build_cost", "What one police station costs to build."),
         ("Security", "prison_cost", "What one prison costs to build."),
-        ("Security", "expand", "Builds one police station, with its patrol cars, for its build cost. Returns false if the budget is too small."),
+        ("Security", "expand", "Builds a police station, on grid cell (x, z) if given. Returns false if the cell is taken or money is short."), // restated by spec 056 (D2)
         ("Security", "contract", "Removes one police station. Returns false if there is none."),
         ("Security", "hire_staff", "Hires one police officer, when a station has a free place and someone is unemployed. Returns false otherwise."),
         ("Security", "fire_staff", "Lets one police officer go. Returns false if there is none."),
-        ("Security", "build_prison", "Builds one prison next to a police station. Returns false if no station has a free cell next to it, or money is short."),
+        ("Security", "build_prison", "Builds a prison by a police station, on grid cell (x, z) if given. Returns false if no cell fits or money is short."), // restated by spec 056 (D2)
         ("Security", "remove_prison", "Removes one prison. Returns false if there is none. Prisoners who no longer fit are released."),        // Spec 041 (table G6).
         ("Emergency", "", "The city's fire service: fire stations with crewed fire trucks. A fire left to burn grows and destroys its house."), // spec 042 AC-21
         ("Emergency", "capacity", "How hard the fire service works, as a percentage. It follows the utility supply of essential buildings, served first."),
@@ -185,7 +187,7 @@ public class DescriptionsTests
         ("Emergency", "houses_lost", "Houses burnt down since the month began."),
         ("Emergency", "operational_cost", "What the fire service costs each month in firefighters' salaries."),
         ("Emergency", "build_cost", "What one fire station costs to build."),
-        ("Emergency", "expand", "Builds one fire station, with its fire trucks, for its build cost. Returns false if the budget is too small."),
+        ("Emergency", "expand", "Builds a fire station, on grid cell (x, z) if given. Returns false if the cell is taken or money is short."), // restated by spec 056 (D2)
         ("Emergency", "contract", "Removes one fire station. Returns false if there is none."),
         ("Emergency", "hire_staff", "Hires one firefighter, when a station has a free place and someone is unemployed. Returns false otherwise."),
         ("Emergency", "fire_staff", "Lets one firefighter go. Returns false if there is none."),
@@ -204,7 +206,7 @@ public class DescriptionsTests
         ("Education", "staff_count", "Teachers employed in all schools."),
         ("Education", "graduates", "People who finished a level at the start of this month."),
         ("Education", "operational_cost", "What the schools cost each month in teachers' salaries."),
-        ("Education", "build_school", "Builds a school (BASIC), high school (MIDDLE) or university (ADVANCED). Returns false if the budget is too small."),
+        ("Education", "build_school", "Builds a school of the level, on grid cell (x, z) if given. Returns false if the cell is taken or money is short."), // restated by spec 056 (D2)
         ("Education", "remove_school", "Removes one school of the given level. Returns false if there is none. Students who no longer fit lose their place."),
         ("Education", "hire_staff", "Hires a teacher for the given level when its schools have room and someone is unemployed. Returns false otherwise."),
         ("Education", "fire_staff", "Lets one teacher of the given level go. Returns false if there is none."),
@@ -233,6 +235,7 @@ public class DescriptionsTests
         ("Transport", "line_stop_count", "How many stops the line has."),
         ("Transport", "stop_x", "The x of a line's stop, by its place in the route, starting at 0. Null if there is none."),
         ("Transport", "stop_z", "The z of a line's stop, by its place in the route, starting at 0. Null if there is none."),
+        ("Transport", "houses_in_range", "How many houses without transit a stop of the given mode on the grid corner (x, z) would reach. Builds nothing."), // restated by spec 056 (D2)
         // Spec 046 (table E4).
         ("Leisure", "", "The city's leisure: parks, sports courts and plazas. People in houses near one are happier."),
         ("Leisure", "building_count", "Number of parks, sports courts and plazas together."),
@@ -246,6 +249,7 @@ public class DescriptionsTests
         ("Leisure", "count", "How many places of the given type the city has."),
         ("Leisure", "cost", "What one place of the given type costs to build."),
         ("Leisure", "radius", "How far a place of the given type reaches, in grid cells, in every direction."),
+        ("Leisure", "houses_in_range", "How many houses without leisure a place of the given type on the grid cell (x, z) would reach. Builds nothing."), // restated by spec 056 (D2)
         // Spec 047 (table D4).
         ("Environment", "", "The quality of the city's air and ground water. Pollution makes more people ill; cleaning stations clean it."),
         ("Environment", "air_quality", "How clean the air is, from 0 (very polluted) to 100 (clean)."),
@@ -258,7 +262,7 @@ public class DescriptionsTests
         ("Environment", "sickness_bonus", "Extra percentage of people falling ill this month because of polluted air and water."),
         ("Environment", "building_count", "Number of cleaning stations."),
         ("Environment", "build_cost", "What one cleaning station costs to build."),
-        ("Environment", "expand", "Builds one cleaning station, which cleans both air and ground water. Returns false if the budget is too small."),
+        ("Environment", "expand", "Builds a cleaning station, on grid cell (x, z) if given. Returns false if the cell is taken or money is short."), // restated by spec 056 (D2)
         ("Environment", "contract", "Removes one cleaning station. Returns false if there is none."),
         ("Tourism", "", "The visitors the city receives. Tourists spend money in the city, but too many of them make people less happy."),
         ("Tourism", "tourists", "Tourists who came this month: day visitors drawn by the city, plus overnight tourists as far as the hotel beds allow."),
@@ -277,9 +281,9 @@ public class DescriptionsTests
         ("Tourism", "hotel_count", "Number of hotels."),
         ("Tourism", "build_cost", "What one attraction costs to build."),
         ("Tourism", "hotel_cost", "What one hotel costs to build."),
-        ("Tourism", "expand", "Builds one attraction, which draws more tourists. Returns false if the budget is too small."),
+        ("Tourism", "expand", "Builds an attraction, on grid cell (x, z) if given. Returns false if the cell is taken or money is short."), // restated by spec 056 (D2)
         ("Tourism", "contract", "Removes one attraction. Returns false if there is none."),
-        ("Tourism", "build_hotel", "Builds one hotel, which gives beds to tourists. Returns false if the budget is too small."),
+        ("Tourism", "build_hotel", "Builds a hotel for tourists, on grid cell (x, z) if given. Returns false if the cell is taken or money is short."), // restated by spec 056 (D2)
         ("Tourism", "remove_hotel", "Removes one hotel. Returns false if there is none."),
         ("Tourism", "start_campaign", "Starts a campaign paid next month: tourists for 6 months, fewer each month. Returns false if the budget is too small."),
     ];

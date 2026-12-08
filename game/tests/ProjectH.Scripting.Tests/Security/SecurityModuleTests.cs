@@ -53,8 +53,9 @@ internal static class SecurityScript
     ];
 
     /// <summary>The methods of AC-1, in order, with their parameters.</summary>
+    /// <summary>Restated by spec 056 (A1, AC-19): expand and build_prison take an optional cell, x? and z?.</summary>
     public static readonly string[] Methods =
-        ["expand()", "contract()", "hire_staff()", "fire_staff()", "build_prison()", "remove_prison()"];
+        ["expand(x?, z?)", "contract()", "hire_staff()", "fire_staff()", "build_prison(x?, z?)", "remove_prison()"];
 
     /// <summary>"print(Security.crime, ...)" of the fourteen variables in AC-1's order.</summary>
     public static string PrintAll() => "print(" + string.Join(", ", Variables.Select(name => "Security." + name)) + ")";
@@ -134,7 +135,7 @@ public class SecurityModuleTests
     }
 
     [Fact]
-    public void AC1_Security_has_the_six_methods_in_order_without_parameters()
+    public void AC1_Security_has_the_six_methods_in_order_without_parameters_but_the_optional_cell()
     {
         var security = CityModules.All.SingleOrDefault(module => module.Name == "Security");
         Assert.True(security is not null, "CityModules.All has no module Security.");
@@ -791,11 +792,11 @@ public class SecurityDescriptionsAndTuningTests
         { "Security", "operational_cost", "What the police costs each month in officers' salaries." },
         { "Security", "build_cost", "What one police station costs to build." },
         { "Security", "prison_cost", "What one prison costs to build." },
-        { "Security", "expand", "Builds one police station, with its patrol cars, for its build cost. Returns false if the budget is too small." },
+        { "Security", "expand", "Builds a police station, on grid cell (x, z) if given. Returns false if the cell is taken or money is short." }, // restated by spec 056 (D2)
         { "Security", "contract", "Removes one police station. Returns false if there is none." },
         { "Security", "hire_staff", "Hires one police officer, when a station has a free place and someone is unemployed. Returns false otherwise." },
         { "Security", "fire_staff", "Lets one police officer go. Returns false if there is none." },
-        { "Security", "build_prison", "Builds one prison next to a police station. Returns false if no station has a free cell next to it, or money is short." },
+        { "Security", "build_prison", "Builds a prison by a police station, on grid cell (x, z) if given. Returns false if no cell fits or money is short." }, // restated by spec 056 (D2)
         { "Security", "remove_prison", "Removes one prison. Returns false if there is none. Prisoners who no longer fit are released." },
         { "Population", "happiness", "How happy people are, from 0 to 100. Services raise it; hospital waits, crime, fires and too many tourists lower it." }, // restated by spec 041 (G6): fires; restated by spec 048 (D5)
         { "Economy", "expenses", "The money the city spent last month: building upkeep, services, utility bought by itself and marketing campaigns." }, // restated by spec 041 (G6): fire service; restated by spec 048 (D5)

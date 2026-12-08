@@ -114,7 +114,9 @@ public class EducationCodeAssistTests
             Assert.Equal(CityModules.Describe("Education", suggestion.Name), suggestion.Description);
         }
 
-        foreach (var method in new[] { "build_school", "remove_school", "hire_staff", "fire_staff", "schools", "seats", "students", "teachers", "school_cost" })
+        // Restated by spec 056 (A1, AC-19): build_school takes an optional cell after the level.
+        Assert.Equal(["level", "x?", "z?"], result.Single(suggestion => suggestion.Name == "build_school").Parameters.ToArray());
+        foreach (var method in new[] { "remove_school", "hire_staff", "fire_staff", "schools", "seats", "students", "teachers", "school_cost" })
         {
             Assert.Equal(["level"], result.Single(suggestion => suggestion.Name == method).Parameters.ToArray());
         }

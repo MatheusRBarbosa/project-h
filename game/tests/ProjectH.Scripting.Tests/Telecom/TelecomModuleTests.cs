@@ -44,7 +44,8 @@ internal static class TelecomScript
     public static readonly string[] Variables = ["tower_count", "tower_cost", "tower_radius", "covered_houses", "coverage", "happiness_bonus"];
 
     /// <summary>The methods of AC-1, in order, with their parameters.</summary>
-    public static readonly string[] Methods = ["expand()", "contract()", "build_tower(x, z)", "remove_tower(x, z)"];
+    /// <summary>Restated by spec 056 (C1, AC-19): houses_in_range(x, z) follows the four methods of spec 037.</summary>
+    public static readonly string[] Methods = ["expand()", "contract()", "build_tower(x, z)", "remove_tower(x, z)", "houses_in_range(x, z)"];
 
     /// <summary>Table F, written here from the spec so the tests do not read the values under test.</summary>
     public const double TowerCost = 800;
@@ -114,7 +115,7 @@ public class TelecomModuleTests
     }
 
     [Fact]
-    public void AC1_Telecom_has_the_four_methods_with_their_parameters()
+    public void AC1_Telecom_has_the_five_methods_with_their_parameters()
     {
         var telecom = CityModules.All.SingleOrDefault(module => module.Name == "Telecom");
         Assert.True(telecom is not null, "CityModules.All has no module Telecom.");
@@ -569,6 +570,8 @@ public class TelecomDescriptionTests
         ("contract", "Removes the most recently built tower. Returns false if there is none."),
         ("build_tower", "Builds a tower on grid cell (x, z), each from -20 to 20. Returns false if the cell is taken or money is short."),
         ("remove_tower", "Removes the tower on the grid cell (x, z). Returns false if there is no tower there."),
+        // Restated by spec 056 (D2).
+        ("houses_in_range", "How many houses without signal a tower on the grid cell (x, z) would reach. Builds nothing."),
     ];
 
     public static TheoryData<string, string> Rows()

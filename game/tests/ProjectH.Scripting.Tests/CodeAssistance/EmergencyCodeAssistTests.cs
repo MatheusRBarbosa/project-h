@@ -99,7 +99,7 @@ public class EmergencyCodeAssistTests
             Assert.Equal(CityModules.Describe("Emergency", suggestion.Name), suggestion.Description);
         }
 
-        Assert.Empty(result.Single(suggestion => suggestion.Name == "expand").Parameters);
+        Assert.Equal(["x?", "z?"], result.Single(suggestion => suggestion.Name == "expand").Parameters.ToArray()); // restated by spec 056 (AC-19)
         Assert.Empty(result.Single(suggestion => suggestion.Name == "hire_staff").Parameters);
         Assert.Equal(["id"], result.Single(suggestion => suggestion.Name == "prioritize").Parameters.ToArray());
         Assert.Equal(["index"], result.Single(suggestion => suggestion.Name == "incident_id").Parameters.ToArray());

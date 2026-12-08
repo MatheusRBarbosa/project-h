@@ -50,9 +50,10 @@ internal static class EmergencyScript
     ];
 
     /// <summary>The methods of AC-1, in order, with their parameters.</summary>
+    /// <summary>Restated by spec 056 (A1, AC-19): expand takes an optional cell, x? and z?.</summary>
     public static readonly string[] Methods =
     [
-        "expand()", "contract()", "hire_staff()", "fire_staff()", "prioritize(id)", "incident_id(index)", "incident_stage(id)",
+        "expand(x?, z?)", "contract()", "hire_staff()", "fire_staff()", "prioritize(id)", "incident_id(index)", "incident_stage(id)",
         "incident_has_truck(id)",
     ];
 
@@ -654,7 +655,7 @@ public class EmergencyDescriptionsAndTuningTests
         { "Emergency", "houses_lost", "Houses burnt down since the month began." },
         { "Emergency", "operational_cost", "What the fire service costs each month in firefighters' salaries." },
         { "Emergency", "build_cost", "What one fire station costs to build." },
-        { "Emergency", "expand", "Builds one fire station, with its fire trucks, for its build cost. Returns false if the budget is too small." },
+        { "Emergency", "expand", "Builds a fire station, on grid cell (x, z) if given. Returns false if the cell is taken or money is short." }, // restated by spec 056 (D2)
         { "Emergency", "contract", "Removes one fire station. Returns false if there is none." },
         { "Emergency", "hire_staff", "Hires one firefighter, when a station has a free place and someone is unemployed. Returns false otherwise." },
         { "Emergency", "fire_staff", "Lets one firefighter go. Returns false if there is none." },

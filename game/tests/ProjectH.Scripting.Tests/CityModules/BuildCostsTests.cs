@@ -388,7 +388,7 @@ public class BuildCostsTests
         { "Housing", "expand", "Builds one more house for its build_cost. Gives back false when the budget is too small." },
         { "Commercial", "expand", "Builds one more commercial building for its build_cost. Gives back false when the budget is too small." },
         { "Industry", "expand", "Builds one more industry building for its build_cost. Gives back false when the budget is too small." },
-        { "Health", "expand", "Builds one more hospital for its build_cost. Gives back false when the budget is too small." },
+        { "Health", "expand", "Builds one hospital, on grid cell (x, z) if given. Returns false if the cell is taken or money is short." }, // restated by spec 056 (D2)
     };
 
     [Theory]

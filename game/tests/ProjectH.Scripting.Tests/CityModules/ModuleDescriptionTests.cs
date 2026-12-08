@@ -35,6 +35,9 @@ public class ModuleDescriptionTests
     /// leisure_cleaning, capacity, sickness_bonus, building_count, build_cost; expand(), contract().
     /// Spec 048 AC-1 adds Tourism seventeenth: its 16 variables; expand(), contract(), build_hotel(), remove_hotel(),
     /// start_campaign(value).
+    /// Restated by spec 056 (A1, C, AC-19): the build methods of A1 take an optional cell (x?, z?, after level for
+    /// build_school), and houses_in_range is added last to Administration (x, z, radius), Telecom (x, z), Transport
+    /// (mode, x, z) and Leisure (type, x, z).
     /// </summary>
     private static readonly (string Name, string[] Variables, (string Name, string[] Parameters)[] Methods)[] M1 =
     [
@@ -49,49 +52,50 @@ public class ModuleDescriptionTests
         ("Health",
             ["demand", "capacity", "building_count", "staff_count", "waiting_time", "unattended_patients", "budget", "operational_cost",
                 "rooms", "treatment_rate", "build_cost"],
-            [("expand", []), ("contract", []), ("hire_staff", []), ("fire_staff", [])]),
+            [("expand", ["x?", "z?"]), ("contract", []), ("hire_staff", []), ("fire_staff", [])]),
         ("Administration", ["district_count"],
-            [("create_district", ["name", "x1", "z1", "x2", "z2", "...zones"]), ("set_zones", ["name", "...zones"])]),
+            [("create_district", ["name", "x1", "z1", "x2", "z2", "...zones"]), ("set_zones", ["name", "...zones"]),
+                ("houses_in_range", ["x", "z", "radius"])]),
         ("Utilities",
             ["consumption", "production", "imported", "exported", "wasted", "shortage", "supply", "essential_supply", "self_supplied",
                 "ordered", "plant_count", "plant_cost", "surplus_mode", "export_revenue"],
-            [("build_plant", []), ("remove_plant", []), ("buy", ["amount"]), ("set_surplus", ["mode"])]),
+            [("build_plant", ["x?", "z?"]), ("remove_plant", []), ("buy", ["amount"]), ("set_surplus", ["mode"])]),
         ("Telecom",
             ["tower_count", "tower_cost", "tower_radius", "covered_houses", "coverage", "happiness_bonus"],
-            [("expand", []), ("contract", []), ("build_tower", ["x", "z"]), ("remove_tower", ["x", "z"])]),
+            [("expand", []), ("contract", []), ("build_tower", ["x", "z"]), ("remove_tower", ["x", "z"]), ("houses_in_range", ["x", "z"])]),
         ("Offices", ["demand", "capacity", "building_count", "jobs", "revenue", "build_cost"], [("expand", []), ("contract", [])]),
         ("Security",
             ["crime", "capacity", "building_count", "staff_count", "car_count", "cars_on_duty", "prison_count", "prison_places", "prisoners",
                 "arrests", "let_go", "operational_cost", "build_cost", "prison_cost"],
-            [("expand", []), ("contract", []), ("hire_staff", []), ("fire_staff", []), ("build_prison", []), ("remove_prison", [])]),
+            [("expand", ["x?", "z?"]), ("contract", []), ("hire_staff", []), ("fire_staff", []), ("build_prison", ["x?", "z?"]), ("remove_prison", [])]),
         ("Emergency",
             ["capacity", "building_count", "staff_count", "truck_count", "trucks_on_duty", "trucks_busy", "incidents", "fires",
                 "fires_put_out", "houses_lost", "operational_cost", "build_cost"],
-            [("expand", []), ("contract", []), ("hire_staff", []), ("fire_staff", []), ("prioritize", ["id"]), ("incident_id", ["index"]),
+            [("expand", ["x?", "z?"]), ("contract", []), ("hire_staff", []), ("fire_staff", []), ("prioritize", ["id"]), ("incident_id", ["index"]),
                 ("incident_stage", ["id"]), ("incident_has_truck", ["id"])]),
         ("Education",
             ["education_level", "uneducated", "basic_educated", "middle_educated", "advanced_educated", "capacity", "building_count",
                 "staff_count", "graduates", "operational_cost"],
-            [("build_school", ["level"]), ("remove_school", ["level"]), ("hire_staff", ["level"]), ("fire_staff", ["level"]),
+            [("build_school", ["level", "x?", "z?"]), ("remove_school", ["level"]), ("hire_staff", ["level"]), ("fire_staff", ["level"]),
                 ("schools", ["level"]), ("seats", ["level"]), ("students", ["level"]), ("teachers", ["level"]), ("school_cost", ["level"])]),
         ("Transport",
             ["line_count", "stop_count", "bus_stop_cost", "metro_station_cost", "bus_stop_radius", "metro_station_radius", "covered_houses",
                 "coverage", "happiness_bonus"],
             [("create_line", ["name", "mode"]), ("remove_line", ["name"]), ("add_stop", ["name", "x", "z"]), ("remove_stop", ["name", "x", "z"]),
                 ("line_name", ["index"]), ("line_mode", ["name"]), ("line_stop_count", ["name"]), ("stop_x", ["name", "index"]),
-                ("stop_z", ["name", "index"])]),
+                ("stop_z", ["name", "index"]), ("houses_in_range", ["mode", "x", "z"])]),
         ("Leisure",
             ["building_count", "covered_houses", "coverage", "happiness_bonus"],
             [("build", ["type", "x", "z"]), ("remove", ["x", "z"]), ("expand", ["type"]), ("contract", ["type"]), ("count", ["type"]),
-                ("cost", ["type"]), ("radius", ["type"])]),
+                ("cost", ["type"]), ("radius", ["type"]), ("houses_in_range", ["type", "x", "z"])]),
         ("Environment",
             ["air_quality", "water_quality", "air_emissions", "water_emissions", "cleaning", "leisure_cleaning", "capacity",
                 "sickness_bonus", "building_count", "build_cost"],
-            [("expand", []), ("contract", [])]),
+            [("expand", ["x?", "z?"]), ("contract", [])]),
         ("Tourism",
             ["tourists", "potential_tourists", "organic_tourists", "paid_tourists", "attraction_tourists", "beds", "revenue", "crowding",
                 "happiness_penalty", "campaign_count", "campaign_spending", "capacity", "building_count", "hotel_count", "build_cost", "hotel_cost"],
-            [("expand", []), ("contract", []), ("build_hotel", []), ("remove_hotel", []), ("start_campaign", ["value"])]),
+            [("expand", ["x?", "z?"]), ("contract", []), ("build_hotel", ["x?", "z?"]), ("remove_hotel", []), ("start_campaign", ["value"])]),
     ];
 
     /// <summary>The city of spec 006 AC-1.</summary>
@@ -251,11 +255,11 @@ public class ModuleDescriptionTests
 
         // Spec 006 M1 has 12 methods; spec 033 adds create_district and set_zones, spec 035 the four of Utilities, spec 037
         // the four of Telecom, spec 039 the two of Offices, spec 040 the six of Security, spec 041 the eight of Emergency and spec
-        // 043 the nine of Education (AC-1 checks which). Restated by spec 045: Transport adds nine. Restated by spec 046: Leisure adds seven. Restated by spec 047: Environment adds two. Restated by spec 048: Tourism adds five.
+        // 043 the nine of Education (AC-1 checks which). Restated by spec 045: Transport adds nine. Restated by spec 046: Leisure adds seven. Restated by spec 047: Environment adds two. Restated by spec 048: Tourism adds five. Restated by spec 056: the four houses_in_range.
         var count = all.Sum(module => module.Methods.Count);
-        if (count != 70)
+        if (count != 74)
         {
-            problems.Add($"CityModules.All lists {count} methods in all; spec 006 M1, spec 033, spec 035, spec 037, spec 039, spec 040, spec 041, spec 043, spec 045, spec 046, spec 047 and spec 048 have 70.");
+            problems.Add($"CityModules.All lists {count} methods in all; spec 006 M1, spec 033, spec 035, spec 037, spec 039, spec 040, spec 041, spec 043, spec 045, spec 046, spec 047, spec 048 and spec 056 have 74.");
         }
 
         foreach (var module in all)
@@ -279,6 +283,7 @@ public class ModuleDescriptionTests
                     // Spec 043: a taught level (false when the budget is short or nobody is free is a success).
                     _ when module.Name == "Education" => "EducationLevel.BASIC",
                     // Spec 046: a LeisureType, and for build and remove a grid cell (false when taken, empty or short of money is a success).
+                    "houses_in_range" when module.Name == "Leisure" => "LeisureType.PARK, 0, 0", // spec 056
                     "build" when module.Name == "Leisure" => "LeisureType.PARK, 0, 0",
                     "remove" when module.Name == "Leisure" => "0, 0",
                     _ when module.Name == "Leisure" => "LeisureType.PARK",
@@ -290,6 +295,10 @@ public class ModuleDescriptionTests
                     "stop_x" or "stop_z" => "\"A\", 0",
                     // Spec 048: a campaign value above 0 (false when the budget is short is a success).
                     "start_campaign" => "5",
+                    // Spec 056: the four houses_in_range, each with valid arguments (a count is a success).
+                    "houses_in_range" when module.Name == "Administration" => "0, 0, 1",
+                    "houses_in_range" when module.Name == "Transport" => "TransportMode.BUS, 0, 0",
+                    "houses_in_range" when module.Name == "Telecom" => "0, 0",
                     _ => "",
                 };
 

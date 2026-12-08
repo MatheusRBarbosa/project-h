@@ -169,6 +169,7 @@ public class EducationModuleTests
         Assert.Equal(EducationScript.Variables, education.Variables.ToArray());
     }
 
+    /// <summary>Restated by spec 056 (A1, AC-19): build_school takes an optional cell after the level, (level, x?, z?).</summary>
     [Fact]
     public void AC1_Education_has_the_nine_methods_in_order_each_with_the_parameter_level()
     {
@@ -176,7 +177,7 @@ public class EducationModuleTests
         Assert.True(education is not null, "CityModules.All has no module Education.");
 
         Assert.Equal(
-            EducationScript.MethodNames.Select(name => $"{name}(level)").ToArray(),
+            EducationScript.MethodNames.Select(name => name == "build_school" ? "build_school(level, x?, z?)" : $"{name}(level)").ToArray(),
             education.Methods.Select(method => $"{method.Name}({string.Join(", ", method.Parameters)})").ToArray());
     }
 
@@ -520,8 +521,9 @@ public class EducationMethodsTests
     /// "the error any module method gives for a wrong number of arguments" (D-031): the same program shape with
     /// Utilities.buy(amount), a method with one parameter, its names replaced.
     /// </summary>
+    // Restated by spec 056 (A3, AC-7): build_school() is no longer the error of buy(); it names the optional cell. See
+    // AC4_spec056_build_school_with_0_2_or_4_values_names_the_optional_cell below.
     [Theory]
-    [InlineData("Education.build_school()", "Utilities.buy()")]
     [InlineData("Education.students(EducationLevel.BASIC, 1)", "Utilities.buy(1, 2)")]
     [InlineData("Education.hire_staff(EducationLevel.BASIC, EducationLevel.BASIC)", "Utilities.buy(1, 1)")]
     [InlineData("Education.school_cost()", "Utilities.buy()")]
@@ -547,6 +549,22 @@ public class EducationMethodsTests
         // The error points at the method name: Education is as long as Utilities.
         Assert.Equal(expected.Column, actual.Column);
         Assert.Equal(expectedMessage, actual.Message);
+
+        Assert.Equal(before, EducationScript.Values(city));
+    }
+
+    /// <summary>Restated by spec 056 (A3, AC-7): "'build_school' takes 1 or 3 values (level, x?, z?)", and nothing changes.</summary>
+    [Theory]
+    [InlineData("Education.build_school()", 0)]
+    [InlineData("Education.build_school(EducationLevel.BASIC, 3)", 2)]
+    [InlineData("Education.build_school(EducationLevel.BASIC, 3, 4, 5)", 4)]
+    public void AC4_spec056_build_school_with_0_2_or_4_values_names_the_optional_cell(string call, int given)
+    {
+        var city = EducationScript.City(people: 10, houses: 2, basicSchools: 1, budget: 10000);
+        var before = EducationScript.Values(city);
+
+        var outcome = EducationScript.Run(city, $"AC-4 {call}", call).ShouldFail(ScriptErrorKind.Runtime, line: EducationScript.Line(1), prints: []);
+        Assert.Equal($"'build_school' takes 1 or 3 values (level, x?, z?), but it was given {given}.", outcome.Result!.Error!.Message);
 
         Assert.Equal(before, EducationScript.Values(city));
     }
@@ -787,7 +805,7 @@ public class EducationDescriptionsAndTuningTests
         { "staff_count", "Teachers employed in all schools." },
         { "graduates", "People who finished a level at the start of this month." },
         { "operational_cost", "What the schools cost each month in teachers' salaries." },
-        { "build_school", "Builds a school (BASIC), high school (MIDDLE) or university (ADVANCED). Returns false if the budget is too small." },
+        { "build_school", "Builds a school of the level, on grid cell (x, z) if given. Returns false if the cell is taken or money is short." }, // restated by spec 056 (D2)
         { "remove_school", "Removes one school of the given level. Returns false if there is none. Students who no longer fit lose their place." },
         { "hire_staff", "Hires a teacher for the given level when its schools have room and someone is unemployed. Returns false otherwise." },
         { "fire_staff", "Lets one teacher of the given level go. Returns false if there is none." },

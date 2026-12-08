@@ -109,15 +109,16 @@ public class AdministrationModuleAndEnumTests
             ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism"], // restated by spec 045 (B1): Transport fourteenth; restated by spec 046 (B1): Leisure fifteenth; restated by spec 047 (A1): Environment sixteenth; restated by spec 048 (A1): Tourism seventeenth
             CityModules.All.Select(module => module.Name).ToArray());
 
+    /// <summary>Restated by spec 056 (C2, AC-19): houses_in_range(x, z, radius) follows the two methods of spec 033.</summary>
     [Fact]
-    public void AC1_Administration_has_the_variable_district_count_and_the_two_methods_with_their_parameters()
+    public void AC1_Administration_has_the_variable_district_count_and_the_three_methods_with_their_parameters()
     {
         var administration = CityModules.All.SingleOrDefault(module => module.Name == "Administration");
         Assert.True(administration is not null, "CityModules.All has no module Administration.");
 
         Assert.Equal(["district_count"], administration.Variables.ToArray());
         Assert.Equal(
-            ["create_district(name, x1, z1, x2, z2, ...zones)", "set_zones(name, ...zones)"],
+            ["create_district(name, x1, z1, x2, z2, ...zones)", "set_zones(name, ...zones)", "houses_in_range(x, z, radius)"],
             administration.Methods.Select(method => $"{method.Name}({string.Join(", ", method.Parameters)})").ToArray());
     }
 
@@ -927,6 +928,8 @@ public class AdministrationDescriptionTests
         ("Administration", "district_count", "How many districts the city has."),
         ("Administration", "create_district", "Creates a district called name on cells (x1, z1) to (x2, z2) for the zones given. False if the name or area is taken."),
         ("Administration", "set_zones", "Changes the building types the district called name allows. Buildings already there stay. False if no such district."),
+        // Restated by spec 056 (D2): the fourth member of Administration.
+        ("Administration", "houses_in_range", "How many houses stand within radius cells of the grid cell (x, z), served or not."),
     ];
 
     public static readonly (string Enum, string Member, string Text)[] EnumTexts =

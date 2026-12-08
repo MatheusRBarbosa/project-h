@@ -18,10 +18,10 @@ public class TransportCodeAssistTests
 
     private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType"; // restated by spec 046 (E3): and LeisureType
 
-    /// <summary>AC-1's 18 members: 9 variables and 9 methods.</summary>
+    /// <summary>AC-1's 18 members: 9 variables and 9 methods. Restated by spec 056 (AC-20): houses_in_range makes 19.</summary>
     private const string TransportMembers =
         "Attribute: line_count stop_count bus_stop_cost metro_station_cost bus_stop_radius metro_station_radius covered_houses coverage happiness_bonus; " +
-        "Method: create_line remove_line add_stop remove_stop line_name line_mode line_stop_count stop_x stop_z";
+        "Method: create_line remove_line add_stop remove_stop line_name line_mode line_stop_count stop_x stop_z houses_in_range";
 
     private const string ModeMembers = "EnumMember: BUS METRO";
 
@@ -89,7 +89,7 @@ public class TransportCodeAssistTests
     [InlineData("import Transport\nTransport.add|")]
     [InlineData("import Transport\nprint(Transport.|")]
     [InlineData("import Transport\nwhile Transport.coverage < 50:\n    Transport.|")]
-    public void AC30_after_Transport_dot_the_offers_are_exactly_its_18_members(string marked)
+    public void AC30_after_Transport_dot_the_offers_are_exactly_its_19_members(string marked)
         => Suggests(TransportMembers, marked);
 
     [Fact]
@@ -104,7 +104,7 @@ public class TransportCodeAssistTests
     public void AC30_E4_the_members_of_Transport_have_their_descriptions_and_parameters()
     {
         var result = Suggest("import Transport\nTransport.|");
-        Assert.Equal(18, result.Count);
+        Assert.Equal(19, result.Count); // restated by spec 056 (AC-20)
 
         foreach (var suggestion in result)
         {
@@ -122,6 +122,7 @@ public class TransportCodeAssistTests
             ["line_stop_count"] = ["name"],
             ["stop_x"] = ["name", "index"],
             ["stop_z"] = ["name", "index"],
+            ["houses_in_range"] = ["mode", "x", "z"], // spec 056 AC-19
         };
         foreach (var (method, names) in parameters)
         {
@@ -132,7 +133,7 @@ public class TransportCodeAssistTests
     }
 
     [Fact]
-    public void AC30_in_a_class_file_after_Transport_dot_the_same_18_members()
+    public void AC30_in_a_class_file_after_Transport_dot_the_same_19_members()
         => SuggestsIn("Network.ai", TransportMembers, "import Transport\nclass Network:\n    function f():\n        Transport.|", (Main, ""));
 
     // ---- AC-30: after TransportMode. ----

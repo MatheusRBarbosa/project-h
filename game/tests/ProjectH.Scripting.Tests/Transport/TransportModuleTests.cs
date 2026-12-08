@@ -57,6 +57,7 @@ internal static class TransportScript
     [
         "create_line(name, mode)", "remove_line(name)", "add_stop(name, x, z)", "remove_stop(name, x, z)", "line_name(index)",
         "line_mode(name)", "line_stop_count(name)", "stop_x(name, index)", "stop_z(name, index)",
+        "houses_in_range(mode, x, z)", // restated by spec 056 (C1, AC-19)
     ];
 
     /// <summary>The names of the methods of AC-1, in order.</summary>
@@ -182,7 +183,7 @@ public class TransportModuleTests
     }
 
     [Fact]
-    public void AC1_Transport_has_the_nine_methods_in_order_with_their_parameters()
+    public void AC1_Transport_has_the_ten_methods_in_order_with_their_parameters()
     {
         var transport = CityModules.All.SingleOrDefault(module => module.Name == "Transport");
         Assert.True(transport is not null, "CityModules.All has no module Transport.");
@@ -960,6 +961,8 @@ public class TransportDescriptionsTests
         ("line_stop_count", "How many stops the line has."),
         ("stop_x", "The x of a line's stop, by its place in the route, starting at 0. Null if there is none."),
         ("stop_z", "The z of a line's stop, by its place in the route, starting at 0. Null if there is none."),
+        // Restated by spec 056 (D2).
+        ("houses_in_range", "How many houses without transit a stop of the given mode on the grid corner (x, z) would reach. Builds nothing."),
     ];
 
     public static readonly (string Member, string Text)[] EnumTexts =

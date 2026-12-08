@@ -88,6 +88,7 @@ public class TourismCodeAssistTests
         Suggests("nothing", "Tourism.|");
     }
 
+    /// <summary>Restated by spec 056 (A1, AC-19): expand and build_hotel take an optional cell, x? and z?.</summary>
     [Fact]
     public void AC16_D4_the_members_of_Tourism_have_their_descriptions_and_start_campaign_its_parameter()
     {
@@ -97,7 +98,13 @@ public class TourismCodeAssistTests
         foreach (var suggestion in result)
         {
             Assert.Equal(CityModules.Describe("Tourism", suggestion.Name), suggestion.Description);
-            Assert.Equal(suggestion.Name == "start_campaign" ? ["value"] : [], suggestion.Parameters.ToArray());
+            string[] parameters = suggestion.Name switch
+            {
+                "start_campaign" => ["value"],
+                "expand" or "build_hotel" => ["x?", "z?"],
+                _ => [],
+            };
+            Assert.Equal(parameters, suggestion.Parameters.ToArray());
         }
     }
 

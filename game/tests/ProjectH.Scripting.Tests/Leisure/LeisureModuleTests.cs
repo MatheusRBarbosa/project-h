@@ -51,8 +51,9 @@ internal static class LeisureScript
     public static readonly string[] Variables = ["building_count", "covered_houses", "coverage", "happiness_bonus"];
 
     /// <summary>The methods of AC-1, in order, with their parameters.</summary>
+    /// <summary>Restated by spec 056 (C1, AC-19): houses_in_range(type, x, z) follows the seven methods of spec 046.</summary>
     public static readonly string[] Methods =
-        ["build(type, x, z)", "remove(x, z)", "expand(type)", "contract(type)", "count(type)", "cost(type)", "radius(type)"];
+        ["build(type, x, z)", "remove(x, z)", "expand(type)", "contract(type)", "count(type)", "cost(type)", "radius(type)", "houses_in_range(type, x, z)"];
 
     /// <summary>The names of the methods of AC-1, in order.</summary>
     public static string[] MethodNames => Methods.Select(method => method[..method.IndexOf('(')]).ToArray();
@@ -152,7 +153,7 @@ public class LeisureModuleTests
     }
 
     [Fact]
-    public void AC1_Leisure_has_the_seven_methods_in_order_with_their_parameters()
+    public void AC1_Leisure_has_the_eight_methods_in_order_with_their_parameters()
     {
         var leisure = CityModules.All.SingleOrDefault(module => module.Name == "Leisure");
         Assert.True(leisure is not null, "CityModules.All has no module Leisure.");
@@ -797,6 +798,8 @@ public class LeisureDescriptionTests
         ("count", "How many places of the given type the city has."),
         ("cost", "What one place of the given type costs to build."),
         ("radius", "How far a place of the given type reaches, in grid cells, in every direction."),
+        // Restated by spec 056 (D2).
+        ("houses_in_range", "How many houses without leisure a place of the given type on the grid cell (x, z) would reach. Builds nothing."),
     ];
 
     /// <summary>Table E4, the enum's rows.</summary>

@@ -17,9 +17,9 @@ public class LeisureCodeAssistTests
 
     private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType";
 
-    /// <summary>AC-1's 11 members: 4 variables and 7 methods.</summary>
+    /// <summary>AC-1's 11 members: 4 variables and 7 methods. Restated by spec 056 (AC-20): houses_in_range makes 12.</summary>
     private const string LeisureMembers =
-        "Attribute: building_count covered_houses coverage happiness_bonus; Method: build remove expand contract count cost radius";
+        "Attribute: building_count covered_houses coverage happiness_bonus; Method: build remove expand contract count cost radius houses_in_range";
 
     private const string TypeMembers = "EnumMember: PARK SPORTS_COURT PLAZA";
 
@@ -89,7 +89,7 @@ public class LeisureCodeAssistTests
     [InlineData("import Leisure\nLeisure.co|")]
     [InlineData("import Leisure\nprint(Leisure.|")]
     [InlineData("import Leisure\nif Leisure.coverage < 80:\n    Leisure.|")]
-    public void AC30_after_Leisure_dot_the_offers_are_exactly_the_11_members_of_AC1(string marked)
+    public void AC30_after_Leisure_dot_the_offers_are_exactly_the_12_members_of_AC1_and_spec_056(string marked)
         => Suggests(LeisureMembers, marked);
 
     [Fact]
@@ -104,7 +104,7 @@ public class LeisureCodeAssistTests
     public void AC30_E4_the_members_of_Leisure_have_their_descriptions_and_parameters()
     {
         var result = Suggest("import Leisure\nLeisure.|");
-        Assert.Equal(11, result.Count);
+        Assert.Equal(12, result.Count); // restated by spec 056 (AC-20)
 
         foreach (var suggestion in result)
         {
@@ -113,6 +113,7 @@ public class LeisureCodeAssistTests
 
         Assert.Equal(["type", "x", "z"], result.Single(suggestion => suggestion.Name == "build").Parameters.ToArray());
         Assert.Equal(["x", "z"], result.Single(suggestion => suggestion.Name == "remove").Parameters.ToArray());
+        Assert.Equal(["type", "x", "z"], result.Single(suggestion => suggestion.Name == "houses_in_range").Parameters.ToArray()); // spec 056 AC-19
         foreach (var name in new[] { "expand", "contract", "count", "cost", "radius" })
         {
             Assert.Equal(["type"], result.Single(suggestion => suggestion.Name == name).Parameters.ToArray());
@@ -122,7 +123,7 @@ public class LeisureCodeAssistTests
     }
 
     [Fact]
-    public void AC30_in_a_class_file_after_Leisure_dot_the_same_11_members()
+    public void AC30_in_a_class_file_after_Leisure_dot_the_same_12_members()
         => SuggestsIn("Parks.ai", LeisureMembers, "import Leisure\nclass Parks:\n    function f():\n        Leisure.|", (Main, ""));
 
     // ---- AC-30: after LeisureType. ----

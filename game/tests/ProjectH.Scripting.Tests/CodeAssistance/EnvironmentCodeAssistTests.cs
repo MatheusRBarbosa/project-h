@@ -87,8 +87,9 @@ public class EnvironmentCodeAssistTests
         Suggests("nothing", "Environment.|");
     }
 
+    /// <summary>Restated by spec 056 (A1, AC-19): expand takes an optional cell, x? and z?; every other member none.</summary>
     [Fact]
-    public void AC15_D4_the_members_of_Environment_have_their_descriptions_and_no_parameters()
+    public void AC15_D4_the_members_of_Environment_have_their_descriptions_and_no_parameters_but_the_optional_cell()
     {
         var result = Suggest("import Environment\nEnvironment.|");
         Assert.Equal(12, result.Count);
@@ -96,7 +97,7 @@ public class EnvironmentCodeAssistTests
         foreach (var suggestion in result)
         {
             Assert.Equal(CityModules.Describe("Environment", suggestion.Name), suggestion.Description);
-            Assert.Empty(suggestion.Parameters);
+            Assert.Equal(suggestion.Name == "expand" ? ["x?", "z?"] : [], suggestion.Parameters.ToArray());
         }
     }
 

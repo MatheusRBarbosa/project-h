@@ -120,17 +120,20 @@ const SECTION_TEXTS := {
 	"Health": ["demand", "0", "capacity", "0", "building_count", "0", "staff_count", "0", "waiting_time", "0",
 			"unattended_patients", "0", "budget", "0", "operational_cost", "0", "rooms", "0", "treatment_rate", "0",
 			"build_cost", "3000",
-			"expand()", "contract()", "hire_staff()", "fire_staff()"],
+			# Spec 056 D1: the optional cell of A1's build methods, shown with "?".
+			"expand(x?, z?)", "contract()", "hire_staff()", "fire_staff()"],
 	# Spec 033 D1, AC-22.
-	"Administration": ["district_count", "0", "create_district(name, x1, z1, x2, z2, ...zones)", "set_zones(name, ...zones)"],
+	"Administration": ["district_count", "0", "create_district(name, x1, z1, x2, z2, ...zones)", "set_zones(name, ...zones)",
+			"houses_in_range(x, z, radius)"], # spec 056 C2, D1
 	# Spec 035 F2, AC-21: no month has passed, so the values a new city has (A2): plant_cost is the constant 2000.
 	"Utilities": ["consumption", "0", "production", "0", "imported", "0", "exported", "0", "wasted", "0", "shortage", "0",
 			"supply", "0", "essential_supply", "0", "self_supplied", "false", "ordered", "0", "plant_count", "0",
 			"plant_cost", "2000", "surplus_mode", "SurplusMode.WASTE", "export_revenue", "0",
-			"build_plant()", "remove_plant()", "buy(amount)", "set_surplus(mode)"],
+			"build_plant(x?, z?)", "remove_plant()", "buy(amount)", "set_surplus(mode)"], # spec 056 D1: build_plant(x?, z?)
 	# Spec 037 E1, AC-26: a new city's values (B2): tower_cost and tower_radius are the constants 800 and 5.
 	"Telecom": ["tower_count", "0", "tower_cost", "800", "tower_radius", "5", "covered_houses", "0", "coverage", "0",
-			"happiness_bonus", "0", "expand()", "contract()", "build_tower(x, z)", "remove_tower(x, z)"],
+			"happiness_bonus", "0", "expand()", "contract()", "build_tower(x, z)", "remove_tower(x, z)",
+			"houses_in_range(x, z)"], # spec 056 C1, D1
 	# Spec 039 G2, AC-21: a new city's values (A2): build_cost is the constant 2500. Economy shows office_tax_rate (D1).
 	"Offices": ["demand", "0", "capacity", "0", "building_count", "0", "jobs", "0", "revenue", "0", "build_cost", "2500",
 			"expand()", "contract()"],
@@ -138,36 +141,39 @@ const SECTION_TEXTS := {
 	"Security": ["crime", "0", "capacity", "0", "building_count", "0", "staff_count", "0", "car_count", "0", "cars_on_duty", "0",
 			"prison_count", "0", "prison_places", "0", "prisoners", "0", "arrests", "0", "let_go", "0", "operational_cost", "0",
 			"build_cost", "2500", "prison_cost", "4000",
-			"expand()", "contract()", "hire_staff()", "fire_staff()", "build_prison()", "remove_prison()"],
+			"expand(x?, z?)", "contract()", "hire_staff()", "fire_staff()", "build_prison(x?, z?)", "remove_prison()"], # spec 056 D1
 	# Spec 041 G4, AC-26: a new city's values (A2): build_cost is the constant 2500.
 	"Emergency": ["capacity", "0", "building_count", "0", "staff_count", "0", "truck_count", "0", "trucks_on_duty", "0",
 			"trucks_busy", "0", "incidents", "0", "fires", "0", "fires_put_out", "0", "houses_lost", "0", "operational_cost", "0",
 			"build_cost", "2500",
-			"expand()", "contract()", "hire_staff()", "fire_staff()", "prioritize(id)", "incident_id(index)", "incident_stage(id)",
+			"expand(x?, z?)", "contract()", "hire_staff()", "fire_staff()", "prioritize(id)", "incident_id(index)", "incident_stage(id)", # spec 056 D1
 			"incident_has_truck(id)"],
 	# Spec 043 E3, AC-26: a new city's values, every one 0 (B4).
 	"Education": ["education_level", "0", "uneducated", "0", "basic_educated", "0", "middle_educated", "0", "advanced_educated", "0",
 			"capacity", "0", "building_count", "0", "staff_count", "0", "graduates", "0", "operational_cost", "0",
-			"build_school(level)", "remove_school(level)", "hire_staff(level)", "fire_staff(level)", "schools(level)", "seats(level)",
+			"build_school(level, x?, z?)", "remove_school(level)", # spec 056 D1: build_school(level, x?, z?)
+			 "hire_staff(level)", "fire_staff(level)", "schools(level)", "seats(level)",
 			"students(level)", "teachers(level)", "school_cost(level)"],
 	# Spec 045 E1, AC-28: a new city's values (B4): every one 0 but the four constants 200, 2000, 3 and 6.
 	"Transport": ["line_count", "0", "stop_count", "0", "bus_stop_cost", "200", "metro_station_cost", "2000", "bus_stop_radius", "3",
 			"metro_station_radius", "6", "covered_houses", "0", "coverage", "0", "happiness_bonus", "0",
 			"create_line(name, mode)", "remove_line(name)", "add_stop(name, x, z)", "remove_stop(name, x, z)", "line_name(index)",
-			"line_mode(name)", "line_stop_count(name)", "stop_x(name, index)", "stop_z(name, index)"],
+			"line_mode(name)", "line_stop_count(name)", "stop_x(name, index)", "stop_z(name, index)",
+			"houses_in_range(mode, x, z)"], # spec 056 C1, D1
 	# Spec 046 E1, AC-28: a new city's values (B3): every one 0.
 	"Leisure": ["building_count", "0", "covered_houses", "0", "coverage", "0", "happiness_bonus", "0",
-			"build(type, x, z)", "remove(x, z)", "expand(type)", "contract(type)", "count(type)", "cost(type)", "radius(type)"],
+			"build(type, x, z)", "remove(x, z)", "expand(type)", "contract(type)", "count(type)", "cost(type)", "radius(type)",
+			"houses_in_range(type, x, z)"], # spec 056 C1, D1
 	# Spec 047 D1, AC-13: a new city's values (A3): the qualities 100 (pollution is no property, so setting every value to 0
 	# leaves the city clean), build_cost the constant 2500, every other value 0.
 	"Environment": ["air_quality", "100", "water_quality", "100", "air_emissions", "0", "water_emissions", "0", "cleaning", "0",
 			"leisure_cleaning", "0", "capacity", "0", "sickness_bonus", "0", "building_count", "0", "build_cost", "2500",
-			"expand()", "contract()"],
+			"expand(x?, z?)", "contract()"], # spec 056 D1
 	# Spec 048 D1, AC-14: a new city's values (A3): every one 0 but build_cost 2000 and hotel_cost 1500.
 	"Tourism": ["tourists", "0", "potential_tourists", "0", "organic_tourists", "0", "paid_tourists", "0", "attraction_tourists", "0",
 			"beds", "0", "revenue", "0", "crowding", "0", "happiness_penalty", "0", "campaign_count", "0", "campaign_spending", "0",
 			"capacity", "0", "building_count", "0", "hotel_count", "0", "build_cost", "2000", "hotel_cost", "1500",
-			"expand()", "contract()", "build_hotel()", "remove_hotel()", "start_campaign(value)"],
+			"expand(x?, z?)", "contract()", "build_hotel(x?, z?)", "remove_hotel()", "start_campaign(value)"], # spec 056 D1
 }
 
 ## How many variables each module has (spec 006 M1, plus one each for Population, Commercial and Industry from

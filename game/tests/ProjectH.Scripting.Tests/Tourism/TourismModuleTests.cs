@@ -53,7 +53,8 @@ internal static class TourismScript
     ];
 
     /// <summary>The methods of AC-1, with their parameters, in order.</summary>
-    public static readonly string[] Methods = ["expand()", "contract()", "build_hotel()", "remove_hotel()", "start_campaign(value)"];
+    /// <summary>Restated by spec 056 (A1, AC-19): expand and build_hotel take an optional cell, x? and z?.</summary>
+    public static readonly string[] Methods = ["expand(x?, z?)", "contract()", "build_hotel(x?, z?)", "remove_hotel()", "start_campaign(value)"];
 
     /// <summary>Table E, written here from the spec so the tests do not read the values under test.</summary>
     public const double OrganicTouristsPerPerson = 0.05;
@@ -528,14 +529,16 @@ public class TourismMethodsTests
 
     /// <summary>
     /// "expand(1) and build_hotel(1) give the error any module method gives for a wrong number of arguments" (D-031): the
-    /// same program with Health's expand, which takes no argument either, its module name replaced.
+    /// same program with Health's expand, which takes the same parameters (none, or x? and z? since spec 056), its module name replaced.
     /// </summary>
+    // Restated by spec 056 (A3): Health.expand(1, 2) builds a hospital on cell (1, 2) now, so the last row has three
+    // values, a wrong number for both modules ("takes 0 or 2 values (x?, z?)").
     [Theory]
     [InlineData("expand(1)", "expand(1)")]
     [InlineData("contract(1)", "contract(1)")]
     [InlineData("build_hotel(1)", "expand(1)")]
     [InlineData("remove_hotel(1)", "contract(1)")]
-    [InlineData("expand(1, 2)", "expand(1, 2)")]
+    [InlineData("expand(1, 2, 3)", "expand(1, 2, 3)")]
     public void AC3_a_wrong_number_of_arguments_gives_the_error_any_module_method_gives_and_changes_nothing(string call, string healthCall)
     {
         var earlier = Script.Run(

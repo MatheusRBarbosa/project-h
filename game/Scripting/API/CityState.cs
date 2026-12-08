@@ -64,6 +64,13 @@ public sealed class CityState
     /// the counts, the plants and the towers whenever it is synced (A2) and is never saved.
     /// </summary>
     public World.CityGrid Grid { get; } = new();
+
+    /// <summary>
+    /// Spec 056 A5: every build of a service or utility building by the code, in build order, with its cell or a null cell.
+    /// A removal takes the last entry of its type; CityGrid.Sync places the entries with a cell before the fill order.
+    /// Contract written by the qa-agent at RED.
+    /// </summary>
+    public IList<ServicePlacement> Placements => throw new NotImplementedException();
 }
 
 public sealed class PopulationState

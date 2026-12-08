@@ -47,7 +47,8 @@ internal static class UtilitiesScript
         "ordered", "plant_count", "plant_cost", "surplus_mode", "export_revenue",
     ];
 
-    public static readonly string[] Methods = ["build_plant()", "remove_plant()", "buy(amount)", "set_surplus(mode)"];
+    /// <summary>Restated by spec 056 (A1, AC-19): build_plant takes an optional cell, x? and z?.</summary>
+    public static readonly string[] Methods = ["build_plant(x?, z?)", "remove_plant()", "buy(amount)", "set_surplus(mode)"];
 
     /// <summary>The message list of A3 for set_surplus.</summary>
     public const string SurplusList = "SurplusMode.WASTE or SurplusMode.SELL";
@@ -394,8 +395,9 @@ public class UtilitiesMethodsTests
         Assert.Equal(0, city.Economy.Budget);
     }
 
+    // Restated by spec 056 (A3, AC-7): build_plant(1) is no longer the error of Housing.expand(1); it names the optional
+    // cell. See AC4_spec056_build_plant_with_one_value_names_the_optional_cell below.
     [Theory]
-    [InlineData("Utilities.build_plant(1)", "Housing.expand(1)", "build_plant", "expand")]
     [InlineData("Utilities.remove_plant(\"x\")", "Housing.contract(\"x\")", "remove_plant", "contract")]
     public void AC4_a_wrong_number_of_arguments_gives_the_error_any_module_method_gives_and_changes_nothing(
         string call, string housingCall, string method, string housingMethod)
@@ -421,6 +423,25 @@ public class UtilitiesMethodsTests
         Assert.Equal(
             expected.Message.Replace("Housing", "Utilities", StringComparison.Ordinal).Replace(housingMethod, method, StringComparison.Ordinal),
             actual.Message);
+
+        Assert.Equal(2, city.Utilities.PlantCount);
+        Assert.Equal(5000, city.Economy.Budget);
+    }
+
+    /// <summary>Restated by spec 056 (A3, AC-7): "takes 0 or 2 values (x?, z?)", and nothing changes.</summary>
+    [Theory]
+    [InlineData("Utilities.build_plant(1)", 1)]
+    [InlineData("Utilities.build_plant(1, 2, 3)", 3)]
+    public void AC4_spec056_build_plant_with_one_value_or_three_names_the_optional_cell_and_changes_nothing(string call, int given)
+    {
+        var city = City.Make(city =>
+        {
+            city.Economy.Budget = 5000;
+            city.Utilities.PlantCount = 2;
+        });
+        var outcome = UtilitiesScript.Run(city, $"AC-4 {call}", call)
+            .ShouldFail(ScriptErrorKind.Runtime, line: UtilitiesScript.Line(1), prints: []);
+        Assert.Equal($"'build_plant' takes 0 or 2 values (x?, z?), but it was given {given}.", outcome.Result!.Error!.Message);
 
         Assert.Equal(2, city.Utilities.PlantCount);
         Assert.Equal(5000, city.Economy.Budget);
@@ -665,7 +686,7 @@ public class UtilitiesDescriptionTests
         ("Utilities", "plant_cost", "What one utility plant costs to build."),
         ("Utilities", "surplus_mode", "What happens to utility left over: SurplusMode.WASTE or SurplusMode.SELL."),
         ("Utilities", "export_revenue", "Money made this month by selling utility."),
-        ("Utilities", "build_plant", "Builds one utility plant for its cost, at least 2 cells from every house. Returns false without the money or a cell."),
+        ("Utilities", "build_plant", "Builds a plant not next to a house, on grid cell (x, z) if given. Returns false if no cell fits or money is short."), // restated by spec 056 (D2)
         ("Utilities", "remove_plant", "Removes one utility plant. Returns false if there is none."),
         ("Utilities", "buy", "Buys utility at Economy.utility_import_price, paid now, used next month only. Returns false if the budget is too small."),
         ("Utilities", "set_surplus", "Chooses what happens to utility left over each month: SurplusMode.SELL sells it, SurplusMode.WASTE lets it go."),

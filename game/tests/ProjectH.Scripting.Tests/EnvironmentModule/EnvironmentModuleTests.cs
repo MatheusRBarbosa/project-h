@@ -98,14 +98,15 @@ public class EnvironmentModuleTests
         Assert.Equal(EnvironmentScript.Variables, environment.Variables.ToArray());
     }
 
+    /// <summary>Restated by spec 056 (A1, AC-19): expand takes an optional cell, x? and z?.</summary>
     [Fact]
-    public void AC1_Environment_has_the_methods_expand_and_contract_with_no_parameters()
+    public void AC1_Environment_has_the_methods_expand_with_the_optional_cell_and_contract_with_no_parameters()
     {
         var environment = CityModules.All.SingleOrDefault(module => module.Name == "Environment");
         Assert.True(environment is not null, "CityModules.All has no module Environment.");
 
         Assert.Equal(
-            ["expand()", "contract()"],
+            ["expand(x?, z?)", "contract()"],
             environment.Methods.Select(method => $"{method.Name}({string.Join(", ", method.Parameters)})").ToArray());
     }
 
@@ -332,12 +333,14 @@ public class EnvironmentMethodsTests
 
     /// <summary>
     /// "expand(1) gives the error any module method gives for a wrong number of arguments" (D-031): the same program with
-    /// Health's expand, which takes no argument either, its module name replaced.
+    /// Health's expand, which takes the same parameters (none, or x? and z? since spec 056), its module name replaced.
     /// </summary>
+    // Restated by spec 056 (A3): Health.expand(1, 2) builds a hospital on cell (1, 2) now, so the row with two values
+    // has three, a wrong number for both modules ("takes 0 or 2 values").
     [Theory]
     [InlineData("expand(1)")]
     [InlineData("contract(1)")]
-    [InlineData("expand(1, 2)")]
+    [InlineData("expand(1, 2, 3)")]
     public void AC3_a_wrong_number_of_arguments_gives_the_error_any_module_method_gives_and_changes_nothing(string call)
     {
         var earlier = Script.Run(

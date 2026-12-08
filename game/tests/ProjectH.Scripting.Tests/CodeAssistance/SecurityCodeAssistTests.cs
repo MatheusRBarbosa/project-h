@@ -88,8 +88,9 @@ public class SecurityCodeAssistTests
         Suggests("nothing", "Security.|");
     }
 
+    /// <summary>Restated by spec 056 (A1, AC-19): expand and build_prison take an optional cell, x? and z?; every other member none.</summary>
     [Fact]
-    public void AC29_G6_the_members_of_Security_have_their_descriptions_and_no_parameters()
+    public void AC29_G6_the_members_of_Security_have_their_descriptions_and_no_parameters_but_the_optional_cell()
     {
         var result = Suggest("import Security\nSecurity.|");
         Assert.Equal(20, result.Count);
@@ -97,7 +98,14 @@ public class SecurityCodeAssistTests
         foreach (var suggestion in result)
         {
             Assert.Equal(CityModules.Describe("Security", suggestion.Name), suggestion.Description);
-            Assert.Empty(suggestion.Parameters);
+            if (suggestion.Name is "expand" or "build_prison")
+            {
+                Assert.Equal(["x?", "z?"], suggestion.Parameters.ToArray());
+            }
+            else
+            {
+                Assert.Empty(suggestion.Parameters);
+            }
         }
     }
 

@@ -14,7 +14,8 @@ namespace ProjectH.Scripting.Tests;
 public class AdministrationCodeAssistTests
 {
     private const string ValueStart = "Keyword: true false null not; Function: print wait_month";
-    private const string AdministrationMembers = "Attribute: district_count; Method: create_district set_zones";
+    // Restated by spec 056 (C2, D1, AC-20): houses_in_range, after the two methods of spec 033.
+    private const string AdministrationMembers = "Attribute: district_count; Method: create_district set_zones houses_in_range";
     // Restated by spec 039 (E2, G4): ZoneType gains OFFICE, fourth.
     private const string ZoneMembers = "EnumMember: HOUSING COMMERCIAL INDUSTRY OFFICE";
     // Restated by spec 035 (F4): SurplusMode too.
@@ -69,7 +70,7 @@ public class AdministrationCodeAssistTests
     [InlineData("import Administration\nAdministration.cre|")]
     [InlineData("import Administration\nprint(Administration.|")]
     [InlineData("import Administration\nif true:\n    Administration.|")]
-    public void AC24_after_Administration_dot_the_offers_are_exactly_its_three_members(string marked)
+    public void AC24_after_Administration_dot_the_offers_are_exactly_its_four_members(string marked)
         => Suggests(AdministrationMembers, marked);
 
     [Fact]
@@ -84,7 +85,7 @@ public class AdministrationCodeAssistTests
     public void AC24_D4_the_members_of_Administration_have_their_descriptions_and_parameters()
     {
         var result = Suggest("import Administration\nAdministration.|");
-        Assert.Equal(3, result.Count);
+        Assert.Equal(4, result.Count); // restated by spec 056 (AC-20): houses_in_range is the fourth member
 
         foreach (var suggestion in result)
         {
@@ -94,6 +95,7 @@ public class AdministrationCodeAssistTests
         Assert.Empty(result.Single(suggestion => suggestion.Name == "district_count").Parameters);
         Assert.Equal(["name", "x1", "z1", "x2", "z2", "...zones"], result.Single(suggestion => suggestion.Name == "create_district").Parameters.ToArray());
         Assert.Equal(["name", "...zones"], result.Single(suggestion => suggestion.Name == "set_zones").Parameters.ToArray());
+        Assert.Equal(["x", "z", "radius"], result.Single(suggestion => suggestion.Name == "houses_in_range").Parameters.ToArray()); // spec 056 AC-19
     }
 
     // ---- AC-24: after ZoneType. ----

@@ -94,7 +94,7 @@ public class UtilitiesCodeAssistTests
             Assert.Equal(CityModules.Describe("Utilities", suggestion.Name), suggestion.Description);
         }
 
-        Assert.Empty(result.Single(suggestion => suggestion.Name == "build_plant").Parameters);
+        Assert.Equal(["x?", "z?"], result.Single(suggestion => suggestion.Name == "build_plant").Parameters.ToArray()); // restated by spec 056 (AC-19)
         Assert.Empty(result.Single(suggestion => suggestion.Name == "remove_plant").Parameters);
         Assert.Equal(["amount"], result.Single(suggestion => suggestion.Name == "buy").Parameters.ToArray());
         Assert.Equal(["mode"], result.Single(suggestion => suggestion.Name == "set_surplus").Parameters.ToArray());
