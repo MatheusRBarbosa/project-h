@@ -127,6 +127,41 @@ public class LeisureGridTests
         Assert.Equal([new GridCell(-1, 0)], city.Telecom.Towers.ToArray());
     }
 
+    /// <summary>
+    /// A2 with spec 037 A4 (added at VERIFY): towers and leisure places share the "chosen cells" of the grid, but removing
+    /// one never takes the other off its cell. A tower on (5, 5) and a plaza on (6, 6); the plaza goes, the tower stays;
+    /// then the tower goes and a park built meanwhile on (7, 7) stays, and the freed cells are free again.
+    /// </summary>
+    [Fact]
+    public void A2_removing_a_place_leaves_the_tower_and_removing_the_tower_leaves_the_places()
+    {
+        var city = LeisureScript.City(budget: 10000);
+        Script.Run(Script.Listing("import Telecom", "print(Telecom.build_tower(5, 5))"), City.Options(city), "046 A2 tower")
+            .ShouldSucceedPrinting("true");
+        LeisureScript.Build(city, ("PLAZA", 6, 6));
+        city.Grid.Sync(city);
+
+        LeisureScript.Run(city, "046 A2 remove plaza", "print(Leisure.remove(6, 6))").ShouldSucceedPrinting("true");
+        city.Grid.Sync(city);
+        Assert.Equal([new GridCell(5, 5)], CellsOf(city.Grid, TelecomTower));
+        Assert.Empty(CellsOf(city.Grid, Plaza));
+
+        LeisureScript.Build(city, ("PARK", 7, 7));
+        Script.Run(Script.Listing("import Telecom", "print(Telecom.remove_tower(5, 5))"), City.Options(city), "046 A2 remove tower")
+            .ShouldSucceedPrinting("true");
+        city.Grid.Sync(city);
+        Assert.Empty(CellsOf(city.Grid, TelecomTower));
+        Assert.Equal([new GridCell(7, 7)], CellsOf(city.Grid, Park));
+        Assert.Equal(0, city.Grid.UnplacedCount(Park));
+        Assert.Equal(0, city.Grid.UnplacedCount(TelecomTower));
+
+        LeisureScript.Run(city, "046 A2 rebuild", "print(Leisure.build(LeisureType.SPORTS_COURT, 5, 5), Leisure.build(LeisureType.PLAZA, 6, 6))")
+            .ShouldSucceedPrinting("true true");
+        city.Grid.Sync(city);
+        Assert.Equal([new GridCell(5, 5)], CellsOf(city.Grid, SportsCourt));
+        Assert.Equal([new GridCell(6, 6)], CellsOf(city.Grid, Plaza));
+    }
+
     /// <summary>A2: the first-free-cell placement of the services of specs 039 to 043 skips leisure cells (a fire station here).</summary>
     [Fact]
     public void A2_a_fire_station_placed_on_the_first_free_cell_skips_a_leisure_cell()
