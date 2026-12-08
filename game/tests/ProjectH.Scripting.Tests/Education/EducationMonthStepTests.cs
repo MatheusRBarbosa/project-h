@@ -950,6 +950,42 @@ public class EducationMonthStepTests
             $"{SafeSeats(city, EducationLevel.Basic)} {SafeSeats(city, EducationLevel.Middle)} {SafeSeats(city, EducationLevel.Advanced)}");
     }
 
+    /// <summary>
+    /// Added at VERIFY. B3: "Teachers fill a level's schools in the order they were placed, TeachersPerSchool each", so
+    /// teachers set by the host above the schools' jobs add no seat: 1 school and 5 basic teachers give 30 seats, not 50.
+    /// </summary>
+    [Fact]
+    public void AC30_B3_teachers_above_the_schools_jobs_give_no_seat()
+    {
+        var city = EducationScript.City(houses: 20, basicSchools: 1, basicTeachers: 5);
+
+        new Expect("20 houses, 1 school and 5 basic teachers set by the host, no Step")
+            .Calls(city, "seats(EducationLevel.BASIC)", "30")
+            .Check();
+    }
+
+    /// <summary>
+    /// Added at VERIFY. C steps 2 and 3 in order: the teachers above the jobs leave first, then students above the seats
+    /// left drop out. City E with 1 school, 5 basic teachers and 50 basic students (2 months to go) set by the host: after
+    /// a Step 3 teachers and 30 students remain (step 4 then moves the first 30 to 1 month left; nobody graduates).
+    /// </summary>
+    [Fact]
+    public void AC14_C2_C3_students_above_the_seats_left_by_the_teachers_jobs_drop_out()
+    {
+        var city = CityE(basicSchools: 1, basicTeachers: 5, more: city =>
+        {
+            city.Education.Uneducated = 100;
+            city.Education.BasicStudents = EducationScript.Students(50, 2);
+        });
+
+        StepE(city);
+
+        Assert.Equal(
+            "3 30 0 1",
+            $"{city.Education.BasicTeachers} {city.Education.BasicStudents.Count} {city.Education.Graduates} "
+            + $"{city.Education.BasicStudents.Max(student => student.MonthsLeft)}");
+    }
+
     // ---- Helpers ----
 
     /// <summary>
