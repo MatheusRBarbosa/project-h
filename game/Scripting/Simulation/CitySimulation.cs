@@ -227,6 +227,9 @@ public sealed class CitySimulation
         // T (spec 037 C1): signal from the grid as it stands, scaled by the utility supply of E.
         Telecom(city);
 
+        // R (spec 045 C1): transit coverage from the grid as it stands, scaled by the utility supply of E.
+        Transport(city);
+
         // M3 (spec 037 C2): a city with no signal tops out at 100 - TelecomMaxBonus. Spec 040 E1: the crime of the previous
         // month step lowers it. Spec 041 E1: so do the fires whose house still stands on the grid item T has just synced;
         // spec 042 D1: and the houses burnt down in the last HouseLossMonths months.
@@ -234,6 +237,7 @@ public sealed class CitySimulation
         var queueShare = people > 0 ? Percent * city.Health.UnattendedPatients / people : 0;
         city.Population.Happiness = Math.Clamp(
             Percent - Tuning.TelecomMaxBonus + city.Telecom.HappinessBonus
+                - Tuning.TransportMaxBonus + city.Transport.HappinessBonus
                 - Tuning.WaitPenalty * city.Health.WaitingTime - Tuning.QueuePenalty * queueShare
                 - Tuning.CrimePenalty * crimeBefore
                 - Math.Min(Tuning.FirePenaltyMax,
@@ -301,7 +305,9 @@ public sealed class CitySimulation
             + Math.Max(0, city.Emergency.BuildingCount) * Tuning.FireStationUpkeep
             + Math.Max(0, city.Education.BasicSchools) * Tuning.BasicSchoolUpkeep
             + Math.Max(0, city.Education.MiddleSchools) * Tuning.HighSchoolUpkeep
-            + Math.Max(0, city.Education.AdvancedSchools) * Tuning.UniversityUpkeep;
+            + Math.Max(0, city.Education.AdvancedSchools) * Tuning.UniversityUpkeep
+            + city.Transport.BusStopCount * Tuning.BusStopUpkeep
+            + city.Transport.MetroStationCount * Tuning.MetroStationUpkeep;
         economy.Expenses = economy.MaintenanceCost + city.Health.OperationalCost + city.Security.OperationalCost
             + city.Emergency.OperationalCost + city.Education.OperationalCost + coverCost;
         economy.Budget += economy.Income - economy.Expenses;
@@ -369,7 +375,9 @@ public sealed class CitySimulation
             + Math.Max(0, city.Security.PrisonCount) * Tuning.UtilityPerPrison
             + Math.Max(0, city.Education.BasicSchools) * Tuning.UtilityPerBasicSchool
             + Math.Max(0, city.Education.MiddleSchools) * Tuning.UtilityPerHighSchool
-            + Math.Max(0, city.Education.AdvancedSchools) * Tuning.UtilityPerUniversity;
+            + Math.Max(0, city.Education.AdvancedSchools) * Tuning.UtilityPerUniversity
+            + city.Transport.BusStopCount * Tuning.UtilityPerBusStop
+            + city.Transport.MetroStationCount * Tuning.UtilityPerMetroStation;
         utilities.Consumption = consumption;
         utilities.Production = plants * Tuning.UtilityPlantOutput;
         utilities.Imported = utilities.Ordered;
@@ -409,6 +417,17 @@ public sealed class CitySimulation
 
         utilities.ExportRevenue = utilities.Exported * city.Economy.UtilityExportPrice;
         return coverCost;
+    }
+
+    /// <summary>
+    /// R, transport (spec 045 C1): the grid is synced, covered_houses and coverage are worked out from it, and the bonus is
+    /// TransportMaxBonus x coverage / 100 x supply / 100.
+    /// </summary>
+    private static void Transport(CityState city)
+    {
+        city.Grid.Sync(city);
+        city.Transport.Recount(city.Grid, city.Housing.BuildingCount);
+        city.Transport.HappinessBonus = Tuning.TransportMaxBonus * city.Transport.Coverage / Percent * city.Utilities.Supply / Percent;
     }
 
     /// <summary>

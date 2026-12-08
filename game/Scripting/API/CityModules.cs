@@ -465,6 +465,40 @@ public static class CityModules
                 ("school_cost", "What one school of the given level costs to build.",
                     Level("school_cost", (_, level) => SchoolCost(level))),
             ]),
+        new CityModule(
+            "Transport",
+            "Bus and metro lines. Houses near a stop of a line with two or more stops are served, making people a little happier.",
+            [
+                ("line_count", "Number of transport lines.", city => city.Transport.LineCount),
+                ("stop_count", "Number of stops of every line, bus stops and metro stations together.", city => city.Transport.StopCount),
+                ("bus_stop_cost", "What one bus stop costs to build.", _ => Tuning.BusStopCost),
+                ("metro_station_cost", "What one metro station costs to build.", _ => Tuning.MetroStationCost),
+                ("bus_stop_radius", "How far a bus stop reaches, in grid cells, in every direction.", _ => Tuning.BusStopRadius),
+                ("metro_station_radius", "How far a metro station reaches, in grid cells, in every direction.", _ => Tuning.MetroStationRadius),
+                ("covered_houses", "Houses near a stop of a line with at least two stops.", city => city.Transport.CoveredHouses),
+                ("coverage", "Percentage of the city's houses served by transport, from 0 to 100.", city => city.Transport.Coverage),
+                ("happiness_bonus", "Happiness points transport added this month.", city => city.Transport.HappinessBonus),
+            ],
+            [
+                ("create_line", "Creates an empty line called name, for TransportMode.BUS or TransportMode.METRO. Returns false if the name is taken.",
+                    new CityMethod(["name", "mode"], CreateLine)),
+                ("remove_line", "Removes the line called name and all its stops. Returns false if there is no such line.",
+                    new CityMethod(["name"], RemoveLine)),
+                ("add_stop", "Adds a stop on grid corner (x, z), from -20 to 21, at the line's end. Returns false if already there or money is short.",
+                    new CityMethod(["name", "x", "z"], AddStop)),
+                ("remove_stop", "Removes the line's stop on the grid corner (x, z). Returns false if there is none.",
+                    new CityMethod(["name", "x", "z"], RemoveStop)),
+                ("line_name", "The name of a line, by its place in creation order, starting at 0. Null if there is none.",
+                    CityMethod.Returning(["index"], LineNameAt)),
+                ("line_mode", "Whether the line is a bus or a metro line. Null if there is no such line.",
+                    CityMethod.Returning(["name"], LineMode)),
+                ("line_stop_count", "How many stops the line has.",
+                    CityMethod.Returning(["name"], LineStopCount)),
+                ("stop_x", "The x of a line's stop, by its place in the route, starting at 0. Null if there is none.",
+                    CityMethod.Returning(["name", "index"], (city, arguments) => StopCoordinate(city, arguments, corner => corner.X))),
+                ("stop_z", "The z of a line's stop, by its place in the route, starting at 0. Null if there is none.",
+                    CityMethod.Returning(["name", "index"], (city, arguments) => StopCoordinate(city, arguments, corner => corner.Z))),
+            ]),
     ];
 
     /// <summary>
@@ -842,6 +876,143 @@ public static class CityModules
         => argument is double number && AdministrationState.IsValidCorner(number)
             ? (int)number
             : throw new BuiltinException($"A grid cell is given by whole numbers from -20 to 20, but it was given {Given(argument)}.");
+
+    /// <summary>
+    /// Transport.create_line(name, mode) (spec 045 B6): free; false when a line has that name, whatever its mode. Like every
+    /// Transport method, it checks its arguments left to right, then syncs the grid.
+    /// </summary>
+    private static bool CreateLine(CityState city, IReadOnlyList<object?> arguments)
+    {
+        var name = LineName(arguments[0]);
+        var mode = arguments[1] is EnumValue { Enum: BuiltinEnums.TransportMode } value
+            ? (value.Member == "METRO" ? TransportMode.Metro : TransportMode.Bus)
+            : throw new BuiltinException(
+                $"A transport line's mode is {BuiltinEnums.Options(BuiltinEnums.TransportMode)}, but it was given {Given(arguments[1])}.");
+        city.Grid.Sync(city);
+        return city.Transport.CreateLine(name, mode);
+    }
+
+    /// <summary>Transport.remove_line(name) (spec 045 B6): the line and all its stops go, no money back; false when there is none.</summary>
+    private static bool RemoveLine(CityState city, IReadOnlyList<object?> arguments)
+    {
+        var name = LineName(arguments[0]);
+        city.Grid.Sync(city);
+        if (city.Transport.Find(name) is not { } line)
+        {
+            return false;
+        }
+
+        city.Transport.RemoveLine(line);
+        StopsChanged(city);
+        return true;
+    }
+
+    /// <summary>
+    /// Transport.add_stop(name, x, z) (spec 045 B6): a stop at the end of the line's route, paid by the line's mode; false for
+    /// an unknown line, a corner the line already stops on, or a budget below the cost.
+    /// </summary>
+    private static bool AddStop(CityState city, IReadOnlyList<object?> arguments)
+    {
+        var name = LineName(arguments[0]);
+        var corner = new GridCorner(CornerCoordinate(arguments[1]), CornerCoordinate(arguments[2]));
+        city.Grid.Sync(city);
+        if (city.Transport.Find(name) is not { } line || line.HasStopOn(corner))
+        {
+            return false;
+        }
+
+        var cost = line.Mode == TransportMode.Metro ? Tuning.MetroStationCost : Tuning.BusStopCost;
+        if (!(city.Economy.Budget >= cost))
+        {
+            return false;
+        }
+
+        city.Economy.Budget -= cost;
+        city.Transport.AddStop(line, corner);
+        StopsChanged(city);
+        return true;
+    }
+
+    /// <summary>Transport.remove_stop(name, x, z) (spec 045 B6): no money back; false when the line has no stop there.</summary>
+    private static bool RemoveStop(CityState city, IReadOnlyList<object?> arguments)
+    {
+        var name = LineName(arguments[0]);
+        var corner = new GridCorner(CornerCoordinate(arguments[1]), CornerCoordinate(arguments[2]));
+        city.Grid.Sync(city);
+        if (city.Transport.Find(name) is not { } line || !line.HasStopOn(corner))
+        {
+            return false;
+        }
+
+        city.Transport.RemoveStop(line, corner);
+        StopsChanged(city);
+        return true;
+    }
+
+    /// <summary>Transport.line_name(index) (spec 045 B6): the name of the line at that place in creation order, or null.</summary>
+    private static object? LineNameAt(CityState city, IReadOnlyList<object?> arguments)
+    {
+        var index = Index(arguments[0]);
+        city.Grid.Sync(city);
+        var lines = city.Transport.Lines;
+        return index < lines.Count ? lines[(int)index].Name : null;
+    }
+
+    /// <summary>Transport.line_mode(name) (spec 045 B6): TransportMode.BUS or TransportMode.METRO, or null for no such line.</summary>
+    private static object? LineMode(CityState city, IReadOnlyList<object?> arguments)
+    {
+        var name = LineName(arguments[0]);
+        city.Grid.Sync(city);
+        return city.Transport.Find(name) is { } line
+            ? new EnumValue(BuiltinEnums.TransportMode, line.Mode == TransportMode.Metro ? "METRO" : "BUS")
+            : null;
+    }
+
+    /// <summary>Transport.line_stop_count(name) (spec 045 B6): 0 for no such line.</summary>
+    private static object? LineStopCount(CityState city, IReadOnlyList<object?> arguments)
+    {
+        var name = LineName(arguments[0]);
+        city.Grid.Sync(city);
+        return (double)(city.Transport.Find(name)?.Stops.Count ?? 0);
+    }
+
+    /// <summary>Transport.stop_x and stop_z (spec 045 B6): a coordinate of the line's stop at that place in its route, or null.</summary>
+    private static object? StopCoordinate(CityState city, IReadOnlyList<object?> arguments, Func<GridCorner, int> coordinate)
+    {
+        var name = LineName(arguments[0]);
+        var index = Index(arguments[1]);
+        city.Grid.Sync(city);
+        return city.Transport.Find(name) is { } line && index < line.Stops.Count
+            ? (double)coordinate(line.Stops[(int)index])
+            : null;
+    }
+
+    /// <summary>Spec 045 B6, B8: after a stop method that returns true, coverage is worked out again from the synced grid.</summary>
+    private static void StopsChanged(CityState city)
+    {
+        city.Grid.Sync(city);
+        city.Transport.Recount(city.Grid, city.Housing.BuildingCount);
+    }
+
+    /// <summary>A transport line's name (spec 045 B6): a string with a character other than a space, kept exactly as written.</summary>
+    private static string LineName(object? argument)
+        => argument is string name && !string.IsNullOrWhiteSpace(name)
+            ? name
+            : throw new BuiltinException(
+                $"A transport line name is a string with at least one character other than a space, but it was given {Given(argument)}.");
+
+    /// <summary>A grid corner coordinate (spec 045 A1): a whole number from -20 to 21.</summary>
+    private static int CornerCoordinate(object? argument)
+        => argument is double number && double.IsFinite(number) && number == Math.Floor(number)
+                && number >= TransportState.MinCorner && number <= TransportState.MaxCorner
+            ? (int)number
+            : throw new BuiltinException($"A grid corner is given by whole numbers from -20 to 21, but it was given {Given(argument)}.");
+
+    /// <summary>A place in a list (spec 045 B6): a whole number of 0 or more; any size, since a large one simply finds nothing.</summary>
+    private static double Index(object? argument)
+        => argument is double number && double.IsFinite(number) && number == Math.Floor(number) && number >= 0
+            ? number
+            : throw new BuiltinException($"An index is a whole number of 0 or more, but it was given {Given(argument)}.");
 
     /// <summary>
     /// Utilities.buy(amount) (spec 035 A3): amount a finite number above 0; the cost, amount x the import price, is

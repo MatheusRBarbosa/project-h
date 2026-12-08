@@ -6,7 +6,7 @@ namespace ProjectH.Scripting.API;
 public sealed record EnumInfo(string Name, IReadOnlyList<string> Members);
 
 /// <summary>
-/// The language's built-in enums, TaxType and ServiceType (spec 020), ZoneType (spec 033), SurplusMode (spec 035) and EducationLevel (spec 043). Usable in every file without an import; their
+/// The language's built-in enums, TaxType and ServiceType (spec 020), ZoneType (spec 033), SurplusMode (spec 035), EducationLevel (spec 043) and TransportMode (spec 045). Usable in every file without an import; their
 /// names are reserved. This is the one place their members and descriptions are written.
 /// </summary>
 public static class BuiltinEnums
@@ -16,6 +16,7 @@ public static class BuiltinEnums
     internal const string ZoneType = "ZoneType";
     internal const string SurplusMode = "SurplusMode";
     internal const string EducationLevel = "EducationLevel";
+    internal const string TransportMode = "TransportMode";
 
     // Each enum and member carries its description: spec 020 N7, drafted under D-042 / D-064.
     private static readonly BuiltinEnum[] Ordered =
@@ -60,11 +61,18 @@ public static class BuiltinEnums
                 ("MIDDLE", "Middle education, taught at high schools. Needs basic first."),
                 ("ADVANCED", "Advanced education, taught at universities. Needs middle first."),
             ]),
+        new(
+            TransportMode,
+            "The kinds of transport line. Use them with Transport.create_line.",
+            [
+                ("BUS", "Buses: cheap stops that reach the houses close by."),
+                ("METRO", "The metro: costly underground stations that reach much farther."),
+            ]),
     ];
 
     private static readonly Dictionary<string, BuiltinEnum> ByName = Ordered.ToDictionary(item => item.Info.Name, StringComparer.Ordinal);
 
-    /// <summary>TaxType, ServiceType, ZoneType, SurplusMode, then EducationLevel, members in N1 order. Read-only.</summary>
+    /// <summary>TaxType, ServiceType, ZoneType, SurplusMode, EducationLevel, then TransportMode, members in N1 order. Read-only.</summary>
     public static IReadOnlyList<EnumInfo> All { get; } = Array.AsReadOnly(Ordered.Select(item => item.Info).ToArray());
 
     /// <summary>N7. Case-sensitive. ArgumentNullException for null; ArgumentException for an unknown enum.</summary>

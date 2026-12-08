@@ -89,6 +89,7 @@ public partial class CityStage : Node3D
     private Node3D _streets = null!;
     private DistrictOverlay _districtOverlay = null!;
     private TelecomOverlay _telecomOverlay = null!;
+    private TransportOverlay _transportOverlay = null!;
     private Camera3D _camera = null!;
     private EditorWindow _window = null!;
     private ClockBar _clockBar = null!;
@@ -125,6 +126,7 @@ public partial class CityStage : Node3D
         _streets = GetNode<Node3D>("%Streets");
         _districtOverlay = GetNode<DistrictOverlay>("%DistrictOverlay");
         _telecomOverlay = GetNode<TelecomOverlay>("%TelecomOverlay");
+        _transportOverlay = GetNode<TransportOverlay>("%TransportOverlay");
         _segmentModel = GD.Load<PackedScene>(SegmentModelPath);
         _crossingModel = GD.Load<PackedScene>(CrossingModelPath);
         _camera = GetNode<Camera3D>("%Camera");
@@ -417,12 +419,15 @@ public partial class CityStage : Node3D
     /// building that stays keeps its node; only new buildings get one, only removed ones lose theirs, and a site is
     /// swapped for the model in the frame its time is up. The buildings of launch (<paramref name="built"/>) stand
     /// built (A2). Spec 037 D4: the telecom circles and markers follow the grid at the same moments, without waiting
-    /// for sites.
+    /// for sites. Spec 045 D3: so do the transport lines and stops.
     /// </summary>
     private void UpdateBuildings(bool built = false)
     {
         // Spec 034 C1: the districts follow at the same moments as the buildings.
         _districtOverlay.Update(_city.State.Administration);
+
+        // Spec 045 D3: the lines and stops follow the current lines at the same moments, whatever the grid does.
+        _transportOverlay.Update(_city.State);
 
         var grid = _city.State.Grid;
         grid.Sync(_city.State);

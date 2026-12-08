@@ -328,4 +328,31 @@ public static class Tuning
 
     /// <summary>Months an advanced course takes.</summary>
     public const int AdvancedStudyMonths = 12;
+
+    /// <summary>What one bus stop costs to build (spec 045).</summary>
+    public const double BusStopCost = 200;
+
+    /// <summary>Monthly upkeep of one bus stop.</summary>
+    public const double BusStopUpkeep = 5;
+
+    /// <summary>What one metro station costs to build.</summary>
+    public const double MetroStationCost = 2000;
+
+    /// <summary>Monthly upkeep of one metro station.</summary>
+    public const double MetroStationUpkeep = 40;
+
+    /// <summary>How far a bus stop reaches, in grid cells, from its corner to a cell's centre.</summary>
+    public const int BusStopRadius = 3;
+
+    /// <summary>How far a metro station reaches, in grid cells, from its corner to a cell's centre.</summary>
+    public const int MetroStationRadius = 6;
+
+    /// <summary>Utility one bus stop uses a month.</summary>
+    public const double UtilityPerBusStop = 1;
+
+    /// <summary>Utility one metro station uses a month.</summary>
+    public const double UtilityPerMetroStation = 5;
+
+    /// <summary>Happiness points full transit coverage gives at full utility supply; a city with no transit loses them.</summary>
+    public const double TransportMaxBonus = 5;
 }
