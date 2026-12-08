@@ -12,7 +12,8 @@ public sealed class CitySimulation
 {
     private const double Percent = 100;
 
-    // The only source of randomness (docs/modules.md section 6): drawn from in M2 and, spec 042 C1, when fires spread.
+    // The only source of randomness (docs/modules.md section 6): drawn from in M2, when fires spread (spec 042 C1) and by
+    // natural events (spec 049 B7).
     private readonly IRandomSource _random;
 
     /// <summary>ArgumentNullException for null.</summary>
@@ -43,9 +44,170 @@ public sealed class CitySimulation
     /// Spec 049 B6 (host only, for tests and checks): schedules an earthquake of <paramref name="strength"/> for the next
     /// month step (earthquake_forecast true, forecast_strength the strength). ArgumentOutOfRangeException for a strength
     /// outside 1 to EarthquakeStrengthMax, ArgumentNullException for a null city; neither changes anything.
-    /// Stub written by the qa-agent at RED.
     /// </summary>
-    public static void ScheduleEarthquake(CityState city, int strength) => throw new NotImplementedException();
+    public static void ScheduleEarthquake(CityState city, int strength)
+    {
+        ArgumentNullException.ThrowIfNull(city);
+        if (strength < 1 || strength > Tuning.EarthquakeStrengthMax)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(strength), strength, $"An earthquake's strength is from 1 to {Tuning.EarthquakeStrengthMax}.");
+        }
+
+        city.NaturalEvents.EarthquakeForecast = true;
+        city.NaturalEvents.ForecastStrength = strength;
+    }
+
+    /// <summary>Spec 049 B2: the buildings an earthquake can collapse (houses, shops, workshops, offices, utility plants).</summary>
+    private static bool CanCollapse(BuildingType type)
+        => type is BuildingType.Housing or BuildingType.Commercial or BuildingType.Industry or BuildingType.Office
+            or BuildingType.UtilityPlant;
+
+    /// <summary>
+    /// Q1, the strike (spec 049 B2), right after M0: clears this month's earthquake, then, when one was scheduled, collapses
+    /// buildings, starts fires and adds the injured to the health queue, in that order, on the grid as last synced. Returns
+    /// the buildings lost of each type, for Q2.
+    /// </summary>
+    private Dictionary<BuildingType, int> Strike(CityState city)
+    {
+        var events = city.NaturalEvents;
+        var lost = new Dictionary<BuildingType, int>();
+        events.Earthquake = false;
+        events.EarthquakeStrength = 0;
+        var strength = events.ForecastStrength;
+        if (!events.EarthquakeForecast || strength < 1 || strength > Tuning.EarthquakeStrengthMax)
+        {
+            return lost;
+        }
+
+        // 1. Collapses: the k-th of the standing buildings left, each in turn.
+        var standing = city.Grid.Buildings.Count(building => CanCollapse(building.Type));
+        var collapses = standing == 0
+            ? 0
+            : (int)Math.Min(standing, Math.Max(
+                Tuning.EarthquakeMinCollapses,
+                RoundHalfAwayFromZero((long)standing * Tuning.EarthquakeCollapsePerStrength * strength, (long)Percent)));
+        for (var i = 0; i < collapses; i++)
+        {
+            var candidates = city.Grid.Buildings.Where(building => CanCollapse(building.Type)).ToArray();
+            var building = candidates[_random.Next(1, candidates.Length) - 1];
+            Collapse(city, building);
+            lost[building.Type] = lost.GetValueOrDefault(building.Type) + 1;
+        }
+
+        // 2. Fires, each on the k-th house standing and not on fire, as StartFire starts them.
+        for (var i = 0; i < Tuning.EarthquakeFiresPerStrength * strength; i++)
+        {
+            var houses = city.Grid.Buildings
+                .Where(building => building.Type == BuildingType.Housing && !city.Emergency.HasIncidentOn(building.Cell.X, building.Cell.Z))
+                .ToArray();
+            if (houses.Length == 0) break;
+            var house = houses[_random.Next(1, houses.Length) - 1];
+            StartFire(city, house.Cell.X, house.Cell.Z);
+        }
+
+        // 3. Injured, from the count before M1, never more than the people who are not patients yet.
+        var health = city.Health;
+        long people = Math.Max(0, city.Population.Count);
+        var injured = Math.Min(
+            RoundHalfAwayFromZero(people * Tuning.EarthquakeInjuredPerStrength * strength, (long)Percent),
+            people - health.Queue.Count - health.InRooms.Count);
+        for (long i = 0; i < injured; i++)
+        {
+            health.Queue.Add(new Patient(_random.Next(Tuning.CareNeededMin, Tuning.CareNeededMax), 0));
+        }
+
+        // 4. Record; a new earthquake restarts the tourism cut with its own strength.
+        events.Earthquake = true;
+        events.EarthquakeStrength = strength;
+        events.EarthquakeCount = events.EarthquakeCount == int.MaxValue ? int.MaxValue : events.EarthquakeCount + 1;
+        events.BuildingsLost = collapses;
+        events.TourismMonthsLeft = Tuning.EarthquakeTourismMonths;
+        events.TourismCut = Tuning.EarthquakeTourismCutPerStrength * strength;
+        return lost;
+    }
+
+    /// <summary>
+    /// Spec 049 B2 step 1: the building leaves the grid and its module's count drops by 1 at the same moment, with no money
+    /// back. A plant also leaves CityState.Placements: the entry with its cell, else the most recent entry with no cell.
+    /// </summary>
+    private static void Collapse(CityState city, PlacedBuilding building)
+    {
+        if (building.Type == BuildingType.UtilityPlant)
+        {
+            var placements = city.Placements;
+            var entry = LastIndex(placements, p => p.Type == BuildingType.UtilityPlant && p.Cell == building.Cell);
+            if (entry < 0) entry = LastIndex(placements, p => p.Type == BuildingType.UtilityPlant && p.Cell is null);
+            if (entry >= 0) placements.RemoveAt(entry);
+        }
+
+        city.Grid.Remove(building.Cell);
+        switch (building.Type)
+        {
+            case BuildingType.Housing: city.Housing.BuildingCount = Math.Max(0, city.Housing.BuildingCount - 1); break;
+            case BuildingType.Commercial: city.Commercial.BuildingCount = Math.Max(0, city.Commercial.BuildingCount - 1); break;
+            case BuildingType.Industry: city.Industry.BuildingCount = Math.Max(0, city.Industry.BuildingCount - 1); break;
+            case BuildingType.Office: city.Offices.BuildingCount = Math.Max(0, city.Offices.BuildingCount - 1); break;
+            case BuildingType.UtilityPlant: city.Utilities.PlantCount = Math.Max(0, city.Utilities.PlantCount - 1); break;
+        }
+    }
+
+    private static int LastIndex(IList<ServicePlacement> placements, Func<ServicePlacement, bool> match)
+    {
+        for (var i = placements.Count - 1; i >= 0; i--)
+        {
+            if (match(placements[i])) return i;
+        }
+
+        return -1;
+    }
+
+    /// <summary>
+    /// Q2, the demand spike (spec 049 B5), right after M11: each of Housing, Commercial, Industry and Offices rises by
+    /// EarthquakeDemandSpike per building of that type lost at Q1, at most 100.
+    /// </summary>
+    private static void Spike(CityState city, Dictionary<BuildingType, int> lost)
+    {
+        double Raised(double demand, BuildingType type)
+            => lost.TryGetValue(type, out var count) ? Math.Min(Percent, demand + Tuning.EarthquakeDemandSpike * count) : demand;
+
+        city.Housing.Demand = Raised(city.Housing.Demand, BuildingType.Housing);
+        city.Commercial.Demand = Raised(city.Commercial.Demand, BuildingType.Commercial);
+        city.Industry.Demand = Raised(city.Industry.Demand, BuildingType.Industry);
+        city.Offices.Demand = Raised(city.Offices.Demand, BuildingType.Office);
+    }
+
+    /// <summary>
+    /// Q3, the forecast (spec 049 B1, B8), the last item: clears the forecast, then, with chance events on, draws 1 to 100;
+    /// at EarthquakeChance or less draws the strength and schedules an earthquake for the next month step.
+    /// </summary>
+    private void Forecast(CityState city)
+    {
+        var events = city.NaturalEvents;
+        events.EarthquakeForecast = false;
+        events.ForecastStrength = 0;
+        if (!city.ChanceEventsOn || _random.Next(1, (int)Percent) > Tuning.EarthquakeChance)
+        {
+            return;
+        }
+
+        events.EarthquakeForecast = true;
+        events.ForecastStrength = _random.Next(1, Tuning.EarthquakeStrengthMax);
+    }
+
+    /// <summary>
+    /// Spec 049 B4: the share of a tourist group kept while tourism recovers from an earthquake,
+    /// floor(count x (100 x M - cut x r) / (100 x M)); the count as it is when no recovery runs.
+    /// </summary>
+    private static long KeptAfterEarthquake(CityState city, long count)
+    {
+        var months = (long)Tuning.EarthquakeTourismMonths;
+        var left = Math.Clamp((long)city.NaturalEvents.TourismMonthsLeft, 0, months);
+        var cut = Math.Clamp((long)city.NaturalEvents.TourismCut, 0, (long)Percent);
+        if (left == 0 || cut == 0) return count;
+        var whole = (long)Percent * months;
+        return (long)((Int128)count * (whole - cut * left) / whole);
+    }
 
     /// <summary>
     /// Spec 041 C1, the dispatch check, on the city's grid as last synced: incidents whose house is gone end, trucks above
@@ -215,6 +377,9 @@ public sealed class CitySimulation
         city.Environment.Capacity = Tuning.Capacity * city.Utilities.Supply / Percent;
         city.Tourism.Capacity = Tuning.Capacity * city.Utilities.Supply / Percent;
 
+        // Q1 (spec 049 B2): a scheduled earthquake strikes before anyone moves, on the grid as last synced.
+        var lost = Strike(city);
+
         // M1: last month's forecast moves in or out; nobody lives above the houses' places. Prisoners take no house place
         // (spec 040 C3, D-130), so the count may reach places + prisoners.
         var places = Math.Max(0, (long)city.Housing.BuildingCount * Tuning.PeoplePerHouse);
@@ -377,6 +542,12 @@ public sealed class CitySimulation
 
         // M11, Housing (spec 023 R2, R5)
         city.Housing.Demand = Eased(city.Housing.Demand, housingTarget);
+
+        // Q2 (spec 049 B5): the demand of what collapsed jumps up, then eases by itself from the next month step.
+        Spike(city, lost);
+
+        // Q3 (spec 049 B1): the last draws of the step, the chance of an earthquake at the next one.
+        Forecast(city);
     }
 
     /// <summary>
@@ -531,8 +702,12 @@ public sealed class CitySimulation
         tourism.PaidTourists = (int)paid;
         tourism.AttractionTourists = (int)attraction;
         tourism.Beds = (int)beds;
-        tourism.PotentialTourists = (int)Math.Min(organic + paid + attraction, int.MaxValue);
-        var tourists = Math.Min(organic + Math.Min(paid + attraction, beds), int.MaxValue);
+        // Spec 049 B4: while tourism recovers from an earthquake, day visitors and overnight tourists are cut separately.
+        var keptOrganic = KeptAfterEarthquake(city, organic);
+        var keptOvernight = KeptAfterEarthquake(city, paid + attraction);
+        if (city.NaturalEvents.TourismMonthsLeft > 0) city.NaturalEvents.TourismMonthsLeft--;
+        tourism.PotentialTourists = (int)Math.Min(keptOrganic + keptOvernight, int.MaxValue);
+        var tourists = Math.Min(keptOrganic + Math.Min(keptOvernight, beds), int.MaxValue);
         tourism.Tourists = (int)tourists;
 
         // 5. Money and crowding.

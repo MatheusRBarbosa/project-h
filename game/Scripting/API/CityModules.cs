@@ -604,6 +604,19 @@ public static class CityModules
                 ("start_campaign", "Starts a campaign paid next month: tourists for 6 months, fewer each month. Returns false if the budget is too small.",
                     new CityMethod(["value"], StartCampaign)),
             ]),
+        // Spec 049 A1, A2: a module of the type Events, only read-only values set by the month step.
+        new CityModule(
+            "NaturalEvents",
+            "Natural events that strike the city. For now only earthquakes: rare, announced a month ahead, and destructive.",
+            [
+                ("earthquake", "True if an earthquake struck the city at the start of this month.", city => city.NaturalEvents.Earthquake),
+                ("earthquake_strength", "Strength of this month's earthquake, from 1 to 3. 0 if there was none.", city => city.NaturalEvents.EarthquakeStrength),
+                ("earthquake_count", "Earthquakes the city has had since the game started.", city => city.NaturalEvents.EarthquakeCount),
+                ("buildings_lost", "Buildings that collapsed in the last earthquake.", city => city.NaturalEvents.BuildingsLost),
+                ("earthquake_forecast", "True if an earthquake will strike at the start of next month. The forecast is never wrong.", city => city.NaturalEvents.EarthquakeForecast),
+                ("forecast_strength", "Strength of the earthquake coming next month, from 1 to 3. 0 if none is coming.", city => city.NaturalEvents.ForecastStrength),
+            ],
+            []),
     ];
 
     /// <summary>

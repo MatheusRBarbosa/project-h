@@ -114,6 +114,15 @@ public partial class CityStage : Node3D
     // The mouse button of the drag in progress (K5, K6), or None.
     private MouseButton _drag = MouseButton.None;
 
+    // Spec 049 C2 (D-172): a month step that reports an earthquake shakes the camera for ShakeSeconds of real time, by
+    // ShakePerDistance of the rig's distance at that moment, fading to nothing. View constants, not Tuning values.
+    private const double ShakeSeconds = 1.5;
+    private const double ShakePerDistance = 0.01;
+    private readonly RandomNumberGenerator _shakeRandom = new();
+    private double _shakeLeft;
+    private double _shakeSize;
+    private Vector3 _shakeOffset;
+
     public override void _EnterTree()
     {
         var window = GetWindow();
@@ -175,6 +184,10 @@ public partial class CityStage : Node3D
             _simulation.Step(_city.State);
             _window.Editor.MonthBegan();
             UpdateBuildings();
+            if (_city.State.NaturalEvents.Earthquake)
+            {
+                StartShake();
+            }
         };
         // The console shows what the program printed once per clock step, however many months it crossed.
         _clockBar.Advanced += _window.Editor.ShowConsole;
@@ -230,8 +243,39 @@ public partial class CityStage : Node3D
             }
         }
 
+        Shake(delta);
         PlaceCamera();
         UpdateCellLabel();
+    }
+
+    /// <summary>Spec 049 C2: starts (or restarts) the shake, its size fixed by the camera's distance now.</summary>
+    private void StartShake()
+    {
+        _shakeLeft = ShakeSeconds;
+        _shakeSize = ShakePerDistance * _rig.Distance;
+    }
+
+    /// <summary>
+    /// Spec 049 C2: the shake's offset for this frame, in a random direction, between half and all of the size scaled by
+    /// the real time left; none once the time is up. It is added where the camera is placed and never stored in the rig.
+    /// </summary>
+    private void Shake(double delta)
+    {
+        _shakeLeft = Mathf.Max(0, _shakeLeft - Mathf.Max(0, delta));
+        if (_shakeLeft <= 0)
+        {
+            _shakeOffset = Vector3.Zero;
+            return;
+        }
+
+        var direction = new Vector3(_shakeRandom.Randfn(), _shakeRandom.Randfn(), _shakeRandom.Randfn());
+        if (direction.LengthSquared() < 1e-6f)
+        {
+            direction = Vector3.Right;
+        }
+
+        var length = _shakeSize * (_shakeLeft / ShakeSeconds) * _shakeRandom.RandfRange(0.5f, 1f);
+        _shakeOffset = direction.Normalized() * (float)length;
     }
 
     /// <summary>
@@ -424,7 +468,8 @@ public partial class CityStage : Node3D
         var (x, y, z) = _rig.CameraPosition;
         var at = new Vector3((float)x, (float)y, (float)z);
         var focus = new Vector3((float)_rig.FocusX, 0, (float)_rig.FocusZ);
-        _camera.GlobalTransform = new Transform3D(Basis.Identity, at).LookingAt(focus, Vector3.Up);
+        // Spec 049 C2: the shake moves the camera and its focus together, so it keeps looking the same way.
+        _camera.GlobalTransform = new Transform3D(Basis.Identity, at + _shakeOffset).LookingAt(focus + _shakeOffset, Vector3.Up);
     }
 
     /// <summary>

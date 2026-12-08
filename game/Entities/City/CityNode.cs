@@ -266,6 +266,18 @@ public partial class CityNode : Node
 	/// </summary>
 	public int StartFire(int x, int z) => CitySimulation.StartFire(State, x, z);
 
+	/// <summary>
+	/// Spec 049 B6, for the Godot checks only: schedules an earthquake of that strength (1 to 3) for the next month step.
+	/// Nothing in the game calls it, and the player cannot.
+	/// </summary>
+	public void ScheduleEarthquake(int strength) => CitySimulation.ScheduleEarthquake(State, strength);
+
+	/// <summary>
+	/// Spec 049 B8, for the Godot checks only: turns the month step's chance events (the earthquake chance) on or off. The
+	/// game never turns them off by itself.
+	/// </summary>
+	public void SetChanceEventsOn(bool on) => State.ChanceEventsOn = on;
+
 	// The properties read State, so the script's default value of each is 0 to Godot; the inspector reverts the three tax
 	// rates to the city's starting value instead (spec 022 T2).
 	public override bool _PropertyCanRevert(StringName property) => IsTaxRate(property) || base._PropertyCanRevert(property);

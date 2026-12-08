@@ -490,4 +490,33 @@ public static class Tuning
 
     /// <summary>How near (in 20 m cells) a leisure place or a stop must be for the attraction bonus.</summary>
     public const int AttractionBonusReach = 5;
+
+    // Spec 049 table E: natural events.
+
+    /// <summary>Percent chance per month step that an earthquake is forecast for the next one (user).</summary>
+    public const int EarthquakeChance = 1;
+
+    /// <summary>Strength levels of an earthquake, drawn evenly from 1 (user).</summary>
+    public const int EarthquakeStrengthMax = 3;
+
+    /// <summary>Percent of the standing buildings that collapse, per strength level (3, 6, 9 %).</summary>
+    public const int EarthquakeCollapsePerStrength = 3;
+
+    /// <summary>Buildings that collapse at least, whenever one stands.</summary>
+    public const int EarthquakeMinCollapses = 1;
+
+    /// <summary>Fires an earthquake starts, per strength level (1, 2, 3).</summary>
+    public const int EarthquakeFiresPerStrength = 1;
+
+    /// <summary>Percent of the population joining the health queue, per strength level (1, 2, 3 %) (user, D-124).</summary>
+    public const int EarthquakeInjuredPerStrength = 1;
+
+    /// <summary>Demand points per collapsed building of the type (user).</summary>
+    public const double EarthquakeDemandSpike = 10;
+
+    /// <summary>Percent of the tourists kept away the month it strikes, per strength level (25, 50, 75 %) (user, D-124).</summary>
+    public const int EarthquakeTourismCutPerStrength = 25;
+
+    /// <summary>Month steps for tourism to recover, in equal steps (user).</summary>
+    public const int EarthquakeTourismMonths = 6;
 }

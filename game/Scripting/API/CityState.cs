@@ -64,9 +64,9 @@ public sealed class CityState
 
     /// <summary>
     /// Spec 049 B8 (host only, hidden from scripts, not saved): whether the month step draws chance events (Q3's earthquake
-    /// chance). True on a new CityState per the spec; the qa-agent's RED stub is a plain value with no default chosen.
+    /// chance). True on a new CityState; the game never turns it off by itself.
     /// </summary>
-    public bool ChanceEventsOn { get; set; }
+    public bool ChanceEventsOn { get; set; } = true;
 
     /// <summary>
     /// Spec 037 A1: the building grid (CityGrid.DefaultSize), owned by the city; the City stage draws from it. It follows

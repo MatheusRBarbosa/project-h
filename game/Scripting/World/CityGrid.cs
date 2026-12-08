@@ -232,17 +232,33 @@ public sealed class CityGrid
     /// (nothing changes) when no house stands there.
     /// </summary>
     internal bool RemoveHouseOn(int x, int z)
+        => HasHouseOn(x, z) && Remove(new GridCell(x, z));
+
+    /// <summary>
+    /// Spec 049 B2: the building on <paramref name="cell"/>, whatever its type and whether it stands on a chosen cell or
+    /// where the fill order put it, leaves the grid, so its cell is free. The caller lowers that type's count (and, for a
+    /// building on a chosen cell, removes its entry) at the same moment, so the next Sync neither rebuilds it nor removes
+    /// another. False (nothing changes) when nothing stands there.
+    /// </summary>
+    internal bool Remove(GridCell cell)
     {
-        var index = IndexOf(new GridCell(x, z));
+        var index = IndexOf(cell);
         if (index < 0 || !_occupied[index]) return false;
         var at = _placed.FindIndex(placed => placed.Index == index);
-        if (at < 0 || _placed[at].Type != BuildingType.Housing) return false;
+        if (at < 0) return false;
+
+        var type = _placed[at].Type;
+        if (_chosen[index] == type)
+        {
+            _chosen[index] = null;
+            _chosenCount[(int)type]--;
+        }
 
         _occupied[index] = false;
         if (index < _searchFrom) _searchFrom = index;
-        Mark(BuildingType.Housing, index, -1);
+        Mark(type, index, -1);
         _placed.RemoveAt(at);
-        _placedCount[(int)BuildingType.Housing]--;
+        _placedCount[(int)type]--;
         _snapshot = null;
         return true;
     }

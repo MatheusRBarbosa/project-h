@@ -69,19 +69,22 @@ public partial class ModuleBoxes : GridContainer
     }
 
     /// <summary>
-    /// A card (spec 039 G3, D-167): the module name over a hairline, fixed at the top, then one row per variable (name
+    /// A card (spec 039 G3, D-167; spec 049 D2): the module name over a hairline, fixed at the top, then one row per variable (name
     /// left, value right) in a vertical scroll area that fills the rest of the box. The box's size never depends on its
     /// rows: the grid shares the space equally and the scroll area takes what is left.
     /// </summary>
     private PanelContainer CreateBox(ModuleInfo module)
     {
+        // Spec 049 D2 (D-174): the box's padding is ModuleBox's, and its BoxStack keeps the title, the hairline and the
+        // rows 2 apart.
         var box = new PanelContainer
         {
+            ThemeTypeVariation = "ModuleBox",
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
             SizeFlagsVertical = SizeFlags.ExpandFill,
         };
 
-        var content = new VBoxContainer { ThemeTypeVariation = "TightList" };
+        var content = new VBoxContainer { Name = "BoxStack", ThemeTypeVariation = "BoxStack" };
         box.AddChild(content);
         content.AddChild(new Label { Text = module.Name, ThemeTypeVariation = "BoxTitle" });
         content.AddChild(new HSeparator());
