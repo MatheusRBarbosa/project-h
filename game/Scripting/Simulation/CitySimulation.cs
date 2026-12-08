@@ -141,7 +141,7 @@ public sealed class CitySimulation
             if (entry >= 0) placements.RemoveAt(entry);
         }
 
-        city.Grid.Remove(building.Cell);
+        city.Grid.Remove(building.Cell, RuinKind.Rubble);
         switch (building.Type)
         {
             case BuildingType.Housing: city.Housing.BuildingCount = Math.Max(0, city.Housing.BuildingCount - 1); break;

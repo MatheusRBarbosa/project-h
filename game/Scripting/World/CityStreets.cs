@@ -63,7 +63,10 @@ public static class CityStreets
         return crossings.AsReadOnly();
     }
 
-    /// <summary>B3: the streets of the grid's placed buildings; counted but unplaced buildings build nothing.</summary>
+    /// <summary>
+    /// B3: the streets of the grid's placed buildings; counted but unplaced buildings build nothing. Spec 065 R9: a ruin
+    /// counts as something standing in its block until a new building takes its cell.
+    /// </summary>
     public static IReadOnlyList<StreetSegment> Segments(CityGrid grid) => Segments(TakenCells(grid));
 
     public static IReadOnlyList<GridCorner> Crossings(CityGrid grid) => Crossings(TakenCells(grid));
@@ -71,7 +74,7 @@ public static class CityStreets
     private static IEnumerable<GridCell> TakenCells(CityGrid grid)
     {
         ArgumentNullException.ThrowIfNull(grid);
-        return grid.Buildings.Select(building => building.Cell);
+        return grid.Buildings.Select(building => building.Cell).Concat(grid.Ruins.Select(ruin => ruin.Cell));
     }
 
     /// <summary>The built blocks, each once, sorted by Z then X so the result does not depend on the cells' order.</summary>

@@ -66,9 +66,25 @@ public partial class CityStage : Node3D
     private readonly Dictionary<PlacedBuilding, Node3D> _buildingNodes = new();
     private readonly Dictionary<BuildingType, PackedScene> _models = new();
 
-    // The grid's snapshot of placed buildings last drawn: a new snapshot means the grid changed, whoever synced it (the
-    // view, a script method or the month step).
-    private IReadOnlyList<PlacedBuilding>? _drawnBuildings;
+    // The grid's version last drawn: a new version means the grid changed, whoever changed it (the view, a script method,
+    // a fire or the month step). Spec 065 R7: ruins appearing or going included.
+    private int? _drawnVersion;
+
+    // Spec 065 R10: one ruin model per ruin of the grid under %Ruins; a ruin that stays keeps its node. Look only.
+    private const string RubbleModelPath = "res://assets/models/effects/ruin_rubble.glb";
+    private const string CharredHouseModelPath = "res://assets/models/effects/ruin_burnt_house.glb";
+    private readonly Dictionary<Ruin, Node3D> _ruinNodes = new();
+    private PackedScene _rubbleModel = null!;
+    private PackedScene _charredHouseModel = null!;
+    private Node3D _ruins = null!;
+
+    // Spec 065 R11: a dust cloud over every new rubble pile, played once at normal speed and freed when its animation
+    // ends, counted in real time whatever the clock does. Look only.
+    private const string DustModelPath = "res://assets/models/effects/effect_dust.glb";
+    private static readonly StringName DustAnimation = "Scene";
+    private readonly List<(Node3D Node, double Left)> _dustClouds = new();
+    private PackedScene _dustModel = null!;
+    private Node3D _dust = null!;
 
     // Spec 064: a new building shows a construction site for a few seconds of real time first. Look only (A3).
     private const string SiteModelPath = "res://assets/models/effects/site_construction.glb";
@@ -145,6 +161,8 @@ public partial class CityStage : Node3D
         _city = GetNode<CityNode>("%City");
         _buildings = GetNode<Node3D>("%Buildings");
         _streets = GetNode<Node3D>("%Streets");
+        _ruins = GetNode<Node3D>("%Ruins");
+        _dust = GetNode<Node3D>("%Dust");
         _districtOverlay = GetNode<DistrictOverlay>("%DistrictOverlay");
         _telecomOverlay = GetNode<TelecomOverlay>("%TelecomOverlay");
         _transportOverlay = GetNode<TransportOverlay>("%TransportOverlay");
@@ -162,6 +180,9 @@ public partial class CityStage : Node3D
         }
 
         _siteModel = GD.Load<PackedScene>(SiteModelPath);
+        _rubbleModel = GD.Load<PackedScene>(RubbleModelPath);
+        _charredHouseModel = GD.Load<PackedScene>(CharredHouseModelPath);
+        _dustModel = GD.Load<PackedScene>(DustModelPath);
         _flameModel = GD.Load<PackedScene>(FlameModelPath);
         _roofHeight = RoofHeight(_models[BuildingType.Housing]);
         _fires = new Node3D { Name = "Fires" };
@@ -230,6 +251,7 @@ public partial class CityStage : Node3D
 
         UpdateBuildings();
         TurnVanes(delta);
+        AgeDust(delta);
 
         if (CameraKeysAllowed())
         {
@@ -491,8 +513,8 @@ public partial class CityStage : Node3D
         var grid = _city.State.Grid;
         grid.Sync(_city.State);
         UpdateFires();
-        var changed = !ReferenceEquals(grid.Buildings, _drawnBuildings);
-        _drawnBuildings = grid.Buildings;
+        var changed = grid.Version != _drawnVersion;
+        _drawnVersion = grid.Version;
         if (changed)
         {
             _sites.Track(grid.Buildings, built);
@@ -546,6 +568,94 @@ public partial class CityStage : Node3D
         if (changed)
         {
             UpdateStreets(grid);
+            UpdateRuins(grid);
+        }
+    }
+
+    /// <summary>
+    /// Spec 065 R10, R11: makes %Ruins match the grid's ruins, one model per ruin at its cell's centre, unturned, scale 1.
+    /// A ruin that stays keeps its node. A rubble pile that appears gets a dust cloud on the same spot in %Dust. A ruin the
+    /// stage never saw (replaced before this refresh, R12) is never drawn.
+    /// </summary>
+    private void UpdateRuins(CityGrid grid)
+    {
+        var standing = new HashSet<Ruin>(grid.Ruins);
+        foreach (var (ruin, node) in _ruinNodes.ToList())
+        {
+            if (standing.Contains(ruin))
+            {
+                continue;
+            }
+
+            _ruins.RemoveChild(node);
+            node.QueueFree();
+            _ruinNodes.Remove(ruin);
+        }
+
+        foreach (var ruin in grid.Ruins)
+        {
+            if (_ruinNodes.ContainsKey(ruin))
+            {
+                continue;
+            }
+
+            var (x, z) = CityLayout.CellCentre(ruin.Cell);
+            var at = new Transform3D(Basis.Identity, new Vector3((float)x, 0, (float)z));
+            var node = (ruin.Kind == RuinKind.Rubble ? _rubbleModel : _charredHouseModel).Instantiate<Node3D>();
+            node.Transform = at;
+            _ruins.AddChild(node);
+            _ruinNodes[ruin] = node;
+            if (ruin.Kind == RuinKind.Rubble)
+            {
+                AddDust(at);
+            }
+        }
+    }
+
+    /// <summary>Spec 065 R11: a dust cloud at <paramref name="at"/>, its animation played once from the start at normal speed.</summary>
+    private void AddDust(Transform3D at)
+    {
+        var cloud = _dustModel.Instantiate<Node3D>();
+        cloud.Transform = at;
+        _dust.AddChild(cloud);
+        var life = 0.0;
+        foreach (var child in cloud.FindChildren("*", nameof(AnimationPlayer), true, false))
+        {
+            if (child is not AnimationPlayer player || !player.HasAnimation(DustAnimation))
+            {
+                continue;
+            }
+
+            var animation = player.GetAnimation(DustAnimation);
+            animation.LoopMode = Animation.LoopModeEnum.None;
+            player.SpeedScale = 1;
+            player.Play(DustAnimation);
+            player.Seek(0, true);
+            life = Mathf.Max(life, animation.Length);
+        }
+
+        _dustClouds.Add((cloud, life));
+    }
+
+    /// <summary>Spec 065 R11: counts each dust cloud's life in real time, paused clock or not, and frees it once its animation has ended.</summary>
+    private void AgeDust(double delta)
+    {
+        for (var i = _dustClouds.Count - 1; i >= 0; i--)
+        {
+            var (cloud, left) = _dustClouds[i];
+            left -= delta;
+            if (left > 0 && IsInstanceValid(cloud))
+            {
+                _dustClouds[i] = (cloud, left);
+                continue;
+            }
+
+            _dustClouds.RemoveAt(i);
+            if (IsInstanceValid(cloud))
+            {
+                _dust.RemoveChild(cloud);
+                cloud.QueueFree();
+            }
         }
     }
 

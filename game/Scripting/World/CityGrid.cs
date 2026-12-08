@@ -48,6 +48,9 @@ public sealed class CityGrid
     private readonly int[] _chosenUnplaced = new int[TypeCount]; // given a cell outside the grid or already taken
     private int _searchFrom;                      // no free cell exists before this fill-order index
     private ReadOnlyCollection<PlacedBuilding>? _snapshot;
+    private readonly List<Ruin> _ruins = [];      // spec 065 R4: oldest first, at most one per cell
+    private ReadOnlyCollection<Ruin>? _ruinSnapshot;
+    private int _version;
 
     /// <summary>ArgumentOutOfRangeException unless <paramref name="size"/> is odd and at least 1.</summary>
     public CityGrid(int size = DefaultSize)
@@ -71,13 +74,22 @@ public sealed class CityGrid
         _snapshot ??= Array.AsReadOnly(_placed.Select(p => new PlacedBuilding(p.Type, _order[p.Index])).ToArray());
 
     /// <summary>Spec 065 R4: the ruins on the grid, oldest first, at most one per cell; a read-only snapshot.</summary>
-    public IReadOnlyList<Ruin> Ruins => throw new NotImplementedException();
+    public IReadOnlyList<Ruin> Ruins => _ruinSnapshot ??= Array.AsReadOnly(_ruins.ToArray());
 
     /// <summary>Spec 065 R4: the kind of the ruin on <paramref name="cell"/>; null when none stands there or the cell is beyond the grid.</summary>
-    public RuinKind? RuinAt(GridCell cell) => throw new NotImplementedException();
+    public RuinKind? RuinAt(GridCell cell)
+    {
+        if (IndexOf(cell) < 0) return null;
+        foreach (var ruin in _ruins)
+        {
+            if (ruin.Cell == cell) return ruin.Kind;
+        }
+
+        return null;
+    }
 
     /// <summary>Spec 065 R7: rises whenever the grid changes, a ruin appearing or going included.</summary>
-    public int Version => throw new NotImplementedException();
+    public int Version => _version;
 
     public int PlacedCount(BuildingType type) => _placedCount[(int)type];
 
@@ -177,6 +189,7 @@ public sealed class CityGrid
                 };
                 if (index < 0) break;
                 _occupied[index] = true;
+                ClearRuin(index);
                 Mark(type, index, 1);
                 _placed.Add((type, index));
                 _unplacedCount[t]--;
@@ -185,7 +198,7 @@ public sealed class CityGrid
             }
         }
 
-        if (changed) _snapshot = null;
+        if (changed) Changed();
         return changed;
     }
 
@@ -241,7 +254,7 @@ public sealed class CityGrid
     /// (nothing changes) when no house stands there.
     /// </summary>
     internal bool RemoveHouseOn(int x, int z)
-        => HasHouseOn(x, z) && Remove(new GridCell(x, z));
+        => HasHouseOn(x, z) && Remove(new GridCell(x, z), RuinKind.CharredHouse);
 
     /// <summary>
     /// Spec 049 B2: the building on <paramref name="cell"/>, whatever its type and whether it stands on a chosen cell or
@@ -249,7 +262,7 @@ public sealed class CityGrid
     /// building on a chosen cell, removes its entry) at the same moment, so the next Sync neither rebuilds it nor removes
     /// another. False (nothing changes) when nothing stands there.
     /// </summary>
-    internal bool Remove(GridCell cell)
+    internal bool Remove(GridCell cell, RuinKind? leaves = null)
     {
         var index = IndexOf(cell);
         if (index < 0 || !_occupied[index]) return false;
@@ -268,8 +281,30 @@ public sealed class CityGrid
         Mark(type, index, -1);
         _placed.RemoveAt(at);
         _placedCount[(int)type]--;
-        _snapshot = null;
+        if (leaves is { } kind)
+        {
+            ClearRuin(index);
+            _ruins.Add(new Ruin(cell, kind));
+            _ruinSnapshot = null;
+        }
+
+        Changed();
         return true;
+    }
+
+    /// <summary>Spec 065 R6: a building moving onto the cell at that fill-order index takes the place of its ruin, if any.</summary>
+    private void ClearRuin(int index)
+    {
+        if (_ruins.Count == 0) return;
+        var cell = _order[index];
+        if (_ruins.RemoveAll(ruin => ruin.Cell == cell) > 0) _ruinSnapshot = null;
+    }
+
+    /// <summary>Spec 065 R7: the buildings or the ruins changed.</summary>
+    private void Changed()
+    {
+        _snapshot = null;
+        _version = _version == int.MaxValue ? 1 : _version + 1;
     }
 
     /// <summary>Spec 042 B: the cells of the fire stations on this grid, in the order they were placed.</summary>
@@ -380,6 +415,7 @@ public sealed class CityGrid
             }
 
             _occupied[index] = true;
+            ClearRuin(index);
             _chosen[index] = type;
             Mark(type, index, 1);
             _placed.Add((type, index));

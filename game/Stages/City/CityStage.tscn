@@ -127,6 +127,12 @@ script = ExtResource("5_districts")
 [node name="Buildings" type="Node3D" parent="."]
 unique_name_in_owner = true
 
+[node name="Ruins" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Dust" type="Node3D" parent="."]
+unique_name_in_owner = true
+
 [node name="TelecomOverlay" type="Node3D" parent="."]
 unique_name_in_owner = true
 script = ExtResource("7_telecom")
