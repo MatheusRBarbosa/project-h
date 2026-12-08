@@ -223,6 +223,29 @@ public partial class CityNode : Node
 	[Export(PropertyHint.Range, WholeRange)]
 	public int EmergencyStaffCount { get => State.Emergency.StaffCount; set => State.Emergency.StaffCount = value; }
 
+	// Spec 043 E2: the types and hints of their Health counterparts. Levels and students stay hidden in State.Education.
+	[ExportGroup("Education")]
+	[Export]
+	public double EducationCapacity { get => State.Education.Capacity; set => State.Education.Capacity = Plain(value, EducationCapacity); }
+
+	[Export(PropertyHint.Range, WholeRange)]
+	public int EducationBasicSchools { get => State.Education.BasicSchools; set => State.Education.BasicSchools = value; }
+
+	[Export(PropertyHint.Range, WholeRange)]
+	public int EducationMiddleSchools { get => State.Education.MiddleSchools; set => State.Education.MiddleSchools = value; }
+
+	[Export(PropertyHint.Range, WholeRange)]
+	public int EducationAdvancedSchools { get => State.Education.AdvancedSchools; set => State.Education.AdvancedSchools = value; }
+
+	[Export(PropertyHint.Range, WholeRange)]
+	public int EducationBasicTeachers { get => State.Education.BasicTeachers; set => State.Education.BasicTeachers = value; }
+
+	[Export(PropertyHint.Range, WholeRange)]
+	public int EducationMiddleTeachers { get => State.Education.MiddleTeachers; set => State.Education.MiddleTeachers = value; }
+
+	[Export(PropertyHint.Range, WholeRange)]
+	public int EducationAdvancedTeachers { get => State.Education.AdvancedTeachers; set => State.Education.AdvancedTeachers = value; }
+
 	/// <summary>
 	/// Spec 041 Contract, for the Godot checks only: starts a fire on the house at cell (x, z) of the city's grid as last
 	/// synced and returns the new incident's id, or 0. Nothing in the game calls it, and the player cannot.

@@ -41,6 +41,9 @@ public partial class CityStage : Node3D
         [BuildingType.PoliceStation] = "res://assets/models/buildings/building_police_station.glb",
         [BuildingType.Prison] = "res://assets/models/buildings/building_prison.glb",
         [BuildingType.FireStation] = "res://assets/models/buildings/building_fire_station.glb",
+        [BuildingType.School] = "res://assets/models/buildings/building_school.glb",
+        [BuildingType.HighSchool] = "res://assets/models/buildings/building_high_school.glb",
+        [BuildingType.University] = "res://assets/models/buildings/building_university.glb",
     };
 
     // Spec 041 G2: a flame marker on the roof of the house of every active fire, under %Fires; spec 042 F2 scales it by stage. Look only.

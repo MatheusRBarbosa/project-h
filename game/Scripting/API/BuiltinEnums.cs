@@ -6,7 +6,7 @@ namespace ProjectH.Scripting.API;
 public sealed record EnumInfo(string Name, IReadOnlyList<string> Members);
 
 /// <summary>
-/// The language's built-in enums, TaxType and ServiceType (spec 020), ZoneType (spec 033) and SurplusMode (spec 035). Usable in every file without an import; their
+/// The language's built-in enums, TaxType and ServiceType (spec 020), ZoneType (spec 033), SurplusMode (spec 035) and EducationLevel (spec 043). Usable in every file without an import; their
 /// names are reserved. This is the one place their members and descriptions are written.
 /// </summary>
 public static class BuiltinEnums
@@ -15,6 +15,7 @@ public static class BuiltinEnums
     internal const string ServiceType = "ServiceType";
     internal const string ZoneType = "ZoneType";
     internal const string SurplusMode = "SurplusMode";
+    internal const string EducationLevel = "EducationLevel";
 
     // Each enum and member carries its description: spec 020 N7, drafted under D-042 / D-064.
     private static readonly BuiltinEnum[] Ordered =
@@ -50,11 +51,20 @@ public static class BuiltinEnums
                 ("WASTE", "Left-over utility is not used and is lost."),
                 ("SELL", "Left-over utility is sold at Economy.utility_export_price."),
             ]),
+        new(
+            EducationLevel,
+            "The levels of education, from none to advanced.",
+            [
+                ("NONE", "No education: where the founding people start, and half of all newcomers. No school teaches it."),
+                ("BASIC", "Basic education, taught at schools."),
+                ("MIDDLE", "Middle education, taught at high schools. Needs basic first."),
+                ("ADVANCED", "Advanced education, taught at universities. Needs middle first."),
+            ]),
     ];
 
     private static readonly Dictionary<string, BuiltinEnum> ByName = Ordered.ToDictionary(item => item.Info.Name, StringComparer.Ordinal);
 
-    /// <summary>TaxType, ServiceType, ZoneType, then SurplusMode, members in N1 order. Read-only.</summary>
+    /// <summary>TaxType, ServiceType, ZoneType, SurplusMode, then EducationLevel, members in N1 order. Read-only.</summary>
     public static IReadOnlyList<EnumInfo> All { get; } = Array.AsReadOnly(Ordered.Select(item => item.Info).ToArray());
 
     /// <summary>N7. Case-sensitive. ArgumentNullException for null; ArgumentException for an unknown enum.</summary>

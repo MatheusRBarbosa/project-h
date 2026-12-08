@@ -53,7 +53,7 @@ internal sealed class Suggester
     }
 
     /// <summary>Spec 021 A8: the position is an A4 position and the word being typed is empty.</summary>
-    public bool OpensList() => Prepare() is { } before && _wordStart == _column && OptionsEnum(before) is not null;
+    public bool OpensList() => Prepare() is { } before && _wordStart == _column && OptionsMethod(before)?.FirstArgumentEnum is not null;
 
     /// <summary>
     /// The pieces of the line before the word being typed, with the place worked out (S4); null where nothing is
@@ -108,9 +108,9 @@ internal sealed class Suggester
         }
 
         // Spec 021 A4: the first argument of a method that takes an enum gets exactly the enum's values, in full.
-        if (OptionsEnum(before) is { } options)
+        if (OptionsMethod(before) is { FirstArgumentEnum: { } options } method)
         {
-            foreach (var member in MembersOf(options))
+            foreach (var member in method.FirstArgumentMembers ?? MembersOf(options))
             {
                 Add($"{options}.{member}", SuggestionKind.EnumMember, description: BuiltinEnums.Describe(options, member));
             }
@@ -191,11 +191,11 @@ internal sealed class Suggester
     }
 
     /// <summary>
-    /// Spec 021 A4: the enum whose values the word being typed can be, when it is the first argument of a call
-    /// Module.method( on this line (only spaces after the bracket), Module being a module this file imports and the
-    /// method one whose first argument takes an enum. Null anywhere else.
+    /// Spec 021 A4: the method whose first argument the word being typed is, in a call Module.method( on this line (only
+    /// spaces after the bracket), Module being a module this file imports. Its FirstArgumentEnum (and, spec 043 E4, its
+    /// FirstArgumentMembers) give what the word can be. Null anywhere else.
     /// </summary>
-    private string? OptionsEnum(List<Piece> before)
+    private CityMethod? OptionsMethod(List<Piece> before)
     {
         var count = before.Count;
         if (count < 4 || !before[^1].Is("(") || !before[^2].IsName || !before[^3].Is(".") || !before[^4].IsName
@@ -221,7 +221,7 @@ internal sealed class Suggester
         return CityModules.ByName.TryGetValue(moduleName, out var module)
             && Imports.Contains(moduleName)
             && module.Methods.TryGetValue(before[^2].Text, out var method)
-                ? method.FirstArgumentEnum
+                ? method
                 : null;
     }
 

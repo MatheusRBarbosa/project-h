@@ -12,7 +12,8 @@ namespace ProjectH.Scripting.World;
 /// Spec 037: the city owns one (<see cref="CityState.Grid"/>); towers stand on the cells the code chose, placed before
 /// every fill-order building. Spec 040 G1 (D-116): police stations take the first free cell, ignoring districts; a prison
 /// takes the first free cell among the 8 around any police station, and waits unplaced while there is none. Spec 041 G1:
-/// fire stations, placed after prisons, take the first free cell, ignoring districts.
+/// fire stations, placed after prisons, take the first free cell, ignoring districts. Spec 043 E1: so do schools, high
+/// schools and universities, in that order after fire stations.
 /// </summary>
 public sealed class CityGrid
 {
@@ -22,6 +23,7 @@ public sealed class CityGrid
         [
             BuildingType.Housing, BuildingType.Commercial, BuildingType.Industry, BuildingType.Health, BuildingType.UtilityPlant,
             BuildingType.Office, BuildingType.PoliceStation, BuildingType.Prison, BuildingType.FireStation,
+            BuildingType.School, BuildingType.HighSchool, BuildingType.University,
         ];
 
     private static readonly Dictionary<int, IReadOnlyList<GridCell>> FillOrders = new();
@@ -86,6 +88,9 @@ public sealed class CityGrid
         targets[(int)BuildingType.PoliceStation] = Math.Max(0, state.Security.BuildingCount);
         targets[(int)BuildingType.Prison] = Math.Max(0, state.Security.PrisonCount);
         targets[(int)BuildingType.FireStation] = Math.Max(0, state.Emergency.BuildingCount);
+        targets[(int)BuildingType.School] = Math.Max(0, state.Education.BasicSchools);
+        targets[(int)BuildingType.HighSchool] = Math.Max(0, state.Education.MiddleSchools);
+        targets[(int)BuildingType.University] = Math.Max(0, state.Education.AdvancedSchools);
 
         var changed = RemoveTowers(state.Telecom);
 
@@ -140,7 +145,8 @@ public sealed class CityGrid
             {
                 var index = type switch
                 {
-                    BuildingType.Health or BuildingType.PoliceStation or BuildingType.FireStation => FirstFree(),
+                    BuildingType.Health or BuildingType.PoliceStation or BuildingType.FireStation
+                        or BuildingType.School or BuildingType.HighSchool or BuildingType.University => FirstFree(),
                     BuildingType.Prison => FirstFreeNextToStation(),
                     BuildingType.UtilityPlant => FirstFreeAwayFrom(_housesNear),
                     BuildingType.Housing when zoning is null => FirstFreeAwayFrom(_plantsNear),
@@ -208,8 +214,29 @@ public sealed class CityGrid
     }
 
     /// <summary>Spec 042 B: the cells of the fire stations on this grid, in the order they were placed.</summary>
-    internal IReadOnlyList<GridCell> FireStationCells()
-        => _placed.Where(placed => placed.Type == BuildingType.FireStation).Select(placed => _order[placed.Index]).ToArray();
+    internal IReadOnlyList<GridCell> FireStationCells() => CellsOf(BuildingType.FireStation);
+
+    /// <summary>The cells of the buildings of one type on this grid, in the order they were placed.</summary>
+    internal IReadOnlyList<GridCell> CellsOf(BuildingType type)
+        => _placed.Where(placed => placed.Type == type).Select(placed => _order[placed.Index]).ToArray();
+
+    /// <summary>
+    /// Spec 043 B3 (the coverage rule of spec 056, Telecom's circle): the houses on this grid whose cell centre is at most
+    /// <paramref name="radius"/> cells from <paramref name="cell"/>'s.
+    /// </summary>
+    internal int HousesWithin(GridCell cell, int radius)
+    {
+        var reach = (long)radius * radius;
+        var houses = 0;
+        foreach (var (type, index) in _placed)
+        {
+            if (type != BuildingType.Housing) continue;
+            long dx = _order[index].X - cell.X, dz = _order[index].Z - cell.Z;
+            if (dx * dx + dz * dz <= reach) houses++;
+        }
+
+        return houses;
+    }
 
     /// <summary>The number of cells; fill-order indices run from 0 to CellCount - 1.</summary>
     internal int CellCount => _order.Count;

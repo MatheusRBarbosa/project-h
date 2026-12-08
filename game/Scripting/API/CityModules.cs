@@ -73,16 +73,24 @@ internal sealed record CityMethod
     {
     }
 
-    private CityMethod(string[] parameters, string? firstArgumentEnum, Func<CityState, IReadOnlyList<object?>, object?> run)
+    private CityMethod(string[] parameters, string? firstArgumentEnum, Func<CityState, IReadOnlyList<object?>, object?> run, IReadOnlyList<string>? firstArgumentMembers = null)
     {
         Parameters = Array.AsReadOnly(parameters);
         Run = run;
         FirstArgumentEnum = firstArgumentEnum;
+        FirstArgumentMembers = firstArgumentMembers;
     }
 
     /// <summary>A method whose result is any value of the language (a number, a bool), not only whether it did its job.</summary>
     public static CityMethod Returning(string[] parameters, Func<CityState, IReadOnlyList<object?>, object?> run)
         => new(parameters, null, run);
+
+    /// <summary>
+    /// A method whose first argument takes only some members of a built-in enum (spec 043 E4: the taught levels); the
+    /// editor offers exactly those. Its result is any value of the language.
+    /// </summary>
+    public static CityMethod Taking(string[] parameters, string enumName, IReadOnlyList<string> members, Func<CityState, IReadOnlyList<object?>, object?> run)
+        => new(parameters, enumName, run, Array.AsReadOnly(members.ToArray()));
 
     public IReadOnlyList<string> Parameters { get; }
 
@@ -97,13 +105,19 @@ internal sealed record CityMethod
     /// <summary>The built-in enum whose values the first argument takes (spec 020 N6), offered by the editor (spec 021 A4); null for none.</summary>
     public string? FirstArgumentEnum { get; }
 
+    /// <summary>The members of <see cref="FirstArgumentEnum"/> the first argument takes; null for all of them.</summary>
+    public IReadOnlyList<string>? FirstArgumentMembers { get; }
+
     /// <summary>Runs the method on the city with its arguments; the result is a value of the language.</summary>
     public Func<CityState, IReadOnlyList<object?>, object?> Run { get; }
 }
 
-/// <summary>The built-in city modules of spec 006 (Administration, spec 033, Utilities, spec 035, Telecom, spec 037, Offices, spec 039, Security, spec 040, and Emergency, spec 041), by name, and their description for hosts (spec 007).</summary>
+/// <summary>The built-in city modules of spec 006 (Administration, spec 033, Utilities, spec 035, Telecom, spec 037, Offices, spec 039, Security, spec 040, Emergency, spec 041, and Education, spec 043), by name, and their description for hosts (spec 007).</summary>
 public static class CityModules
 {
+    /// <summary>Spec 043 B5: the levels a school teaches, as the player writes them, in order. Declared before Ordered, which uses it.</summary>
+    private static readonly string[] TaughtLevels = ["BASIC", "MIDDLE", "ADVANCED"];
+
     /// <summary>The modules in the order of spec 006 M1. Everything else here is built from this list.</summary>
     private static readonly CityModule[] Ordered = Create();
 
@@ -412,7 +426,132 @@ public static class CityModules
                 ("incident_has_truck", "Whether a fire truck is on its way to this emergency or fighting it.",
                     Incident("incident_has_truck", "id", (emergency, id) => emergency.Find(id)?.HasTruck ?? false)),
             ]),
+        new CityModule(
+            "Education",
+            "The city's schools: basic at schools, middle at high schools, advanced at universities. Each takes months of study.",
+            [
+                ("education_level", "The city's education level, from 0 (nobody has studied) to 100 (everyone has finished university).", city => city.Education.EducationLevelIndex),
+                ("uneducated", "People with no education.", city => city.Education.Uneducated),
+                ("basic_educated", "People whose highest finished level is basic.", city => city.Education.BasicEducated),
+                ("middle_educated", "People whose highest finished level is middle.", city => city.Education.MiddleEducated),
+                ("advanced_educated", "People who have finished university.", city => city.Education.AdvancedEducated),
+                ("capacity", "How hard the schools work, as a percentage. It follows the utility supply.", city => city.Education.Capacity),
+                ("building_count", "Number of schools of all levels.", city => city.Education.BuildingCount),
+                ("staff_count", "Teachers employed in all schools.", city => city.Education.StaffCount),
+                ("graduates", "People who finished a level at the start of this month.", city => city.Education.Graduates),
+                ("operational_cost", "What the schools cost each month in teachers' salaries.", city => city.Education.OperationalCost),
+            ],
+            [
+                ("build_school", "Builds a school (BASIC), high school (MIDDLE) or university (ADVANCED). Returns false if the budget is too small.",
+                    Level("build_school", BuildSchool)),
+                ("remove_school", "Removes one school of the given level. Returns false if there is none. Students who no longer fit lose their place.",
+                    Level("remove_school", RemoveSchool)),
+                ("hire_staff", "Hires a teacher for the given level when its schools have room and someone is unemployed. Returns false otherwise.",
+                    Level("hire_staff", HireTeacher)),
+                ("fire_staff", "Lets one teacher of the given level go. Returns false if there is none.",
+                    Level("fire_staff", FireTeacher)),
+                ("schools", "Number of schools of the given level.",
+                    Level("schools", (city, level) => (double)city.Education.SchoolsOf(level))),
+                ("seats", "How many students the teachers of the given level can take.",
+                    Level("seats", (city, level) =>
+                    {
+                        city.Grid.Sync(city);
+                        return (double)city.Education.Seats(level);
+                    })),
+                ("students", "People studying for the given level right now.",
+                    Level("students", (city, level) => (double)city.Education.StudentsOf(level).Count)),
+                ("teachers", "Teachers of the given level.",
+                    Level("teachers", (city, level) => (double)city.Education.TeachersOf(level))),
+                ("school_cost", "What one school of the given level costs to build.",
+                    Level("school_cost", (_, level) => SchoolCost(level))),
+            ]),
     ];
+
+    /// <summary>
+    /// Spec 043 B5: an Education method taking one taught level (EducationLevel.BASIC, MIDDLE or ADVANCED); anything else is
+    /// an error naming the method and the three levels, before anything changes.
+    /// </summary>
+    private static CityMethod Level(string name, Func<CityState, EducationLevel, object?> work)
+        => CityMethod.Taking(["level"], BuiltinEnums.EducationLevel, TaughtLevels, (city, arguments) =>
+        {
+            var level = arguments[0] is EnumValue { Enum: BuiltinEnums.EducationLevel } value
+                ? Array.IndexOf(TaughtLevels, value.Member)
+                : -1;
+            if (level < 0)
+            {
+                var options = string.Join(", ", TaughtLevels[..^1].Select(member => $"{BuiltinEnums.EducationLevel}.{member}"))
+                    + $" or {BuiltinEnums.EducationLevel}.{TaughtLevels[^1]}";
+                throw new BuiltinException($"'{name}' needs a level that schools teach: {options}, but it was given {Given(arguments[0])}.");
+            }
+
+            return work(city, (EducationLevel)(level + 1));
+        });
+
+    /// <summary>Spec 043 B5: what one school of that level costs.</summary>
+    private static double SchoolCost(EducationLevel level) => level switch
+    {
+        EducationLevel.Basic => Tuning.BasicSchoolCost,
+        EducationLevel.Middle => Tuning.HighSchoolCost,
+        _ => Tuning.UniversityCost,
+    };
+
+    /// <summary>Education.build_school(level) (spec 043 B5): one school of that level for its cost, when the budget holds it.</summary>
+    private static object? BuildSchool(CityState city, EducationLevel level)
+    {
+        var cost = SchoolCost(level);
+        var schools = city.Education.SchoolsOf(level);
+        if (schools >= int.MaxValue || !(city.Economy.Budget >= cost))
+        {
+            return false;
+        }
+
+        city.Economy.Budget -= cost;
+        city.Education.SetSchools(level, Math.Max(0, schools) + 1);
+        return true;
+    }
+
+    /// <summary>Education.remove_school(level) (spec 043 B5): one school of that level fewer, no money back; false at 0.</summary>
+    private static object? RemoveSchool(CityState city, EducationLevel level)
+    {
+        var schools = city.Education.SchoolsOf(level);
+        if (schools <= 0)
+        {
+            return false;
+        }
+
+        city.Education.SetSchools(level, schools - 1);
+        return true;
+    }
+
+    /// <summary>
+    /// Education.hire_staff(level) (spec 043 B5): one more teacher of that level only when a teacher job of that level is free
+    /// (teachers &lt; schools x TeachersPerSchool) and someone is unemployed.
+    /// </summary>
+    private static object? HireTeacher(CityState city, EducationLevel level)
+    {
+        long teachers = city.Education.TeachersOf(level);
+        var jobs = (long)city.Education.SchoolsOf(level) * Tuning.TeachersPerSchool;
+        if (teachers >= jobs || CitySimulation.Unemployed(city) <= 0 || teachers >= int.MaxValue)
+        {
+            return false;
+        }
+
+        city.Education.SetTeachers(level, (int)Math.Max(0, teachers + 1));
+        return true;
+    }
+
+    /// <summary>Education.fire_staff(level) (spec 043 B5): one teacher of that level fewer; false at 0.</summary>
+    private static object? FireTeacher(CityState city, EducationLevel level)
+    {
+        var teachers = city.Education.TeachersOf(level);
+        if (teachers <= 0)
+        {
+            return false;
+        }
+
+        city.Education.SetTeachers(level, teachers - 1);
+        return true;
+    }
 
     /// <summary>
     /// Spec 041 C1: an Emergency method with the dispatch check right before it (so it answers for the grid as last synced)

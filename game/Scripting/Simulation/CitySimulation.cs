@@ -3,7 +3,7 @@ using ProjectH.Scripting.API;
 namespace ProjectH.Scripting.Simulation;
 
 /// <summary>
-/// The month step of docs/modules.md section 3. Spec 035 adds item E (utility) before M0; spec 037 item T (telecom) between M2 and M3; spec 040 item S (security) right after M4; spec 041 item F (fire service) right after S. Spec 016 builds M0, M4 to M8 and the Commercial and Industry part of
+/// The month step of docs/modules.md section 3. Spec 035 adds item E (utility) before M0; spec 037 item T (telecom) between M2 and M3; spec 040 item S (security) right after M4; spec 041 item F (fire service) right after S; spec 043 item D (learning) right after M1. Spec 016 builds M0, M4 to M8 and the Commercial and Industry part of
 /// M11; spec 018 builds M2 and M3 (the health queue and happiness); spec 019 builds M1, M9, M10 and the Housing part of M11. Spec 023 eases the three building demands toward monthly targets. Every number of the rules comes from <see cref="Tuning"/>.
 /// Counts are worked out in long so large inspector values cannot wrap round.
 /// </summary>
@@ -202,6 +202,7 @@ public sealed class CitySimulation
         city.Offices.Capacity = Tuning.Capacity * city.Utilities.Supply / Percent;
         city.Security.Capacity = Tuning.Capacity * city.Utilities.EssentialSupply / Percent;
         city.Emergency.Capacity = Tuning.Capacity * city.Utilities.EssentialSupply / Percent;
+        city.Education.Capacity = Tuning.Capacity * city.Utilities.Supply / Percent;
 
         // M1: last month's forecast moves in or out; nobody lives above the houses' places. Prisoners take no house place
         // (spec 040 C3, D-130), so the count may reach places + prisoners.
@@ -213,8 +214,12 @@ public sealed class CitySimulation
         var housed = Math.Min(newcomers, Math.Max(0, places - (city.Population.Count - prisoners)));
         var housingTarget = newcomers > 0 ? Percent * (newcomers - housed) / newcomers : 0;
 
+        var countBefore = city.Population.Count;
         var people = Math.Min(Math.Clamp((long)city.Population.Count + city.Population.Growth, 0, places + prisoners), int.MaxValue);
         city.Population.Count = (int)people;
+
+        // D (spec 043 C): learning, right after M1, so later items see this month's graduates.
+        Education(city, Math.Max(0, people - countBefore));
 
         // M2
         Health(city.Health, people);
@@ -293,9 +298,12 @@ public sealed class CitySimulation
             + city.Offices.BuildingCount * Tuning.OfficeUpkeep
             + Math.Max(0, city.Security.BuildingCount) * Tuning.StationUpkeep
             + Math.Max(0, city.Security.PrisonCount) * Tuning.PrisonUpkeep
-            + Math.Max(0, city.Emergency.BuildingCount) * Tuning.FireStationUpkeep;
+            + Math.Max(0, city.Emergency.BuildingCount) * Tuning.FireStationUpkeep
+            + Math.Max(0, city.Education.BasicSchools) * Tuning.BasicSchoolUpkeep
+            + Math.Max(0, city.Education.MiddleSchools) * Tuning.HighSchoolUpkeep
+            + Math.Max(0, city.Education.AdvancedSchools) * Tuning.UniversityUpkeep;
         economy.Expenses = economy.MaintenanceCost + city.Health.OperationalCost + city.Security.OperationalCost
-            + city.Emergency.OperationalCost + coverCost;
+            + city.Emergency.OperationalCost + city.Education.OperationalCost + coverCost;
         economy.Budget += economy.Income - economy.Expenses;
 
         // M8
@@ -354,7 +362,10 @@ public sealed class CitySimulation
             + essentialNeed
             + city.Telecom.TowerCount * Tuning.UtilityPerTower
             + Math.Max(0, city.Offices.BuildingCount) * Tuning.UtilityPerOffice
-            + Math.Max(0, city.Security.PrisonCount) * Tuning.UtilityPerPrison;
+            + Math.Max(0, city.Security.PrisonCount) * Tuning.UtilityPerPrison
+            + Math.Max(0, city.Education.BasicSchools) * Tuning.UtilityPerBasicSchool
+            + Math.Max(0, city.Education.MiddleSchools) * Tuning.UtilityPerHighSchool
+            + Math.Max(0, city.Education.AdvancedSchools) * Tuning.UtilityPerUniversity;
         utilities.Consumption = consumption;
         utilities.Production = plants * Tuning.UtilityPlantOutput;
         utilities.Imported = utilities.Ordered;
@@ -513,10 +524,10 @@ public sealed class CitySimulation
         return numerator < 0 ? -quotient : quotient;
     }
 
-    /// <summary>Spec 039 C1, spec 040 C1, spec 041 F3: everyone with a job, office workers, police officers and firefighters included.</summary>
+    /// <summary>Spec 039 C1, spec 040 C1, spec 041 F3, spec 043 D1: everyone with a job, office workers, police officers, firefighters and teachers included.</summary>
     internal static long Employed(CityState city)
         => (long)city.Commercial.Jobs + city.Industry.Jobs + city.Health.StaffCount + city.Offices.Jobs + city.Security.StaffCount
-            + city.Emergency.StaffCount;
+            + city.Emergency.StaffCount + city.Education.StaffCount;
 
     /// <summary>
     /// Spec 040 C1: count − prisoners − employed, never below 0. Prisoners count in the population but cannot work.
@@ -618,6 +629,153 @@ public sealed class CitySimulation
     /// </summary>
     private static long Educated(CityState city) => 0;
 
+    /// <summary>Spec 043 A2, D-128: the levels newcomers take, one by one, counted since launch.</summary>
+    private static readonly EducationLevel[] ArrivalCycle =
+    [
+        EducationLevel.None, EducationLevel.Basic, EducationLevel.None, EducationLevel.Middle, EducationLevel.None,
+        EducationLevel.Basic, EducationLevel.None, EducationLevel.Advanced, EducationLevel.None, EducationLevel.Basic,
+    ];
+
+    /// <summary>Spec 043: the four levels, lowest first.</summary>
+    private static readonly EducationLevel[] Levels = Enum.GetValues<EducationLevel>();
+
+    /// <summary>Spec 043: the levels schools teach, lowest first.</summary>
+    private static readonly EducationLevel[] TaughtLevels = Levels[1..];
+
+    /// <summary>Spec 043 C: months a course of that level takes.</summary>
+    private static int StudyMonths(EducationLevel level) => level switch
+    {
+        EducationLevel.Basic => Tuning.BasicStudyMonths,
+        EducationLevel.Middle => Tuning.MiddleStudyMonths,
+        _ => Tuning.AdvancedStudyMonths,
+    };
+
+    /// <summary>
+    /// D, learning (spec 043 C), in its six steps. <paramref name="arrivals"/> is the people who arrived at this month's M1.
+    /// The grid is brought up to date first, so the seats count the houses as they are now (B3).
+    /// </summary>
+    private static void Education(CityState city, long arrivals)
+    {
+        var education = city.Education;
+        city.Grid.Sync(city);
+        long count = Math.Max(0, city.Population.Count);
+
+        // 1. People. Negative host values count as 0.
+        var people = Levels.Select(level => (long)Math.Max(0, education.PeopleAt(level))).ToArray();
+        var total = people.Sum();
+        if (count > total)
+        {
+            var difference = count - total;
+            var cycled = Math.Min(arrivals, difference);
+            var start = (int)(((long)education.ArrivalCount % ArrivalCycle.Length + ArrivalCycle.Length) % ArrivalCycle.Length);
+            var rounds = cycled / ArrivalCycle.Length;
+            foreach (var level in ArrivalCycle)
+            {
+                people[(int)level] += rounds;
+            }
+
+            for (var i = 0; i < cycled % ArrivalCycle.Length; i++)
+            {
+                people[(int)ArrivalCycle[(start + i) % ArrivalCycle.Length]]++;
+            }
+
+            people[(int)EducationLevel.None] += difference - cycled;
+            education.ArrivalCount = (int)Math.Min(int.MaxValue, Math.Max(0, (long)education.ArrivalCount) + cycled);
+        }
+        else if (count < total)
+        {
+            // In proportion, floored; the rest one at a time from each level in turn, lowest first, skipping empty ones.
+            var leaving = total - count;
+            var left = 0L;
+            var shares = people.Select(atLevel => (long)((Int128)leaving * atLevel / total)).ToArray();
+            for (var i = 0; i < people.Length; i++)
+            {
+                people[i] -= shares[i];
+                left += shares[i];
+            }
+
+            for (var i = 0; left < leaving; i = (i + 1) % people.Length)
+            {
+                if (people[i] <= 0) continue;
+                people[i]--;
+                left++;
+            }
+        }
+
+        foreach (var level in Levels)
+        {
+            education.SetPeopleAt(level, (int)people[(int)level]);
+        }
+
+        // 2. Teachers above their schools' jobs leave.
+        foreach (var level in TaughtLevels)
+        {
+            var jobs = (long)Math.Max(0, education.SchoolsOf(level)) * Tuning.TeachersPerSchool;
+            education.SetTeachers(level, (int)Math.Max(0, Math.Min(education.TeachersOf(level), jobs)));
+        }
+
+        // 3. Drop-outs: students above the seats or above the people of the level below, most recently enrolled first.
+        var seats = TaughtLevels.ToDictionary(level => level, education.Seats);
+        foreach (var level in TaughtLevels)
+        {
+            var students = education.StudentsOf(level);
+            var room = Math.Min(seats[level], people[(int)level - 1]);
+            if (students.Count > room)
+            {
+                var room0 = (int)Math.Max(0, room);
+                students.RemoveRange(room0, students.Count - room0);
+            }
+        }
+
+        // 4. Progress: the first floor(students x capacity / 100) in enrolment order; those at 0 move up a level.
+        var capacity = double.IsNaN(education.Capacity) ? 0 : Math.Clamp(education.Capacity, 0, Percent);
+        var graduates = 0L;
+        foreach (var level in TaughtLevels)
+        {
+            var students = education.StudentsOf(level);
+            var progressing = (int)Math.Floor(students.Count * capacity / Percent);
+            var graduated = 0;
+            for (var i = 0; i < progressing; i++)
+            {
+                students[i] = students[i] with { MonthsLeft = students[i].MonthsLeft - 1 };
+            }
+
+            for (var i = progressing - 1; i >= 0; i--)
+            {
+                if (students[i].MonthsLeft > 0) continue;
+                students.RemoveAt(i);
+                graduated++;
+            }
+
+            people[(int)level - 1] -= graduated;
+            people[(int)level] += graduated;
+            graduates += graduated;
+        }
+
+        education.Graduates = (int)graduates;
+
+        // 5. Enrolment, lowest level first: free seats fill from the people of the level below not yet studying for it.
+        foreach (var level in TaughtLevels)
+        {
+            var students = education.StudentsOf(level);
+            var joining = Math.Min(seats[level] - students.Count, people[(int)level - 1] - students.Count);
+            for (var i = 0L; i < joining; i++)
+            {
+                students.Add(new Student(StudyMonths(level)));
+            }
+        }
+
+        foreach (var level in Levels)
+        {
+            education.SetPeopleAt(level, (int)people[(int)level]);
+        }
+
+        // 6. The city's education level.
+        education.EducationLevelIndex = count > 0
+            ? Percent * Levels.Sum(level => (long)level * people[(int)level]) / ((Levels.Length - 1) * (double)count)
+            : 0;
+    }
+
     /// <summary>M4, as docs/modules.md section 7 gives it, in the five steps of spec 039 C4.</summary>
     private static void Jobs(CityState city, long people)
     {
@@ -644,7 +802,7 @@ public sealed class CitySimulation
         city.Offices.Jobs = (int)Math.Max(0, Math.Min(city.Offices.Jobs, officePositions));
 
         // 2. More workers than people free to work (prisoners cannot): commercial first, then industry, then health staff,
-        // then officers, then firefighters (spec 041 F3), then offices last.
+        // then officers, then firefighters (spec 041 F3), then teachers, basic to advanced (spec 043 D2), then offices last.
         var excess = Employed(city) - (people - inmates.Count);
         if (excess > 0)
         {
@@ -653,6 +811,9 @@ public sealed class CitySimulation
             city.Health.StaffCount = LetGo(city.Health.StaffCount, ref excess);
             city.Security.StaffCount = LetGo(city.Security.StaffCount, ref excess);
             city.Emergency.StaffCount = LetGo(city.Emergency.StaffCount, ref excess);
+            city.Education.BasicTeachers = LetGo(city.Education.BasicTeachers, ref excess);
+            city.Education.MiddleTeachers = LetGo(city.Education.MiddleTeachers, ref excess);
+            city.Education.AdvancedTeachers = LetGo(city.Education.AdvancedTeachers, ref excess);
             city.Offices.Jobs = LetGo(city.Offices.Jobs, ref excess);
         }
 

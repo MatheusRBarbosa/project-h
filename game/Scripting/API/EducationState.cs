@@ -1,14 +1,25 @@
+using ProjectH.Scripting.Simulation;
+using ProjectH.Scripting.World;
+
 namespace ProjectH.Scripting.API;
 
 /// <summary>
 /// Spec 043: the city's schools (basic schools, high schools, universities), their teachers, the people at each education
 /// level and the hidden lists of students. The script methods of the Education module and the month step (M0, item D, M4,
 /// M7, E) change it. new CityState(): every value 0, no student.
-/// Contract written by the qa-agent at RED: the values the host sets are plain properties (no rule lives here); the values
-/// worked out from them are stubs for the game-agent.
+/// The values the host sets are plain properties; the read-only ones are worked out from them on every read, except
+/// EducationLevelIndex, which item D sets.
 /// </summary>
 public sealed class EducationState
 {
+    // Seats read the city's grid (the houses each school reaches, B3).
+    private readonly CityState _city;
+
+    internal EducationState(CityState city)
+    {
+        _city = city;
+    }
+
     /// <summary>How hard the schools work: Capacity x Utilities.supply / 100 (M0).</summary>
     public double Capacity { get; set; }
 
@@ -55,22 +66,126 @@ public sealed class EducationState
     public int ArrivalCount { get; set; }
 
     /// <summary>Schools of all three levels.</summary>
-    public int BuildingCount => throw new NotImplementedException();
+    public int BuildingCount => (int)Math.Clamp((long)BasicSchools + MiddleSchools + AdvancedSchools, 0, int.MaxValue);
 
     /// <summary>Teachers of all three levels.</summary>
-    public int StaffCount => throw new NotImplementedException();
+    public int StaffCount => (int)Math.Clamp((long)BasicTeachers + MiddleTeachers + AdvancedTeachers, 0, int.MaxValue);
 
     /// <summary>StaffCount x ServiceSalary.</summary>
-    public double OperationalCost => throw new NotImplementedException();
+    public double OperationalCost => StaffCount * Tuning.ServiceSalary;
 
     /// <summary>The city's education level, 0 to 100, as worked out at the last item D (C step 6).</summary>
-    public double EducationLevelIndex => throw new NotImplementedException();
+    public double EducationLevelIndex { get; internal set; }
 
     /// <summary>
     /// B3: seats of a taught level: floor(sum over its schools of teachers x StudentsPerTeacher x reach share), on the grid
-    /// as it is now.
+    /// as it is now. Teachers fill the schools in the order they were placed, TeachersPerSchool each; a school's reach share
+    /// is the houses within SchoolRadius of it over the houses placed, 1 for every school while no house is placed, and 0
+    /// for a school not placed on the grid. 0 for NONE, which no school teaches.
     /// </summary>
-    public int Seats(EducationLevel level) => throw new NotImplementedException();
+    public int Seats(EducationLevel level)
+    {
+        var (schools, teachers, type) = level switch
+        {
+            EducationLevel.Basic => (BasicSchools, BasicTeachers, BuildingType.School),
+            EducationLevel.Middle => (MiddleSchools, MiddleTeachers, BuildingType.HighSchool),
+            EducationLevel.Advanced => (AdvancedSchools, AdvancedTeachers, BuildingType.University),
+            _ => (0, 0, BuildingType.School),
+        };
+
+        // Teachers at work: no more than the schools' jobs.
+        var working = Math.Max(0, Math.Min(teachers, (long)Math.Max(0, schools) * Tuning.TeachersPerSchool));
+        if (working == 0)
+        {
+            return 0;
+        }
+
+        var grid = _city.Grid;
+        long houses = grid.PlacedCount(BuildingType.Housing);
+        if (houses == 0)
+        {
+            return (int)Math.Min(working * Tuning.StudentsPerTeacher, int.MaxValue);
+        }
+
+        // Exact in whole numbers: sum of teachers x StudentsPerTeacher x houses reached, over the houses placed.
+        var cells = grid.CellsOf(type);
+        long reached = 0;
+        for (var i = 0; i < cells.Count && working > 0; i++)
+        {
+            var here = Math.Min(working, Tuning.TeachersPerSchool);
+            working -= here;
+            reached += here * Tuning.StudentsPerTeacher * (long)grid.HousesWithin(cells[i], Tuning.SchoolRadius);
+        }
+
+        return (int)Math.Min(reached / houses, int.MaxValue);
+    }
+
+    /// <summary>The students of a taught level, in enrolment order.</summary>
+    internal List<Student> StudentsOf(EducationLevel level) => level switch
+    {
+        EducationLevel.Basic => BasicStudents,
+        EducationLevel.Middle => MiddleStudents,
+        _ => AdvancedStudents,
+    };
+
+    /// <summary>The people at a level.</summary>
+    internal int PeopleAt(EducationLevel level) => level switch
+    {
+        EducationLevel.None => Uneducated,
+        EducationLevel.Basic => BasicEducated,
+        EducationLevel.Middle => MiddleEducated,
+        _ => AdvancedEducated,
+    };
+
+    /// <summary>Sets the people at a level.</summary>
+    internal void SetPeopleAt(EducationLevel level, int people)
+    {
+        switch (level)
+        {
+            case EducationLevel.None: Uneducated = people; break;
+            case EducationLevel.Basic: BasicEducated = people; break;
+            case EducationLevel.Middle: MiddleEducated = people; break;
+            default: AdvancedEducated = people; break;
+        }
+    }
+
+    /// <summary>The schools of a taught level.</summary>
+    internal int SchoolsOf(EducationLevel level) => level switch
+    {
+        EducationLevel.Basic => BasicSchools,
+        EducationLevel.Middle => MiddleSchools,
+        _ => AdvancedSchools,
+    };
+
+    /// <summary>Sets the schools of a taught level.</summary>
+    internal void SetSchools(EducationLevel level, int schools)
+    {
+        switch (level)
+        {
+            case EducationLevel.Basic: BasicSchools = schools; break;
+            case EducationLevel.Middle: MiddleSchools = schools; break;
+            default: AdvancedSchools = schools; break;
+        }
+    }
+
+    /// <summary>The teachers of a taught level.</summary>
+    internal int TeachersOf(EducationLevel level) => level switch
+    {
+        EducationLevel.Basic => BasicTeachers,
+        EducationLevel.Middle => MiddleTeachers,
+        _ => AdvancedTeachers,
+    };
+
+    /// <summary>Sets the teachers of a taught level.</summary>
+    internal void SetTeachers(EducationLevel level, int teachers)
+    {
+        switch (level)
+        {
+            case EducationLevel.Basic: BasicTeachers = teachers; break;
+            case EducationLevel.Middle: MiddleTeachers = teachers; break;
+            default: AdvancedTeachers = teachers; break;
+        }
+    }
 }
 
 /// <summary>Spec 043 B6: one student of a hidden list, with the months left of its course.</summary>

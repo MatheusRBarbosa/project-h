@@ -9,6 +9,11 @@ namespace ProjectH.Scripting.API;
 /// </summary>
 public sealed class CityState
 {
+    public CityState()
+    {
+        Education = new EducationState(this);
+    }
+
     public PopulationState Population { get; } = new();
 
     public EconomyState Economy { get; } = new();
@@ -40,7 +45,7 @@ public sealed class CityState
     public EmergencyState Emergency { get; } = new();
 
     /// <summary>Spec 043: the city's schools, teachers, education levels and students. Contract written by the qa-agent at RED.</summary>
-    public EducationState Education { get; } = new();
+    public EducationState Education { get; }
 
     /// <summary>
     /// Spec 037 A1: the building grid (CityGrid.DefaultSize), owned by the city; the City stage draws from it. It follows

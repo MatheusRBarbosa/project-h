@@ -194,7 +194,7 @@ public static class Tuning
     /// <summary>Officers one patrol car needs to be on duty.</summary>
     public const int OfficersPerCar = 2;
 
-    /// <summary>Money a service worker earns a month (D-126): police officers and firefighters.</summary>
+    /// <summary>Money a service worker earns a month (D-126): police officers, firefighters and teachers.</summary>
     public const double ServiceSalary = 100;
 
     /// <summary>People one patrolling car covers.</summary>
@@ -283,4 +283,49 @@ public static class Tuning
 
     /// <summary>Month steps a burnt house weighs on happiness.</summary>
     public const int HouseLossMonths = 3;
+
+    /// <summary>What one school (teaches BASIC) costs to build (spec 043).</summary>
+    public const double BasicSchoolCost = 2000;
+
+    /// <summary>Monthly upkeep of one school.</summary>
+    public const double BasicSchoolUpkeep = 40;
+
+    /// <summary>What one high school (teaches MIDDLE) costs to build.</summary>
+    public const double HighSchoolCost = 3000;
+
+    /// <summary>Monthly upkeep of one high school.</summary>
+    public const double HighSchoolUpkeep = 60;
+
+    /// <summary>What one university (teaches ADVANCED) costs to build.</summary>
+    public const double UniversityCost = 5000;
+
+    /// <summary>Monthly upkeep of one university.</summary>
+    public const double UniversityUpkeep = 100;
+
+    /// <summary>Utility one school uses a month.</summary>
+    public const double UtilityPerBasicSchool = 4;
+
+    /// <summary>Utility one high school uses a month.</summary>
+    public const double UtilityPerHighSchool = 5;
+
+    /// <summary>Utility one university uses a month.</summary>
+    public const double UtilityPerUniversity = 8;
+
+    /// <summary>Teacher jobs of one school, at every level. Teachers earn ServiceSalary (D-126).</summary>
+    public const int TeachersPerSchool = 3;
+
+    /// <summary>Seats one teacher gives.</summary>
+    public const int StudentsPerTeacher = 10;
+
+    /// <summary>Cells a school reaches (the coverage circle of spec 056, Telecom's): houses farther away do not count.</summary>
+    public const int SchoolRadius = 5;
+
+    /// <summary>Months a basic course takes.</summary>
+    public const int BasicStudyMonths = 3;
+
+    /// <summary>Months a middle course takes.</summary>
+    public const int MiddleStudyMonths = 6;
+
+    /// <summary>Months an advanced course takes.</summary>
+    public const int AdvancedStudyMonths = 12;
 }
