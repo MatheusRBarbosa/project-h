@@ -1096,8 +1096,26 @@ func _d_new_city_after_apply(charts: bool = false) -> Node:
 		return null
 	var code := editor.get_node_or_null("%CodeInput") as CodeEdit
 	code.text = TYPED_LATER
-	if charts and not await _c_show(copy):
-		return null
+	if charts:
+		if not await _c_show(copy):
+			return null
+		# D2: the Charts window, shown last, is in front of the failure window, and centred (1100 x 640) it covers the
+		# whole of it. As a player would, drag the Charts window by its title bar down below the failure window, so it
+		# stays shown but no longer covers Start a new city.
+		var window := _d_failure_window(copy)
+		var charts_window := _c_window(copy)
+		if window == null or charts_window == null:
+			return null
+		var grab := _d_title_point(copy, charts_window)
+		var below := _rect_in_screen(copy, window).end.y + 10.0 - _rect_in_screen(copy, charts_window).position.y
+		await _press(grab, MOUSE_BUTTON_LEFT)
+		await _move_to(grab + STEP)
+		await _move_to(grab + Vector2(0, below))
+		await _release(MOUSE_BUTTON_LEFT)
+		await _frames(SETTLE_FRAMES)
+		if not charts_window.is_visible_in_tree() or _rect_in_screen(copy, charts_window).position.y < _rect_in_screen(copy, window).end.y:
+			problem("Setup: %%ChartsWindow could not be dragged below %%FailureWindow (its rect is %s); it must stay shown until Start a new city." % _rect_in_screen(copy, charts_window))
+			return null
 	if not await _d_press_new_city(copy):
 		return null
 	return _d_live_stage()
