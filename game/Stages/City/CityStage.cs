@@ -18,6 +18,7 @@ namespace ProjectH.Stages;
 public partial class CityStage : Node3D
 {
     private static readonly StringName ToggleAction = "toggle_code_editor";
+    private static readonly StringName ChartsAction = "toggle_charts";
     private static readonly StringName Forward = "camera_forward";
     private static readonly StringName Back = "camera_back";
     private static readonly StringName Left = "camera_left";
@@ -122,6 +123,7 @@ public partial class CityStage : Node3D
     private LeisureOverlay _leisureOverlay = null!;
     private Camera3D _camera = null!;
     private EditorWindow _window = null!;
+    private ChartsWindow _charts = null!;
     private ClockBar _clockBar = null!;
     private CellLabel _cellLabel = null!;
 
@@ -173,6 +175,7 @@ public partial class CityStage : Node3D
         _crossingModel = GD.Load<PackedScene>(CrossingModelPath);
         _camera = GetNode<Camera3D>("%Camera");
         _window = GetNode<EditorWindow>("%CodeEditorWindow");
+        _charts = GetNode<ChartsWindow>("%ChartsWindow");
         _clockBar = GetNode<ClockBar>("%ClockBar");
         _cellLabel = GetNode<CellLabel>("%CellLabel");
 
@@ -212,6 +215,8 @@ public partial class CityStage : Node3D
         _clockBar.MonthBegan += _ =>
         {
             _simulation.Step(_city.State);
+            // Spec 054 B2: the month that began is recorded right after its step, before the runner is told.
+            _city.State.History.Record(_city.State, _clockBar.Year, _clockBar.Month);
             _window.Editor.MonthBegan();
             UpdateBuildings();
             if (_city.State.NaturalEvents.Earthquake)
@@ -224,6 +229,11 @@ public partial class CityStage : Node3D
 
         UpdateBuildings(built: true);
         PlaceCamera();
+
+        // Spec 054 B2, C2: the starting city is recorded for the clock's first month; the Charts window shows the history.
+        _city.State.History.Record(_city.State, _clockBar.Year, _clockBar.Month);
+        _charts.Use(_city.State.History, _window);
+        _clockBar.ChartsPressed += _charts.Toggle;
     }
 
     /// <summary>
@@ -335,6 +345,7 @@ public partial class CityStage : Node3D
         if (_mouseInWindow
             && GetViewport().GetVisibleRect().HasPoint(mouse)
             && !Covers(_window, mouse)
+            && !Covers(_charts, mouse)
             && !Covers(_clockBar, mouse)
             && !CoveredByPopup(mouse)
             && GroundUnder(mouse) is { } ground
@@ -387,6 +398,18 @@ public partial class CityStage : Node3D
             if (!MenuOrDialogOpen())
             {
                 _window.Toggle();
+            }
+
+            return;
+        }
+
+        // Spec 054 C2: Ctrl+G shows and hides the Charts window, under the same rules as Ctrl+Tab.
+        if (@event.IsActionPressed(ChartsAction, allowEcho: false, exactMatch: true))
+        {
+            GetViewport().SetInputAsHandled();
+            if (!MenuOrDialogOpen())
+            {
+                _charts.Toggle();
             }
 
             return;
@@ -453,7 +476,7 @@ public partial class CityStage : Node3D
     /// <summary>K3: the city is wherever the editor window and the clock bar do not cover, with no menu or dialog open.</summary>
     private bool OverCity(Vector2 screenPoint)
     {
-        return !MenuOrDialogOpen() && !Covers(_window, screenPoint) && !Covers(_clockBar, screenPoint);
+        return !MenuOrDialogOpen() && !Covers(_window, screenPoint) && !Covers(_charts, screenPoint) && !Covers(_clockBar, screenPoint);
     }
 
     private static bool Covers(Control part, Vector2 screenPoint)

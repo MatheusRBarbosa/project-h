@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://Entities/City/TelecomOverlay.cs" id="7_telecom"]
 [ext_resource type="Script" path="res://Entities/City/TransportOverlay.cs" id="8_transport"]
 [ext_resource type="Script" path="res://Entities/City/LeisureOverlay.cs" id="9_leisure"]
+[ext_resource type="PackedScene" path="res://UI/ChartsWindow/ChartsWindow.tscn" id="20_charts"]
 
 [sub_resource type="Shader" id="Shader_ground"]
 code = "// W4, spec 063 B1: a Lime ground with faint, slightly darker lines along every cell border of the grid.
@@ -183,6 +184,10 @@ anchor_right = 0.925
 anchor_bottom = 0.925
 grow_horizontal = 2
 grow_vertical = 2
+
+[node name="ChartsWindow" parent="Interface/Screen" instance=ExtResource("20_charts")]
+unique_name_in_owner = true
+layout_mode = 1
 
 [node name="ClockBar" parent="Interface/Screen" instance=ExtResource("4_clock")]
 unique_name_in_owner = true

@@ -1,0 +1,197 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/ChartsWindow/ChartsWindow.cs" id="1_script"]
+[ext_resource type="Script" path="res://UI/ChartsWindow/LineChart.cs" id="2_chart"]
+
+[node name="ChartsWindow" type="PanelContainer"]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -550.0
+offset_top = -320.0
+offset_right = 550.0
+offset_bottom = 320.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"EditorWindow"
+script = ExtResource("1_script")
+
+[node name="WindowLayout" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="TitleBar" type="PanelContainer" parent="WindowLayout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+theme_type_variation = &"TitleBar"
+
+[node name="Dots" type="HBoxContainer" parent="WindowLayout/TitleBar"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="CloseDot" type="Panel" parent="WindowLayout/TitleBar/Dots"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(12, 12)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"CloseDot"
+
+[node name="MinimizeDot" type="Panel" parent="WindowLayout/TitleBar/Dots"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(12, 12)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"MinimizeDot"
+
+[node name="ZoomDot" type="Panel" parent="WindowLayout/TitleBar/Dots"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(12, 12)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"ZoomDot"
+
+[node name="Title" type="Label" parent="WindowLayout/TitleBar"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ChartsTitle"
+text = "Charts"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Body" type="HBoxContainer" parent="WindowLayout"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 0
+
+[node name="ListPanel" type="PanelContainer" parent="WindowLayout/Body"]
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+theme_type_variation = &"ChartsList"
+
+[node name="IndicatorList" type="VBoxContainer" parent="WindowLayout/Body/ListPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 1
+
+[node name="Content" type="PanelContainer" parent="WindowLayout/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ChartsBody"
+
+[node name="Margin" type="MarginContainer" parent="WindowLayout/Body/Content"]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 16
+
+[node name="Stack" type="VBoxContainer" parent="WindowLayout/Body/Content/Margin"]
+layout_mode = 2
+
+[node name="Heading" type="HBoxContainer" parent="WindowLayout/Body/Content/Margin/Stack"]
+layout_mode = 2
+
+[node name="SelectedIndicator" type="Label" parent="WindowLayout/Body/Content/Margin/Stack/Heading"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 8
+theme_type_variation = &"ChartsTitle"
+
+[node name="LatestValue" type="Label" parent="WindowLayout/Body/Content/Margin/Stack/Heading"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ChartsValue"
+horizontal_alignment = 2
+
+[node name="ChartRow" type="HBoxContainer" parent="WindowLayout/Body/Content/Margin/Stack"]
+custom_minimum_size = Vector2(0, 260)
+layout_mode = 2
+
+[node name="Scale" type="VBoxContainer" parent="WindowLayout/Body/Content/Margin/Stack/ChartRow"]
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+
+[node name="ScaleMax" type="Label" parent="WindowLayout/Body/Content/Margin/Stack/ChartRow/Scale"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"ChartsAxis"
+horizontal_alignment = 2
+
+[node name="ScaleMin" type="Label" parent="WindowLayout/Body/Content/Margin/Stack/ChartRow/Scale"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"ChartsAxis"
+horizontal_alignment = 2
+vertical_alignment = 2
+
+[node name="Chart" type="Control" parent="WindowLayout/Body/Content/Margin/Stack/ChartRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("2_chart")
+
+[node name="Months" type="HBoxContainer" parent="WindowLayout/Body/Content/Margin/Stack"]
+layout_mode = 2
+
+[node name="Gap" type="Control" parent="WindowLayout/Body/Content/Margin/Stack/Months"]
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="FirstMonth" type="Label" parent="WindowLayout/Body/Content/Margin/Stack/Months"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ChartsAxis"
+
+[node name="LastMonth" type="Label" parent="WindowLayout/Body/Content/Margin/Stack/Months"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ChartsAxis"
+horizontal_alignment = 2
+
+[node name="Line" type="HSeparator" parent="WindowLayout/Body/Content/Margin/Stack"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="TableHeader" type="GridContainer" parent="WindowLayout/Body/Content/Margin/Stack"]
+layout_mode = 2
+theme_override_constants/h_separation = 24
+columns = 2
+
+[node name="MonthHeader" type="Label" parent="WindowLayout/Body/Content/Margin/Stack/TableHeader"]
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+theme_type_variation = &"ChartsHeader"
+text = "Month"
+
+[node name="ValueHeader" type="Label" parent="WindowLayout/Body/Content/Margin/Stack/TableHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ChartsHeader"
+
+[node name="TableScroll" type="ScrollContainer" parent="WindowLayout/Body/Content/Margin/Stack"]
+layout_mode = 2
+size_flags_vertical = 3
+focus_mode = 0
+horizontal_scroll_mode = 0
+
+[node name="TableRows" type="GridContainer" parent="WindowLayout/Body/Content/Margin/Stack/TableScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 2
+columns = 2

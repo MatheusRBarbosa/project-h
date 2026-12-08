@@ -76,6 +76,17 @@ public sealed class GameClock
         return MonthNames[months % 12] + " " + year.ToString(CultureInfo.InvariantCulture);
     }
 
+    /// <summary>
+    /// Spec 054 C6: a month written as the clock writes its date (<c>January 2100</c>), for any year of 1 or more.
+    /// A month outside 1 to 12 throws <see cref="ArgumentOutOfRangeException"/>.
+    /// </summary>
+    public static string MonthText(int year, int month)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(month, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(month, 12);
+        return MonthNames[month - 1] + " " + year.ToString(CultureInfo.InvariantCulture);
+    }
+
     /// <summary>The speed with a dot as decimal separator, followed by U+00D7 (T5).</summary>
     public string SpeedText => Speed.ToString(CultureInfo.InvariantCulture) + "×";
 

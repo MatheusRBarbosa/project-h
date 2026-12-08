@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://UI/ModuleBoxes/ModuleBoxes.tscn" id="3_boxes"]
 [ext_resource type="PackedScene" path="res://UI/EditorWindow/EditorWindow.tscn" id="4_window"]
 [ext_resource type="PackedScene" path="res://UI/ClockBar/ClockBar.tscn" id="5_clock"]
+[ext_resource type="PackedScene" path="res://UI/ChartsWindow/ChartsWindow.tscn" id="20_charts"]
 
 [node name="Sandbox" type="Control"]
 custom_minimum_size = Vector2(1152, 648)
@@ -63,6 +64,10 @@ anchor_right = 0.925
 anchor_bottom = 0.925
 grow_horizontal = 2
 grow_vertical = 2
+
+[node name="ChartsWindow" parent="." instance=ExtResource("20_charts")]
+unique_name_in_owner = true
+layout_mode = 1
 
 [node name="ClockBar" parent="." instance=ExtResource("5_clock")]
 unique_name_in_owner = true

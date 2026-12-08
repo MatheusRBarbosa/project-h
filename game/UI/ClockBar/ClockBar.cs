@@ -37,10 +37,13 @@ public partial class ClockBar : PanelContainer
         _monthProgress = GetNode<ProgressBar>("%MonthProgress");
         _pauseIcon = _pause.Icon;
 
+        GetNode<Button>("%ChartsButton").Pressed += () => ChartsPressed?.Invoke();
         _slowDown.Pressed += SlowDown;
         _pause.Pressed += TogglePause;
         _speedUp.Pressed += SpeedUp;
 
+        Year = _clock.Year;
+        Month = _clock.Month;
         KeepWidthSteady();
         ShowDate();
         ShowSpeed();
@@ -48,6 +51,18 @@ public partial class ClockBar : PanelContainer
     }
 
     public override void _Process(double delta) => Advance(delta);
+
+    /// <summary>
+    /// Spec 054 B2: the year of the clock's current month, or, while <see cref="MonthBegan"/> is raised, of the month
+    /// that began (a step that crosses several months raises each in date order).
+    /// </summary>
+    public int Year { get; private set; }
+
+    /// <summary>Spec 054 B2: the month (1 to 12) that goes with <see cref="Year"/>.</summary>
+    public int Month { get; private set; }
+
+    /// <summary>Spec 054 C2: raised when the Charts button is clicked.</summary>
+    public event Action? ChartsPressed;
 
     /// <summary>Whether the clock is paused (spec 064 B4: construction sites wait while it is).</summary>
     public bool IsPaused => _clock.IsPaused;
@@ -84,6 +99,7 @@ public partial class ClockBar : PanelContainer
         var clockSeconds = realSeconds * _clock.Speed;
         var intoMonthBefore = _clock.MonthProgress * GameClock.SecondsPerMonth;
 
+        var (yearBefore, monthBefore) = (_clock.Year, _clock.Month);
         var months = _clock.Advance(realSeconds);
         if (months > 0)
         {
@@ -108,6 +124,10 @@ public partial class ClockBar : PanelContainer
         EmitTicked(GameClock.SecondsPerMonth - intoMonthBefore);
         for (var monthsAgo = months - 1; monthsAgo >= 0; monthsAgo--)
         {
+            // Spec 054 B2: the month that begins, counted on from the month the clock was in.
+            var monthIndex = monthBefore - 1 + (months - monthsAgo);
+            Year = yearBefore + monthIndex / 12;
+            Month = monthIndex % 12 + 1;
             EmitSignal(SignalName.MonthBegan, _clock.DateTextMonthsAgo(monthsAgo));
             EmitTicked(monthsAgo > 0 ? GameClock.SecondsPerMonth : _clock.MonthProgress * GameClock.SecondsPerMonth);
         }

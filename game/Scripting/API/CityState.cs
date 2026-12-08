@@ -70,9 +70,9 @@ public sealed class CityState
 
     /// <summary>
     /// Spec 054 B1, B4 (host only, hidden from scripts, not saved): the city's month-by-month history of the indicators of
-    /// the Charts window. A new city has no record. Contract of spec 054; stub written by the qa-agent at RED.
+    /// the Charts window. A new city has no record.
     /// </summary>
-    public CityHistory History => throw new NotImplementedException();
+    public CityHistory History { get; } = new();
 
     /// <summary>
     /// Spec 037 A1: the building grid (CityGrid.DefaultSize), owned by the city; the City stage draws from it. It follows

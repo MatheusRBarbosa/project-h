@@ -18,8 +18,10 @@ namespace ProjectH.Stages;
 public partial class Sandbox : Control
 {
     private static readonly StringName ToggleAction = "toggle_code_editor";
+    private static readonly StringName ChartsAction = "toggle_charts";
 
     private EditorWindow _window = null!;
+    private ChartsWindow _charts = null!;
 
     // Spec 016: the one simulation of the sandbox, seeded at launch.
     private readonly CitySimulation _simulation = new CitySimulation(new SeededRandom(unchecked((int)GD.Randi())));
@@ -55,11 +57,19 @@ public partial class Sandbox : Control
         clockBar.MonthBegan += _ =>
         {
             _simulation.Step(city.State);
+            // Spec 054 B2: the month that began is recorded right after its step, before the runner is told.
+            city.State.History.Record(city.State, clockBar.Year, clockBar.Month);
             _window.Editor.MonthBegan();
             boxes.Refresh();
         };
         // The console shows what the program printed once per clock step, however many months it crossed.
         clockBar.Advanced += _window.Editor.ShowConsole;
+
+        // Spec 054 B2, C2, C10: the starting city is recorded for the clock's first month; the Charts window shows it.
+        _charts = GetNode<ChartsWindow>("%ChartsWindow");
+        city.State.History.Record(city.State, clockBar.Year, clockBar.Month);
+        _charts.Use(city.State.History, _window);
+        clockBar.ChartsPressed += _charts.Toggle;
     }
 
     /// <summary>
@@ -74,6 +84,15 @@ public partial class Sandbox : Control
             if (!MenuOrDialogOpen())
             {
                 _window.Toggle();
+            }
+        }
+        else if (@event.IsActionPressed(ChartsAction, allowEcho: false, exactMatch: true))
+        {
+            // Spec 054 C2: Ctrl+G shows and hides the Charts window, under the same rules as Ctrl+Tab.
+            GetViewport().SetInputAsHandled();
+            if (!MenuOrDialogOpen())
+            {
+                _charts.Toggle();
             }
         }
     }

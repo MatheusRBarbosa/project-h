@@ -472,6 +472,69 @@ shadow_color = Color(0, 0, 0, 0.12)
 shadow_size = 3
 shadow_offset = Vector2(0, 1)
 
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_clock_text_button"]
+content_margin_left = 8.0
+content_margin_right = 8.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_clock_text_button_hover"]
+content_margin_left = 8.0
+content_margin_right = 8.0
+bg_color = Color(0.909804, 0.909804, 0.929412, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_clock_text_button_pressed"]
+content_margin_left = 8.0
+content_margin_right = 8.0
+bg_color = Color(0.823529, 0.823529, 0.843137, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_charts_list"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.960784, 0.960784, 0.968627, 1)
+corner_radius_bottom_left = 11
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_charts_body"]
+bg_color = Color(1, 1, 1, 1)
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_charts_item"]
+content_margin_left = 8.0
+content_margin_top = 3.0
+content_margin_right = 8.0
+content_margin_bottom = 3.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_charts_item_hover"]
+content_margin_left = 8.0
+content_margin_top = 3.0
+content_margin_right = 8.0
+content_margin_bottom = 3.0
+bg_color = Color(0.909804, 0.909804, 0.929412, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_charts_item_selected"]
+content_margin_left = 8.0
+content_margin_top = 3.0
+content_margin_right = 8.0
+content_margin_bottom = 3.0
+bg_color = Color(0.0392157, 0.517647, 1, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
 [resource]
 default_font = ExtResource("1_inter_regular")
 default_font_size = 14
@@ -497,6 +560,56 @@ CardTitle/base_type = &"Label"
 CardTitle/colors/font_color = Color(0.431373, 0.431373, 0.45098, 1)
 CardTitle/font_sizes/font_size = 13
 CardTitle/fonts/font = ExtResource("2_inter_semibold")
+ChartsAxis/base_type = &"Label"
+ChartsAxis/colors/font_color = Color(0.431373, 0.431373, 0.45098, 1)
+ChartsAxis/font_sizes/font_size = 12
+ChartsAxis/fonts/font = ExtResource("1_inter_regular")
+ChartsBody/base_type = &"PanelContainer"
+ChartsBody/styles/panel = SubResource("StyleBoxFlat_charts_body")
+ChartsHeader/base_type = &"Label"
+ChartsHeader/colors/font_color = Color(0.431373, 0.431373, 0.45098, 1)
+ChartsHeader/font_sizes/font_size = 11
+ChartsHeader/fonts/font = ExtResource("2_inter_semibold")
+ChartsItem/base_type = &"Button"
+ChartsItem/colors/font_color = Color(0.113725, 0.113725, 0.121569, 1)
+ChartsItem/colors/font_focus_color = Color(0.113725, 0.113725, 0.121569, 1)
+ChartsItem/colors/font_hover_color = Color(0.113725, 0.113725, 0.121569, 1)
+ChartsItem/colors/font_hover_pressed_color = Color(0.113725, 0.113725, 0.121569, 1)
+ChartsItem/colors/font_pressed_color = Color(0.113725, 0.113725, 0.121569, 1)
+ChartsItem/font_sizes/font_size = 13
+ChartsItem/fonts/font = ExtResource("1_inter_regular")
+ChartsItem/styles/focus = SubResource("StyleBoxEmpty_nothing")
+ChartsItem/styles/hover = SubResource("StyleBoxFlat_charts_item_hover")
+ChartsItem/styles/hover_pressed = SubResource("StyleBoxFlat_charts_item_hover")
+ChartsItem/styles/normal = SubResource("StyleBoxEmpty_charts_item")
+ChartsItem/styles/pressed = SubResource("StyleBoxFlat_charts_item_hover")
+ChartsItemSelected/base_type = &"Button"
+ChartsItemSelected/colors/font_color = Color(1, 1, 1, 1)
+ChartsItemSelected/colors/font_focus_color = Color(1, 1, 1, 1)
+ChartsItemSelected/colors/font_hover_color = Color(1, 1, 1, 1)
+ChartsItemSelected/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+ChartsItemSelected/colors/font_pressed_color = Color(1, 1, 1, 1)
+ChartsItemSelected/font_sizes/font_size = 13
+ChartsItemSelected/fonts/font = ExtResource("1_inter_regular")
+ChartsItemSelected/styles/focus = SubResource("StyleBoxEmpty_nothing")
+ChartsItemSelected/styles/hover = SubResource("StyleBoxFlat_charts_item_selected")
+ChartsItemSelected/styles/hover_pressed = SubResource("StyleBoxFlat_charts_item_selected")
+ChartsItemSelected/styles/normal = SubResource("StyleBoxFlat_charts_item_selected")
+ChartsItemSelected/styles/pressed = SubResource("StyleBoxFlat_charts_item_selected")
+ChartsList/base_type = &"PanelContainer"
+ChartsList/styles/panel = SubResource("StyleBoxFlat_charts_list")
+ChartsTable/base_type = &"Label"
+ChartsTable/colors/font_color = Color(0.113725, 0.113725, 0.121569, 1)
+ChartsTable/font_sizes/font_size = 13
+ChartsTable/fonts/font = ExtResource("3_jetbrains_mono")
+ChartsTitle/base_type = &"Label"
+ChartsTitle/colors/font_color = Color(0.113725, 0.113725, 0.121569, 1)
+ChartsTitle/font_sizes/font_size = 13
+ChartsTitle/fonts/font = ExtResource("2_inter_semibold")
+ChartsValue/base_type = &"Label"
+ChartsValue/colors/font_color = Color(0.113725, 0.113725, 0.121569, 1)
+ChartsValue/font_sizes/font_size = 20
+ChartsValue/fonts/font = ExtResource("2_inter_semibold")
 CellCard/base_type = &"PanelContainer"
 CellCard/styles/panel = SubResource("StyleBoxFlat_cell_card")
 CellText/base_type = &"Label"
@@ -559,6 +672,20 @@ ClockSpeed/base_type = &"Label"
 ClockSpeed/colors/font_color = Color(0.431373, 0.431373, 0.45098, 1)
 ClockSpeed/font_sizes/font_size = 13
 ClockSpeed/fonts/font = ExtResource("1_inter_regular")
+ClockTextButton/base_type = &"Button"
+ClockTextButton/colors/font_color = Color(0.113725, 0.113725, 0.121569, 1)
+ClockTextButton/colors/font_focus_color = Color(0.113725, 0.113725, 0.121569, 1)
+ClockTextButton/colors/font_hover_color = Color(0.113725, 0.113725, 0.121569, 1)
+ClockTextButton/colors/font_hover_pressed_color = Color(0.113725, 0.113725, 0.121569, 1)
+ClockTextButton/colors/font_pressed_color = Color(0.113725, 0.113725, 0.121569, 1)
+ClockTextButton/font_sizes/font_size = 13
+ClockTextButton/fonts/font = ExtResource("1_inter_regular")
+ClockTextButton/styles/disabled = SubResource("StyleBoxEmpty_clock_text_button")
+ClockTextButton/styles/focus = SubResource("StyleBoxEmpty_nothing")
+ClockTextButton/styles/hover = SubResource("StyleBoxFlat_clock_text_button_hover")
+ClockTextButton/styles/hover_pressed = SubResource("StyleBoxFlat_clock_text_button_pressed")
+ClockTextButton/styles/normal = SubResource("StyleBoxEmpty_clock_text_button")
+ClockTextButton/styles/pressed = SubResource("StyleBoxFlat_clock_text_button_pressed")
 ClockStack/base_type = &"VBoxContainer"
 ClockStack/constants/separation = 4
 CloseDot/base_type = &"Panel"
