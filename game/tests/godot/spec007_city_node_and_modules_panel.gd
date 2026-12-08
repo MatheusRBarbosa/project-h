@@ -19,6 +19,9 @@ extends "res://tests/godot/checks.gd"
 ## AC-20 checks that set the city to 0) build a copy of the sandbox and use its %City and the editor inside it,
 ## %CodeEditor, reached through %CodeEditorWindow. The checks that do not touch the city still build the code editor on its own (spec 011 C4).
 ##
+## Restated by spec 049 (D2, AC-23; D1, AC-22): eighteen modules, NaturalEvents eighteenth, at the right of the sixth row of
+## boxes and last in the Modules panel; the checks named after seventeen boxes or sections are renamed after eighteen.
+##
 ##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec007_city_node_and_modules_panel.gd
 
 const EDITOR_SCENE := "res://UI/CodeEditor/CodeEditor.tscn"
@@ -49,9 +52,10 @@ const MODULES: Array[String] = ["Population", "Economy", "Housing", "Commercial"
 ## Administration, which has no inspector property (A6). Spec 035 F2: then Utilities. Spec 037 E1: then Telecom, which
 ## has no inspector property either (B5). Spec 039 G2: then Offices. Spec 040 G3: then Security. Spec 041 G4: then Emergency.
 ## Spec 043 E3: then Education. Spec 045 E1: then Transport, which has no inspector property (B7). Spec 046 E1: then Leisure,
-## which has none either (B6). Spec 047 D1: then Environment. Spec 048 D1: then Tourism.
+## which has none either (B6). Spec 047 D1: then Environment. Spec 048 D1: then Tourism. Spec 049 D1: then NaturalEvents,
+## which has no inspector property (C3).
 const SECTIONS: Array[String] = ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities",
-		"Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism"]
+		"Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism", "NaturalEvents"]
 const PROPERTIES := {
 	"Population": ["PopulationCount", "PopulationGrowth", "PopulationHappiness", "PopulationEmploymentRate"],
 	"Economy": ["EconomyBudget", "EconomyIncome", "EconomyExpenses", "EconomyHousingTaxRate", "EconomyCommercialTaxRate",
@@ -174,6 +178,9 @@ const SECTION_TEXTS := {
 			"beds", "0", "revenue", "0", "crowding", "0", "happiness_penalty", "0", "campaign_count", "0", "campaign_spending", "0",
 			"capacity", "0", "building_count", "0", "hotel_count", "0", "build_cost", "2000", "hotel_cost", "1500",
 			"expand(x?, z?)", "contract()", "build_hotel(x?, z?)", "remove_hotel()", "start_campaign(value)"], # spec 056 D1
+	# Spec 049 D1, AC-22: a new city's values (A2): false 0 0 0 false 0; no methods.
+	"NaturalEvents": ["earthquake", "false", "earthquake_strength", "0", "earthquake_count", "0", "buildings_lost", "0",
+			"earthquake_forecast", "false", "forecast_strength", "0"],
 }
 
 ## How many variables each module has (spec 006 M1, plus one each for Population, Commercial and Industry from
@@ -182,7 +189,7 @@ const SECTION_TEXTS := {
 ## after them are methods.
 const VARIABLE_COUNT := {"Population": 4, "Economy": 12, "Housing": 5, "Commercial": 7, "Industry": 7, "Health": 11, "Administration": 1,
 		"Utilities": 14, "Telecom": 6, "Offices": 6, "Security": 14, "Emergency": 12, "Education": 10,
-		"Transport": 9, "Leisure": 4, "Environment": 10, "Tourism": 16}
+		"Transport": 9, "Leisure": 4, "Environment": 10, "Tourism": 16, "NaturalEvents": 6}
 
 ## The city of spec 006 AC-1, as the node's properties.
 const SPEC006_AC1_CITY := {
@@ -586,8 +593,9 @@ func AC12_the_other_scene_unique_names_keep_their_node_types() -> void:
 ## Restated by spec 041 (G4, AC-26): twelve, Emergency after Security. Restated by spec 043 (E3, AC-26): thirteen,
 ## Education after Emergency. Restated by spec 045 (E1, AC-28): fourteen, Transport after Education. Restated by spec 046
 ## (E1, AC-28): fifteen, Leisure after Transport. Restated by spec 047 (D1, AC-13): sixteen, Environment after Leisure.
-## Restated by spec 048 (D1, AC-14): seventeen, Tourism after Environment.
-func AC13_seventeen_folded_sections_titled_like_the_modules_in_order() -> void:
+## Restated by spec 048 (D1, AC-14): seventeen, Tourism after Environment. Restated by spec 049 (D1, AC-22): eighteen,
+## NaturalEvents after Tourism.
+func AC13_eighteen_folded_sections_titled_like_the_modules_in_order() -> void:
 	var panel := _unique(_open_editor(), "ModulesPanel")
 	if panel == null:
 		return

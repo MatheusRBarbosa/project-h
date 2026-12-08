@@ -59,6 +59,15 @@ public sealed class CityState
     /// <summary>Spec 048: the city's tourists, attractions, hotels and marketing campaigns. Contract written by the qa-agent at RED.</summary>
     public TourismState Tourism { get; } = new();
 
+    /// <summary>Spec 049: the natural events that strike the city (A2). Contract written by the qa-agent at RED.</summary>
+    public NaturalEventsState NaturalEvents { get; } = new();
+
+    /// <summary>
+    /// Spec 049 B8 (host only, hidden from scripts, not saved): whether the month step draws chance events (Q3's earthquake
+    /// chance). True on a new CityState per the spec; the qa-agent's RED stub is a plain value with no default chosen.
+    /// </summary>
+    public bool ChanceEventsOn { get; set; }
+
     /// <summary>
     /// Spec 037 A1: the building grid (CityGrid.DefaultSize), owned by the city; the City stage draws from it. It follows
     /// the counts, the plants and the towers whenever it is synced (A2) and is never saved.

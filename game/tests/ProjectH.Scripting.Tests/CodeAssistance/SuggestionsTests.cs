@@ -14,7 +14,7 @@ public class SuggestionsTests
 {
     // Spec 033 D3 ("Changes to earlier specs"): Administration is offered on import lines like the other modules.
     // Spec 035 F4: and Utilities. Spec 037 E3: and Telecom. Spec 039 G4: and Offices. Spec 040 G5: and Security. Spec 041 G5: and Emergency.
-    private const string Modules = "Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism"; // restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism
+    private const string Modules = "Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents"; // restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism; restated by spec 049 (D3): and NaturalEvents
     // Spec 017 AC-9 adds build_cost; spec 019 AC-10 adds availability.
     private const string HousingMembers = "Attribute: demand capacity building_count availability build_cost; Method: expand contract";
     // Spec 025 K1 ("Changes to earlier specs"): wherever Function print is expected, Function wait_month is too.
@@ -155,7 +155,7 @@ public class SuggestionsTests
 
     [Fact]
     public void AC5_a_name_already_imported_is_not_suggested_again()
-        => Suggests("Module: Population Economy Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism; Class: Bank Traffic", "import Housing\nimport |", BankAndTraffic); // restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism
+        => Suggests("Module: Population Economy Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents; Class: Bank Traffic", "import Housing\nimport |", BankAndTraffic); // restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism; restated by spec 049 (D3): and NaturalEvents
 
     [Fact]
     public void AC5_in_a_class_file_its_own_class_and_main_are_not_suggested()
@@ -176,7 +176,7 @@ public class SuggestionsTests
     /// <summary>S4: blank lines and comment-only lines are ignored, so they do not stop "every line above is an import line".</summary>
     [Fact]
     public void AC5_S4_blank_and_comment_lines_above_do_not_count()
-        => Suggests("Module: Population Economy Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism; Class: Bank Traffic", "# what this city uses\n\nimport Housing\n# more\nimport |", BankAndTraffic); // restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism
+        => Suggests("Module: Population Economy Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents; Class: Bank Traffic", "# what this city uses\n\nimport Housing\n# more\nimport |", BankAndTraffic); // restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism; restated by spec 049 (D3): and NaturalEvents
 
     /// <summary>S5: an imported class is taken off the list like a module.</summary>
     [Fact]

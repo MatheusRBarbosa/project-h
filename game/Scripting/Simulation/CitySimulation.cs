@@ -40,6 +40,14 @@ public sealed class CitySimulation
     }
 
     /// <summary>
+    /// Spec 049 B6 (host only, for tests and checks): schedules an earthquake of <paramref name="strength"/> for the next
+    /// month step (earthquake_forecast true, forecast_strength the strength). ArgumentOutOfRangeException for a strength
+    /// outside 1 to EarthquakeStrengthMax, ArgumentNullException for a null city; neither changes anything.
+    /// Stub written by the qa-agent at RED.
+    /// </summary>
+    public static void ScheduleEarthquake(CityState city, int strength) => throw new NotImplementedException();
+
+    /// <summary>
     /// Spec 041 C1, the dispatch check, on the city's grid as last synced: incidents whose house is gone end, trucks above
     /// the crewed ones are recalled, free crewed trucks are sent.
     /// </summary>

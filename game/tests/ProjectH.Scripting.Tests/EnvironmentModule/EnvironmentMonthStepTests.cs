@@ -34,7 +34,9 @@ public class EnvironmentMonthStepTests
         public int Next(int minInclusive, int maxInclusive)
         {
             Calls.Add((minInclusive, maxInclusive));
-            return _next < numbers.Length ? numbers[_next++] : minInclusive;
+            // Restated by spec 049 (its note for the qa-agent): past the listed numbers, Q3's earthquake chance (1 to 100) is
+            // answered 100, so no earthquake is forecast; every other draw gets its lower limit.
+            return _next < numbers.Length ? numbers[_next++] : (minInclusive, maxInclusive) == (1, 100) ? 100 : minInclusive;
         }
     }
 
@@ -386,10 +388,10 @@ public class EnvironmentMonthStepTests
             .Number("Environment.SicknessBonus (setup)", () => city.Environment.SicknessBonus, 1.02)
             .Number("Health.Demand (3 + 1.02)", () => city.Health.Demand, 4.02)
             .Number("Health.Queue (round(500 x 4.02 / 100) = round(20.1))", () => city.Health.Queue.Count, 20)
-            .Number("random draws (1 demand + 20 care)", () => random.Calls.Count, 21)
+            .Number("random draws (1 demand + 20 care + Q3's chance, restated by spec 049)", () => random.Calls.Count, 22)
             .Text("the first draw's limits (the demand)", $"{random.Calls[0]}", "(1, 5)")
             .Text("the other draws' limits (the care of each new patient)",
-                string.Join(" ", random.Calls.Skip(1).Distinct()), "(1, 4)")
+                string.Join(" ", random.Calls.Skip(1).Distinct()), "(1, 4) (1, 100)") // restated by spec 049: then Q3's chance
             .Text("ReadText(\"Health\", \"demand\")", EnvironmentScript.Safe(() => CityModules.ReadText(city, "Health", "demand")), "4.02")
             .Check();
     }
@@ -409,7 +411,7 @@ public class EnvironmentMonthStepTests
             .Number("Environment.WaterQuality (target 15, moved round(7.5) = 8)", () => city.Environment.WaterQuality, 92)
             .Number("Health.Demand (3 + 8 x 0.02)", () => city.Health.Demand, 3.16)
             .Number("Health.Queue (round(15.8))", () => city.Health.Queue.Count, 16)
-            .Number("random draws (1 demand + 16 care)", () => random.Calls.Count, 17)
+            .Number("random draws (1 demand + 16 care + Q3's chance, restated by spec 049)", () => random.Calls.Count, 18)
             .Check();
     }
 
@@ -425,7 +427,7 @@ public class EnvironmentMonthStepTests
             .Number("Environment.SicknessBonus", () => city.Environment.SicknessBonus, 0)
             .Number("Health.Demand", () => city.Health.Demand, 4)
             .Number("Health.Queue", () => city.Health.Queue.Count, 4)
-            .Number("random draws (1 demand + 4 care)", () => random.Calls.Count, 5)
+            .Number("random draws (1 demand + 4 care + Q3's chance, restated by spec 049)", () => random.Calls.Count, 6)
             .Check();
     }
 
@@ -463,7 +465,7 @@ public class EnvironmentMonthStepTests
             .Number("Environment.WaterQuality", () => city.Environment.WaterQuality, 0)
             .Number("Health.Demand (5 + 4)", () => city.Health.Demand, 9)
             .Number("Health.Queue (98 + only 2 new)", () => city.Health.Queue.Count, 100)
-            .Number("random draws (1 demand + 2 care)", () => random.Calls.Count, 3)
+            .Number("random draws (1 demand + 2 care + Q3's chance, restated by spec 049)", () => random.Calls.Count, 4)
             .Check();
     }
 

@@ -110,7 +110,7 @@ public class TourismModuleTests
     [Fact]
     public void AC1_CityModules_All_lists_the_sixteen_modules_as_before_then_Tourism()
         => Assert.Equal(
-            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism"],
+            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism", "NaturalEvents"], // restated by spec 049 (A1): NaturalEvents eighteenth
             CityModules.All.Select(module => module.Name).ToArray());
 
     [Fact]

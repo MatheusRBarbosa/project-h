@@ -39,8 +39,8 @@ public class TourismCodeAssistTests
     }
 
     [Fact]
-    public void AC16_import_lines_offer_the_seventeen_modules_Tourism_last()
-        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism", "import |");
+    public void AC16_import_lines_offer_every_module_Tourism_seventeenth() // renamed by spec 049: eighteen modules now
+        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents", "import |"); // restated by spec 049 (D3): and NaturalEvents
 
     [Fact]
     public void AC16_once_imported_Tourism_is_not_offered_again_on_an_import_line()
@@ -48,7 +48,7 @@ public class TourismCodeAssistTests
         // Only meaningful once Tourism exists: without its import it is offered.
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "Tourism" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment", "import Tourism\nimport |");
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment NaturalEvents", "import Tourism\nimport |"); // restated by spec 049 (D3): and NaturalEvents
     }
 
     // ---- D3: where a name is typed ----

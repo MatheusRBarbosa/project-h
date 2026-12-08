@@ -492,7 +492,17 @@ func check_folder_path() -> String:
 	return path
 
 
+## Spec 049 B8 (D-171): every Godot check runs with chance events off, so no check can meet a real earthquake (or any later
+## event drawn by chance) whatever the stage's seed. The City node is told as it enters the tree, before its first month
+## step; a check that needs an earthquake schedules one with %City.ScheduleEarthquake. Spec 049's own checks
+## (spec049_natural_events.gd) fail when the City node has no SetChanceEventsOn.
+func _turn_chance_events_off(node: Node) -> void:
+	if node.has_method("SetChanceEventsOn"):
+		node.call("SetChanceEventsOn", false)
+
+
 func _on_node_added(node: Node) -> void:
+	_turn_chance_events_off(node)
 	if node.scene_file_path == CODE_EDITOR_SCENE and not _isolated_editors.has(node.get_instance_id()):
 		problem("A code editor entered the tree without a save folder of the check's own (use_own_save_folder), so it may read and write the player's real save.")
 

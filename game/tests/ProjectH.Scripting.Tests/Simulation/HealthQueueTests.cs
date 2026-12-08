@@ -73,7 +73,9 @@ public class HealthQueueTests
 
     private static ScriptedRandom Step(CityState city, params int[] numbers)
     {
-        var random = new ScriptedRandom(numbers);
+        // Restated by spec 049 (its note for the qa-agent): one more draw per Step, Q3's earthquake chance (1 to 100) after the
+        // health draws, answered with its upper limit, 100: no earthquake, and every expected value holds.
+        var random = new ScriptedRandom([.. numbers, 100]);
         Utility.OrderConsumption(city); // Spec 035 AC-18: the city has the utility it needs.
         new CitySimulation(random).Step(city);
         return random;
@@ -174,7 +176,7 @@ public class HealthQueueTests
             .Whole("Health.UnattendedPatients", city.Health.UnattendedPatients, 0)
             .Number("Health.WaitingTime", city.Health.WaitingTime, 0)
             .Number("Population.Happiness", city.Population.Happiness, 80)
-            .Calls(random, (1, 5), (1, 4), (1, 4), (1, 4))
+            .Calls(random, (1, 5), (1, 4), (1, 4), (1, 4), (1, 100)) // restated by spec 049: then Q3's chance
             .Check();
     }
 
@@ -307,7 +309,7 @@ public class HealthQueueTests
             .Patients("Health.Queue", city.Health.Queue)
             .Whole("Health.UnattendedPatients", city.Health.UnattendedPatients, 0)
             .Number("Population.Happiness", city.Population.Happiness, 80)
-            .CallCount(random, 1)
+            .CallCount(random, 2) // restated by spec 049: and Q3's chance
             .Check();
     }
 
@@ -324,7 +326,7 @@ public class HealthQueueTests
             .Whole("Health.UnattendedPatients", city.Health.UnattendedPatients, 10)
             .Number("Health.WaitingTime", city.Health.WaitingTime, 1)
             .Number("Population.Happiness", city.Population.Happiness, 0)
-            .CallCount(random, 1)
+            .CallCount(random, 2) // restated by spec 049: and Q3's chance
             .Check();
     }
 
@@ -341,7 +343,7 @@ public class HealthQueueTests
             .Whole("Health.UnattendedPatients", city.Health.UnattendedPatients, 0)
             .Number("Health.WaitingTime", city.Health.WaitingTime, 0)
             .Number("Population.Happiness", city.Population.Happiness, 80)
-            .CallCount(random, 1)
+            .CallCount(random, 2) // restated by spec 049: and Q3's chance
             .Check();
     }
 
@@ -356,7 +358,7 @@ public class HealthQueueTests
         new Expectations("Population 50, no hospital, random 1, 2 (round(0.5) = 1); after one step")
             .Patients("Health.Queue", city.Health.Queue, P(2, 1))
             .Whole("Health.UnattendedPatients", city.Health.UnattendedPatients, 1)
-            .CallCount(random, 2)
+            .CallCount(random, 3) // restated by spec 049: and Q3's chance
             .Check();
     }
 
@@ -369,7 +371,7 @@ public class HealthQueueTests
         new Expectations("Population 49, no hospital, random 1 (round(0.49) = 0); after one step")
             .Patients("Health.Queue", city.Health.Queue)
             .Whole("Health.UnattendedPatients", city.Health.UnattendedPatients, 0)
-            .CallCount(random, 1)
+            .CallCount(random, 2) // restated by spec 049: and Q3's chance
             .Check();
     }
 
@@ -414,7 +416,7 @@ public class HealthQueueTests
         new Expectations("Population 2, 1 hospital, no staff, rooms 4/1, 3/2, 2/0, random 1; after one step")
             .Patients("Health.InRooms", city.Health.InRooms, P(4, 1), P(3, 2))
             .Patients("Health.Queue", city.Health.Queue)
-            .CallCount(random, 1)
+            .CallCount(random, 2) // restated by spec 049: and Q3's chance
             .Check();
     }
 
@@ -433,7 +435,7 @@ public class HealthQueueTests
         new Expectations("Population 2, 1 hospital, no staff, rooms 4/1, 3/2, 2/0, queue 1/5, random 1; after one step")
             .Patients("Health.InRooms", city.Health.InRooms, P(4, 1), P(3, 2))
             .Patients("Health.Queue", city.Health.Queue)
-            .CallCount(random, 1)
+            .CallCount(random, 2) // restated by spec 049: and Q3's chance
             .Check();
     }
 
@@ -495,7 +497,7 @@ public class HealthQueueTests
         new Expectations("Population 60, no hospital, 58 already in the queue, random 5, 4, 3 (3 would fall ill, 2 can)")
             .Whole("Health.UnattendedPatients", city.Health.UnattendedPatients, 60)
             .Patients("Health.Queue (last two)", city.Health.Queue.Skip(58), P(4, 1), P(3, 1))
-            .Calls(random, (1, 5), (1, 4), (1, 4))
+            .Calls(random, (1, 5), (1, 4), (1, 4), (1, 100)) // restated by spec 049: then Q3's chance
             .Check();
     }
 

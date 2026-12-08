@@ -440,8 +440,9 @@ public class EmergencyClockTimeTests
 
         var spreading = draws.Asked.TakeWhile(draw => draw == (1, 100)).Count();
         Assert.True(spreading == 8, $"The Step drew {draws.Shown}; expected 8 spreading draws (1, 100) first.");
-        Assert.True(draws.Asked.Count > 8 && draws.Asked.Skip(8).All(draw => draw != (1, 100)),
-            $"The Step drew {draws.Shown}; expected the health draws after the 8 spreading draws, and no more spreading draws.");
+        // Restated by spec 049 (B7): after the health draws, Q3's earthquake chance (1 to 100) is the Step's last draw.
+        Assert.True(draws.Asked.Count > 9 && draws.Asked.Skip(8).Take(draws.Asked.Count - 9).All(draw => draw != (1, 100)) && draws.Asked[^1] == (1, 100),
+            $"The Step drew {draws.Shown}; expected the health draws after the 8 spreading draws, no more spreading draws, then Q3's chance (1, 100) last.");
     }
 
     /// <summary>

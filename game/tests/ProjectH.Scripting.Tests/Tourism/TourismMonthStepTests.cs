@@ -23,6 +23,10 @@ public class TourismMonthStepTests
     private const double Tolerance = 0.001;
 
     /// <summary>A scripted random source that always returns its lower limit, and counts its calls.</summary>
+    /// <remarks>
+    /// Every draw gets its lower limit, except Q3's earthquake chance (restated by spec 049, its note for the qa-agent: the
+    /// one draw from 1 to 100 these cities ask, after the health draws, is answered 100, so no earthquake is forecast).
+    /// </remarks>
     private sealed class LowestRandom : IRandomSource
     {
         public int Calls { get; private set; }
@@ -30,7 +34,7 @@ public class TourismMonthStepTests
         public int Next(int minInclusive, int maxInclusive)
         {
             Calls++;
-            return minInclusive;
+            return (minInclusive, maxInclusive) == (1, 100) ? 100 : minInclusive;
         }
     }
 

@@ -42,7 +42,7 @@ public class LeisureCodeAssistTests
 
     [Fact]
     public void AC30_import_lines_offer_the_fifteen_modules_Leisure_last()
-        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism", "import |"); // restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism
+        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents", "import |"); // restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism; restated by spec 049 (D3): and NaturalEvents
 
     [Fact]
     public void AC30_once_imported_Leisure_is_not_offered_again_on_an_import_line()
@@ -50,7 +50,7 @@ public class LeisureCodeAssistTests
         // Only meaningful once Leisure exists: without its import it is offered.
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "Leisure" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Environment Tourism", "import Leisure\nimport |"); // restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Environment Tourism NaturalEvents", "import Leisure\nimport |"); // restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism; restated by spec 049 (D3): and NaturalEvents
     }
 
     /// <summary>E3: LeisureType is an enum, never offered on an import line, not even with a file of that name.</summary>

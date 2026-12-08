@@ -8,6 +8,9 @@ extends "res://tests/godot/checks.gd"
 ## a text) as the running scene has them: AC-1, AC-8, AC-9, AC-11, AC-15, AC-16, AC-17, AC-19, AC-20,
 ## AC-21, AC-24, AC-26. Such a check passing means the value is right, not that the screen looks right.
 ##
+## Restated by spec 049 (D2, AC-23; D1, AC-22): eighteen modules, NaturalEvents eighteenth, at the right of the sixth row of
+## boxes and last in the Modules panel; the checks named after seventeen boxes or sections are renamed after eighteen.
+##
 ##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec003_macos_look_and_caret.gd
 
 const EDITOR_SCENE := "res://UI/CodeEditor/CodeEditor.tscn"
@@ -729,9 +732,9 @@ func AC24_all_texts_on_screen_are_unchanged() -> void:
 		# Administration. Spec 035 F2: an eighth, Utilities. Spec 037 E1: a ninth, Telecom. Spec 039 G2: a tenth, Offices.
 		# Spec 040 G3: an eleventh, Security. Spec 041 G4: a twelfth, Emergency. Spec 043 E3: a thirteenth, Education.
 		# Spec 045 E1: a fourteenth, Transport. Spec 046 E1: a fifteenth, Leisure. Spec 047 D1: a sixteenth, Environment.
-		# Spec 048 D1: a seventeenth, Tourism.
+		# Spec 048 D1: a seventeenth, Tourism. Spec 049 D1: an eighteenth, NaturalEvents.
 		expect_eq(_texts_shown(editor),
-				["Administration", "Commercial", "Console", "Economy", "Education", "Emergency", "Environment", "Files", "Health", "Housing", "Industry", "Leisure", "Modules", "Offices", "Population", "Run",
+				["Administration", "Commercial", "Console", "Economy", "Education", "Emergency", "Environment", "Files", "Health", "Housing", "Industry", "Leisure", "Modules", "NaturalEvents", "Offices", "Population", "Run",
 				"Security", "Stop", "Telecom", "Tourism", "Transport", "Utilities", "main.ai", "main.ai"] as Array[String],
 				"Texts on the code editor screen (sorted; the code and the console output left out)")
 

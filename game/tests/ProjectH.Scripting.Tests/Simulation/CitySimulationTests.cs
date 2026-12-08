@@ -24,9 +24,13 @@ public class CitySimulationTests
     private const double Tolerance = 0.001;
 
     /// <summary>"A scripted random source that, if ever asked, returns its lower limit."</summary>
+    /// <remarks>
+    /// Every draw gets its lower limit, except Q3's earthquake chance (restated by spec 049, its note for the qa-agent: the
+    /// one draw from 1 to 100 these cities ask, after the health draws, is answered 100, so no earthquake is forecast).
+    /// </remarks>
     private sealed class LowestRandom : IRandomSource
     {
-        public int Next(int minInclusive, int maxInclusive) => minInclusive;
+        public int Next(int minInclusive, int maxInclusive) => (minInclusive, maxInclusive) == (1, 100) ? 100 : minInclusive;
     }
 
     /// <summary>City B of the spec.</summary>

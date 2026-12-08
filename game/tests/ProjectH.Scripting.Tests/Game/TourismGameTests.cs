@@ -105,24 +105,24 @@ public class TourismSandboxBoxesTests
 
     private static void Check([CallerMemberName] string check = "") => GodotChecks.Of(CheckScript).ShouldPass(check);
 
-    [Fact] public void AC15_at_1920_by_1080_seventeen_boxes_in_tree_order_Tourism_last_at_row_6_column_2_beside_Environment() => Check();
-    [Fact] public void AC15_at_1920_by_1080_all_seventeen_boxes_have_the_same_size_fill_the_G3a_area_in_six_rows_and_stay_inside_the_window() => Check();
+    [Fact] public void AC15_at_1920_by_1080_eighteen_boxes_in_tree_order_Tourism_last_at_row_6_column_2_beside_Environment() => Check();
+    [Fact] public void AC15_at_1920_by_1080_all_eighteen_boxes_have_the_same_size_fill_the_G3a_area_in_six_rows_and_stay_inside_the_window() => Check();
     [Fact] public void AC15_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling() => Check();
     [Fact] public void AC15_at_1920_by_1080_the_rows_of_every_box_are_4_units_apart() => Check();
     [Fact] public void AC15_at_1920_by_1080_scrolled_to_its_end_Tourism_shows_hotel_cost_fully_inside_its_scroll_area_under_its_title() => Check();
     [Fact] public void AC15_at_1920_by_1080_the_Tourism_box_lists_the_variables_of_AC1_with_their_values() => Check();
-    [Fact] public void AC15_at_1152_by_648_seventeen_boxes_in_tree_order_Tourism_last_at_row_6_column_2_beside_Environment() => Check();
-    [Fact] public void AC15_at_1152_by_648_all_seventeen_boxes_have_the_same_size_fill_the_G3a_area_in_six_rows_and_stay_inside_the_window() => Check();
+    [Fact] public void AC15_at_1152_by_648_eighteen_boxes_in_tree_order_Tourism_last_at_row_6_column_2_beside_Environment() => Check();
+    [Fact] public void AC15_at_1152_by_648_all_eighteen_boxes_have_the_same_size_fill_the_G3a_area_in_six_rows_and_stay_inside_the_window() => Check();
     [Fact] public void AC15_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling() => Check();
     [Fact] public void AC15_at_1152_by_648_the_rows_of_every_box_are_4_units_apart() => Check();
     [Fact] public void AC15_at_1152_by_648_scrolled_to_its_end_Tourism_shows_hotel_cost_fully_inside_its_scroll_area_under_its_title() => Check();
     [Fact] public void AC15_at_1152_by_648_the_Tourism_box_lists_the_variables_of_AC1_with_their_values() => Check();
-    [Fact] public void AC15_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_seventeen_boxes_ends_4_units_left_of_it_Tourism_included() => Check();
-    [Fact] public void AC15_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_seventeen_boxes_ends_within_1_unit_of_the_edge_Tourism_included() => Check();
-    [Fact] public void AC15_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_seventeen_boxes_Tourism_included() => Check();
-    [Fact] public void AC15_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_seventeen_boxes_ends_4_units_left_of_it_Tourism_included() => Check();
-    [Fact] public void AC15_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_seventeen_boxes_ends_within_1_unit_of_the_edge_Tourism_included() => Check();
-    [Fact] public void AC15_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_seventeen_boxes_Tourism_included() => Check();
+    [Fact] public void AC15_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_eighteen_boxes_ends_4_units_left_of_it_Tourism_included() => Check();
+    [Fact] public void AC15_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_eighteen_boxes_ends_within_1_unit_of_the_edge_Tourism_included() => Check();
+    [Fact] public void AC15_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_eighteen_boxes_Tourism_included() => Check();
+    [Fact] public void AC15_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_eighteen_boxes_ends_4_units_left_of_it_Tourism_included() => Check();
+    [Fact] public void AC15_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_eighteen_boxes_ends_within_1_unit_of_the_edge_Tourism_included() => Check();
+    [Fact] public void AC15_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_eighteen_boxes_Tourism_included() => Check();
 
     /// <summary>A check added to the script without a test here would run and fail unseen.</summary>
     [Fact]

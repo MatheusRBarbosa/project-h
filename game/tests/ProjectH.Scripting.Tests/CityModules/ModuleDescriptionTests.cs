@@ -35,6 +35,8 @@ public class ModuleDescriptionTests
     /// leisure_cleaning, capacity, sickness_bonus, building_count, build_cost; expand(), contract().
     /// Spec 048 AC-1 adds Tourism seventeenth: its 16 variables; expand(), contract(), build_hotel(), remove_hotel(),
     /// start_campaign(value).
+    /// Spec 049 AC-1 adds NaturalEvents eighteenth: earthquake, earthquake_strength, earthquake_count, buildings_lost,
+    /// earthquake_forecast, forecast_strength; no methods.
     /// Restated by spec 056 (A1, C, AC-19): the build methods of A1 take an optional cell (x?, z?, after level for
     /// build_school), and houses_in_range is added last to Administration (x, z, radius), Telecom (x, z), Transport
     /// (mode, x, z) and Leisure (type, x, z).
@@ -96,6 +98,9 @@ public class ModuleDescriptionTests
             ["tourists", "potential_tourists", "organic_tourists", "paid_tourists", "attraction_tourists", "beds", "revenue", "crowding",
                 "happiness_penalty", "campaign_count", "campaign_spending", "capacity", "building_count", "hotel_count", "build_cost", "hotel_cost"],
             [("expand", ["x?", "z?"]), ("contract", []), ("build_hotel", ["x?", "z?"]), ("remove_hotel", []), ("start_campaign", ["value"])]),
+        ("NaturalEvents",
+            ["earthquake", "earthquake_strength", "earthquake_count", "buildings_lost", "earthquake_forecast", "forecast_strength"],
+            []),
     ];
 
     /// <summary>The city of spec 006 AC-1.</summary>
@@ -144,7 +149,7 @@ public class ModuleDescriptionTests
     // ---- AC-1 ----
 
     [Fact]
-    public void AC1_All_lists_the_modules_in_order() // restated by spec 039: ten modules; by spec 040: eleven; by spec 041: twelve; by spec 043: thirteen; by spec 045: fourteen; by spec 046: fifteen; by spec 047: sixteen; by spec 048: seventeen
+    public void AC1_All_lists_the_modules_in_order() // restated by spec 039: ten modules; by spec 040: eleven; by spec 041: twelve; by spec 043: thirteen; by spec 045: fourteen; by spec 046: fifteen; by spec 047: sixteen; by spec 048: seventeen; by spec 049: eighteen
     {
         var names = CityModules.All.Select(module => module.Name).ToArray();
 
@@ -221,11 +226,11 @@ public class ModuleDescriptionTests
         // So the check cannot pass on a short list: spec 006 M1 has 33 variables, spec 016 adds 3, spec 017 adds 4, spec 018 adds 2,
         // spec 019 adds 1, spec 033 adds 1, spec 035 adds 16 (2 prices, 14 Utilities variables), spec 037 adds 6, spec 039
         // adds 7 (office_tax_rate and the 6 of Offices) spec 040 adds 14 (Security), spec 041 adds 12 (Emergency) and spec 043
-        // adds 10 (Education) (AC-1 checks which). Restated by spec 045: Transport adds 9. Restated by spec 046: Leisure adds 4. Restated by spec 047: Environment adds 10. Restated by spec 048: Tourism adds 16.
+        // adds 10 (Education) (AC-1 checks which). Restated by spec 045: Transport adds 9. Restated by spec 046: Leisure adds 4. Restated by spec 047: Environment adds 10. Restated by spec 048: Tourism adds 16. Restated by spec 049: NaturalEvents adds 6.
         var count = all.Sum(module => module.Variables.Count);
-        if (count != 148)
+        if (count != 154)
         {
-            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019, 033, 035, 037, 039, 040, 041, 043, 045, 046, 047 and 048 have 148.");
+            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019, 033, 035, 037, 039, 040, 041, 043, 045, 046, 047, 048 and 049 have 154.");
         }
 
         foreach (var module in all)
@@ -255,7 +260,7 @@ public class ModuleDescriptionTests
 
         // Spec 006 M1 has 12 methods; spec 033 adds create_district and set_zones, spec 035 the four of Utilities, spec 037
         // the four of Telecom, spec 039 the two of Offices, spec 040 the six of Security, spec 041 the eight of Emergency and spec
-        // 043 the nine of Education (AC-1 checks which). Restated by spec 045: Transport adds nine. Restated by spec 046: Leisure adds seven. Restated by spec 047: Environment adds two. Restated by spec 048: Tourism adds five. Restated by spec 056: the four houses_in_range.
+        // 043 the nine of Education (AC-1 checks which). Restated by spec 045: Transport adds nine. Restated by spec 046: Leisure adds seven. Restated by spec 047: Environment adds two. Restated by spec 048: Tourism adds five. Restated by spec 056: the four houses_in_range. Spec 049: NaturalEvents adds none.
         var count = all.Sum(module => module.Methods.Count);
         if (count != 74)
         {

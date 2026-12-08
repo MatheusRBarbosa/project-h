@@ -41,6 +41,7 @@ public class DescriptionsTests
     /// Spec 047 (table D4): the Environment module and its twelve members are added.
     /// Spec 048 (tables D4 and D5): the Tourism module and its twenty-one members are added, and the texts of
     /// Population.happiness, Economy.income and Economy.expenses are replaced.
+    /// Spec 049 (table D4): the NaturalEvents module and its six variables are added.
     /// </summary>
     public static readonly (string Module, string Member, string Text)[] TableD =
     [
@@ -286,6 +287,13 @@ public class DescriptionsTests
         ("Tourism", "build_hotel", "Builds a hotel for tourists, on grid cell (x, z) if given. Returns false if the cell is taken or money is short."), // restated by spec 056 (D2)
         ("Tourism", "remove_hotel", "Removes one hotel. Returns false if there is none."),
         ("Tourism", "start_campaign", "Starts a campaign paid next month: tourists for 6 months, fewer each month. Returns false if the budget is too small."),
+        ("NaturalEvents", "", "Natural events that strike the city. For now only earthquakes: rare, announced a month ahead, and destructive."),
+        ("NaturalEvents", "earthquake", "True if an earthquake struck the city at the start of this month."),
+        ("NaturalEvents", "earthquake_strength", "Strength of this month's earthquake, from 1 to 3. 0 if there was none."),
+        ("NaturalEvents", "earthquake_count", "Earthquakes the city has had since the game started."),
+        ("NaturalEvents", "buildings_lost", "Buildings that collapsed in the last earthquake."),
+        ("NaturalEvents", "earthquake_forecast", "True if an earthquake will strike at the start of next month. The forecast is never wrong."),
+        ("NaturalEvents", "forecast_strength", "Strength of the earthquake coming next month, from 1 to 3. 0 if none is coming."),
     ];
 
     public static TheoryData<string, string, string> TableDRows()

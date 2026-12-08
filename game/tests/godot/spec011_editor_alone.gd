@@ -12,6 +12,9 @@ extends "res://tests/godot/checks.gd"
 ## Changed by spec 031: Run is back (%RunButton); without a clock nothing advances, so AC-6 checks only that Run and
 ## Apply show their start lines. "Press Apply" applies (press_apply in checks.gd stops a playing applied program first).
 ##
+## Restated by spec 049 (D2, AC-23; D1, AC-22): eighteen modules, NaturalEvents eighteenth, at the right of the sixth row of
+## boxes and last in the Modules panel; the checks named after seventeen boxes or sections are renamed after eighteen.
+##
 ##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec011_editor_alone.gd
 
 const CITY_SCRIPT := "res://Entities/City/CityNode.cs"
@@ -58,6 +61,9 @@ const VARIABLES := {
 	"Tourism": ["tourists", "potential_tourists", "organic_tourists", "paid_tourists", "attraction_tourists", "beds", "revenue",
 			"crowding", "happiness_penalty", "campaign_count", "campaign_spending", "capacity", "building_count", "hotel_count",
 			"build_cost", "hotel_cost"],
+	# Spec 049 A1, D1: the eighteenth section, as a new CityState has it (A2: false 0 0 0 false 0).
+	"NaturalEvents": ["earthquake", "earthquake_strength", "earthquake_count", "buildings_lost", "earthquake_forecast",
+			"forecast_strength"],
 }
 
 ## Spec 035 A2: the Utilities values of a new CityState that are not 0 (plant_cost is the constant UtilityPlantCost).
@@ -69,7 +75,9 @@ const NOT_ZERO_TEXTS := {"plant_cost": "2000", "surplus_mode": "SurplusMode.WAST
 		# Spec 047 A3: a new city is clean.
 		"air_quality": "100", "water_quality": "100",
 		# Spec 048 A3: Tourism's hotel_cost (HotelCost).
-		"hotel_cost": "1500"}
+		"hotel_cost": "1500",
+		# Spec 049 A2: a new city has had no earthquake and none is forecast.
+		"earthquake": "false", "earthquake_forecast": "false"}
 
 ## Spec 017 B2, B5: build_cost is not a value of the city; it is always the module's build cost, with or without a city.
 ## Spec 039 A2: and Offices' OfficeCost. Spec 040 A2: and Security's StationCost (prison_cost 4000 is in NOT_ZERO_TEXTS).

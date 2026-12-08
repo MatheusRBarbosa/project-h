@@ -36,9 +36,30 @@ public class EmergencyMonthStepTests
 {
     private const double Tolerance = 0.001;
 
+    /// <summary>
+    /// Every draw gets its lower limit (so fires spread: 1 is below FireSpreadChance), except Q3's earthquake chance
+    /// (restated by spec 049, its note for the qa-agent): the draw from 1 to 100 that comes after the health demand draw (1 to
+    /// 5) is Q3's, answered 100, so no earthquake is forecast. Spreading draws come only from the emergency ticks, which run
+    /// before the health draws of a Step or in Advance.
+    /// </summary>
     private sealed class LowestRandom : IRandomSource
     {
-        public int Next(int minInclusive, int maxInclusive) => minInclusive;
+        private bool _afterHealthDemand;
+
+        public int Next(int minInclusive, int maxInclusive)
+        {
+            if ((minInclusive, maxInclusive) == (1, 5))
+            {
+                _afterHealthDemand = true;
+            }
+            else if (_afterHealthDemand && (minInclusive, maxInclusive) == (1, 100))
+            {
+                _afterHealthDemand = false;
+                return 100;
+            }
+
+            return minInclusive;
+        }
     }
 
     private sealed class HighestRandom : IRandomSource

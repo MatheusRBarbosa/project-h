@@ -86,7 +86,7 @@ public class EnvironmentModuleTests
     [Fact]
     public void AC1_CityModules_All_lists_the_fifteen_modules_as_before_then_Environment()
         => Assert.Equal(
-            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism"], // restated by spec 048 (A1): Tourism seventeenth
+            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism", "NaturalEvents"], // restated by spec 048 (A1): Tourism seventeenth; restated by spec 049 (A1): NaturalEvents eighteenth
             CityModules.All.Select(module => module.Name).ToArray());
 
     [Fact]

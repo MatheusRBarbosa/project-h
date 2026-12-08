@@ -106,7 +106,7 @@ public class AdministrationModuleAndEnumTests
     [Fact]
     public void AC1_CityModules_All_lists_the_six_modules_as_before_then_Administration()
         => Assert.Equal(
-            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism"], // restated by spec 045 (B1): Transport fourteenth; restated by spec 046 (B1): Leisure fifteenth; restated by spec 047 (A1): Environment sixteenth; restated by spec 048 (A1): Tourism seventeenth
+            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism", "NaturalEvents"], // restated by spec 045 (B1): Transport fourteenth; restated by spec 046 (B1): Leisure fifteenth; restated by spec 047 (A1): Environment sixteenth; restated by spec 048 (A1): Tourism seventeenth; restated by spec 049 (A1): NaturalEvents eighteenth
             CityModules.All.Select(module => module.Name).ToArray());
 
     /// <summary>Restated by spec 056 (C2, AC-19): houses_in_range(x, z, radius) follows the two methods of spec 033.</summary>
@@ -704,9 +704,13 @@ public class CreatingAndChangingDistrictsTests
 
     // ---- AC-12 ----
 
+    /// <summary>
+    /// Every draw gets its lower limit, except Q3's earthquake chance (restated by spec 049, its note for the qa-agent: the
+    /// one draw from 1 to 100 these cities ask, after the health draws, is answered 100, so no earthquake is forecast).
+    /// </summary>
     private sealed class LowestRandom : IRandomSource
     {
-        public int Next(int minInclusive, int maxInclusive) => minInclusive;
+        public int Next(int minInclusive, int maxInclusive) => (minInclusive, maxInclusive) == (1, 100) ? 100 : minInclusive;
     }
 
     /// <summary>A lived-in city, so the month step has something to change.</summary>

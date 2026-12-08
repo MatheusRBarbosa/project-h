@@ -44,7 +44,7 @@ public class TransportCodeAssistTests
 
     [Fact]
     public void AC30_import_lines_offer_the_fourteen_modules_Transport_last()
-        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism", "import |"); // restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism
+        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents", "import |"); // restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism; restated by spec 049 (D3): and NaturalEvents
 
     [Fact]
     public void AC30_once_imported_Transport_is_not_offered_again_on_an_import_line()
@@ -52,7 +52,7 @@ public class TransportCodeAssistTests
         // Only meaningful once Transport exists: without its import it is offered.
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "Transport" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Leisure Environment Tourism", "import Transport\nimport |"); // restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Leisure Environment Tourism NaturalEvents", "import Transport\nimport |"); // restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism; restated by spec 049 (D3): and NaturalEvents
     }
 
     /// <summary>E3: TransportMode is an enum, never offered on an import line, not even with a file of that name.</summary>
