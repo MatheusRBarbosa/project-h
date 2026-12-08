@@ -87,7 +87,7 @@ const PROPERTIES := {
 			"IndustryProduction", "IndustryJobs", "IndustryRevenue"],
 	"Health": ["HealthDemand", "HealthCapacity", "HealthBuildingCount", "HealthStaffCount", "HealthWaitingTime",
 			"HealthUnattendedPatients", "HealthBudget", "HealthBaseCost", "HealthBaseSalary", "HealthRooms", "HealthTreatmentRate"],
-	"Utilities": ["UtilitiesPlantCount"],
+	"Utilities": ["UtilitiesPlantCount", "UtilitiesStorageCount"], # changed by spec 036 (D1): right after UtilitiesPlantCount
 	# Spec 039 G1.
 	"Offices": ["OfficesDemand", "OfficesCapacity", "OfficesBuildingCount", "OfficesJobs", "OfficesRevenue"],
 	# Spec 040 G2.
@@ -109,7 +109,7 @@ const PROPERTIES := {
 ## Every other property is a `float` (C# double).
 const WHOLE: Array[String] = ["PopulationCount", "PopulationGrowth", "HousingBuildingCount", "CommercialBuildingCount",
 		"CommercialJobs", "IndustryBuildingCount", "IndustryJobs", "HealthBuildingCount", "HealthStaffCount",
-		"HealthUnattendedPatients", "CommercialStock", "HealthRooms", "HousingAvailability", "UtilitiesPlantCount",
+		"HealthUnattendedPatients", "CommercialStock", "HealthRooms", "HousingAvailability", "UtilitiesPlantCount", "UtilitiesStorageCount",
 		"OfficesBuildingCount", "OfficesJobs", "SecurityBuildingCount", "SecurityStaffCount", "SecurityPrisonCount",
 		"EmergencyBuildingCount", "EmergencyStaffCount", "EducationBasicSchools", "EducationMiddleSchools", "EducationAdvancedSchools",
 		"EducationBasicTeachers", "EducationMiddleTeachers", "EducationAdvancedTeachers", "EnvironmentStationCount",
@@ -161,7 +161,10 @@ const SECTION_TEXTS := {
 	"Utilities": ["consumption", "0", "production", "0", "imported", "0", "exported", "0", "wasted", "0", "shortage", "0",
 			"supply", "0", "essential_supply", "0", "self_supplied", "false", "ordered", "0", "plant_count", "0",
 			"plant_cost", "2000", "surplus_mode", "SurplusMode.WASTE", "export_revenue", "0",
-			"build_plant(x?, z?)", "remove_plant()", "buy(amount)", "set_surplus(mode)"], # spec 056 D1: build_plant(x?, z?)
+			# Changed by spec 036 (A1, A2, D2): the five storage variables (storage_cost the constant 1500) and two methods.
+			"storage_count", "0", "storage_capacity", "0", "stored", "0", "drawn", "0", "storage_cost", "1500",
+			"build_plant(x?, z?)", "remove_plant()", "buy(amount)", "set_surplus(mode)", # spec 056 D1: build_plant(x?, z?)
+			"build_storage(x?, z?)", "remove_storage()"],
 	# Spec 037 E1, AC-26: a new city's values (B2): tower_cost and tower_radius are the constants 800 and 5.
 	"Telecom": ["tower_count", "0", "tower_cost", "800", "tower_radius", "5", "covered_houses", "0", "coverage", "0",
 			"happiness_bonus", "0", "needed", "false", # spec 055
@@ -225,8 +228,9 @@ const SECTION_TEXTS := {
 ## after them are methods.
 ## Changed by spec 055 (AC-5): Population 6, Health 13, Telecom 7, Security 16, Education 11, Transport 10, Leisure 5.
 ## Restated by spec 068 (A5): Economy 17 (debt_months and debt_limit).
+## Changed by spec 036 (A1): Utilities 19 (storage_count, storage_capacity, stored, drawn, storage_cost).
 const VARIABLE_COUNT := {"Population": 6, "Economy": 17, "Housing": 5, "Commercial": 7, "Industry": 7, "Health": 13, "Administration": 1,
-		"Utilities": 14, "Telecom": 7, "Offices": 6, "Security": 16, "Emergency": 12, "Education": 11,
+		"Utilities": 19, "Telecom": 7, "Offices": 6, "Security": 16, "Emergency": 12, "Education": 11,
 		"Transport": 10, "Leisure": 5, "Environment": 10, "Tourism": 16, "NaturalEvents": 6, "ForeignEvents": 5,
 		"InternalEvents": 8}
 
@@ -248,6 +252,8 @@ const SPEC006_AC1_CITY := {
 	"HousingAvailability": 0,
 	# Spec 035: not in spec 006 AC-1's city either, so 0.
 	"EconomyUtilityImportPrice": 0.0, "EconomyUtilityExportPrice": 0.0, "UtilitiesPlantCount": 0,
+	# Spec 036 D1: not in spec 006 AC-1's city either, so 0.
+	"UtilitiesStorageCount": 0,
 	# Spec 039: not in spec 006 AC-1's city either, so 0.
 	"EconomyOfficeTaxRate": 0.0, "OfficesDemand": 0.0, "OfficesCapacity": 0.0, "OfficesBuildingCount": 0, "OfficesJobs": 0,
 	"OfficesRevenue": 0.0,

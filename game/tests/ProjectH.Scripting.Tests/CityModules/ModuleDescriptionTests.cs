@@ -74,8 +74,10 @@ public class ModuleDescriptionTests
                 ("houses_in_range", ["x", "z", "radius"])]),
         ("Utilities",
             ["consumption", "production", "imported", "exported", "wasted", "shortage", "supply", "essential_supply", "self_supplied",
-                "ordered", "plant_count", "plant_cost", "surplus_mode", "export_revenue"],
-            [("build_plant", ["x?", "z?"]), ("remove_plant", []), ("buy", ["amount"]), ("set_surplus", ["mode"])]),
+                "ordered", "plant_count", "plant_cost", "surplus_mode", "export_revenue",
+                "storage_count", "storage_capacity", "stored", "drawn", "storage_cost"], // changed by spec 036 (A1, AC-1)
+            [("build_plant", ["x?", "z?"]), ("remove_plant", []), ("buy", ["amount"]), ("set_surplus", ["mode"]),
+                ("build_storage", ["x?", "z?"]), ("remove_storage", [])]), // changed by spec 036 (A2, AC-1)
         ("Telecom",
             ["tower_count", "tower_cost", "tower_radius", "covered_houses", "coverage", "happiness_bonus", "needed"], // changed by spec 055 (AC-5)
             [("expand", []), ("contract", []), ("build_tower", ["x", "z"]), ("remove_tower", ["x", "z"]), ("houses_in_range", ["x", "z"])]),
@@ -246,9 +248,10 @@ public class ModuleDescriptionTests
         // adds 7 (office_tax_rate and the 6 of Offices) spec 040 adds 14 (Security), spec 041 adds 12 (Emergency) and spec 043
         // adds 10 (Education) (AC-1 checks which). Restated by spec 045: Transport adds 9. Restated by spec 046: Leisure adds 4. Restated by spec 047: Environment adds 10. Restated by spec 048: Tourism adds 16. Restated by spec 049: NaturalEvents adds 6. Restated by spec 050: Economy adds its 3 export prices. Restated by spec 051: ForeignEvents adds 5. Restated by spec 052: InternalEvents adds 8. Changed by spec 055: needs, next_need_at, five needed and three happiness_bonus add 10. Restated by spec 068 (A5): Economy adds debt_months and debt_limit.
         var count = all.Sum(module => module.Variables.Count);
-        if (count != 182)
+        // Changed by spec 036 (A1): Utilities adds storage_count, storage_capacity, stored, drawn and storage_cost: 187.
+        if (count != 187)
         {
-            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019, 033, 035, 037, 039, 040, 041, 043, 045, 046, 047, 048, 049, 050, 051, 052, 055 and 068 have 182.");
+            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019, 033, 035, 036, 037, 039, 040, 041, 043, 045, 046, 047, 048, 049, 050, 051, 052, 055 and 068 have 187.");
         }
 
         foreach (var module in all)
@@ -280,9 +283,10 @@ public class ModuleDescriptionTests
         // the four of Telecom, spec 039 the two of Offices, spec 040 the six of Security, spec 041 the eight of Emergency and spec
         // 043 the nine of Education (AC-1 checks which). Restated by spec 045: Transport adds nine. Restated by spec 046: Leisure adds seven. Restated by spec 047: Environment adds two. Restated by spec 048: Tourism adds five. Restated by spec 056: the four houses_in_range. Spec 049: NaturalEvents adds none. Restated by spec 050: Industry adds six readings and Commercial two.
         var count = all.Sum(module => module.Methods.Count);
-        if (count != 82)
+        // Changed by spec 036 (A2): Utilities adds build_storage and remove_storage: 84.
+        if (count != 84)
         {
-            problems.Add($"CityModules.All lists {count} methods in all; spec 006 M1, spec 033, spec 035, spec 037, spec 039, spec 040, spec 041, spec 043, spec 045, spec 046, spec 047, spec 048, spec 050 and spec 056 have 82.");
+            problems.Add($"CityModules.All lists {count} methods in all; spec 006 M1, spec 033, spec 035, spec 036, spec 037, spec 039, spec 040, spec 041, spec 043, spec 045, spec 046, spec 047, spec 048, spec 050 and spec 056 have 84.");
         }
 
         foreach (var module in all)

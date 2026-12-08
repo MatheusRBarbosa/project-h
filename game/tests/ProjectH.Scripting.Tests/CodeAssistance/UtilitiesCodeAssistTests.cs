@@ -17,9 +17,10 @@ public class UtilitiesCodeAssistTests
 
     private const string UtilitiesMembers =
         "Attribute: consumption production imported exported wasted shortage supply essential_supply self_supplied ordered " +
-        "plant_count plant_cost surplus_mode export_revenue; Method: build_plant remove_plant buy set_surplus";
+        "plant_count plant_cost surplus_mode export_revenue storage_count storage_capacity stored drawn storage_cost; " +
+        "Method: build_plant remove_plant buy set_surplus build_storage remove_storage"; // changed by spec 036 (AC-1, AC-17): the five variables and two methods of storage
 
-    private const string SurplusMembers = "EnumMember: WASTE SELL";
+    private const string SurplusMembers = "EnumMember: WASTE SELL STORE"; // changed by spec 036 (A4, AC-17)
     private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType IndustryTier WorldEconomy"; // restated by spec 045 (E3): and TransportMode; restated by spec 046 (E3): and LeisureType; restated by spec 050 (G3): and IndustryTier; restated by spec 051 (C3): and WorldEconomy
 
     // ---- AC-23: import lines ----
@@ -72,7 +73,8 @@ public class UtilitiesCodeAssistTests
     [InlineData("import Utilities\nUtilities.pl|")]
     [InlineData("import Utilities\nprint(Utilities.|")]
     [InlineData("import Utilities\nwhile true:\n    var missing = Utilities.|")]
-    public void AC23_after_Utilities_dot_the_offers_are_exactly_its_18_members(string marked)
+    // Changed by spec 036 (AC-1, AC-17): 25 members (the test was named ..._its_18_members).
+    public void AC23_after_Utilities_dot_the_offers_are_exactly_its_25_members(string marked)
         => Suggests(UtilitiesMembers, marked);
 
     [Fact]
@@ -87,7 +89,7 @@ public class UtilitiesCodeAssistTests
     public void AC23_F5_the_members_of_Utilities_have_their_descriptions_and_parameters()
     {
         var result = Suggest("import Utilities\nUtilities.|");
-        Assert.Equal(18, result.Count);
+        Assert.Equal(25, result.Count); // changed by spec 036 (AC-1): 19 variables and 6 methods
 
         foreach (var suggestion in result)
         {
@@ -133,18 +135,20 @@ public class UtilitiesCodeAssistTests
     [InlineData("print(SurplusMode.|")]
     [InlineData("print(SurplusMode.SE|")]
     [InlineData("import Utilities\nUtilities.set_surplus(SurplusMode.|")]
-    public void AC23_after_SurplusMode_dot_the_offers_are_exactly_WASTE_and_SELL(string marked)
+    // Changed by spec 036 (A4, AC-17): and STORE (the test was named ..._exactly_WASTE_and_SELL).
+    public void AC23_after_SurplusMode_dot_the_offers_are_exactly_WASTE_SELL_and_STORE(string marked)
         => Suggests(SurplusMembers, marked);
 
     [Fact]
-    public void AC23_after_SurplusMode_dot_in_a_class_method_WASTE_and_SELL()
+    // Changed by spec 036 (A4, AC-17): and STORE (the test was named ..._WASTE_and_SELL).
+    public void AC23_after_SurplusMode_dot_in_a_class_method_WASTE_SELL_and_STORE()
         => SuggestsIn("Bank.ai", SurplusMembers, "class Bank:\n    function f():\n        var s = SurplusMode.|", (Main, ""));
 
     [Fact]
     public void AC23_F5_the_members_of_SurplusMode_have_their_descriptions_and_no_parameters()
     {
         var result = Suggest("print(SurplusMode.|");
-        Assert.Equal(2, result.Count);
+        Assert.Equal(3, result.Count); // changed by spec 036 (A4): STORE
 
         foreach (var suggestion in result)
         {

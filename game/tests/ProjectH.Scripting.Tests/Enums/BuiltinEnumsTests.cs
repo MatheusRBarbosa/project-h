@@ -670,6 +670,7 @@ public class BuiltinEnumsListTests
         ("SurplusMode", "", "What happens to utility left over each month. Use one with Utilities.set_surplus."),
         ("SurplusMode", "WASTE", "Left-over utility is not used and is lost."),
         ("SurplusMode", "SELL", "Left-over utility is sold at Economy.utility_export_price."),
+        ("SurplusMode", "STORE", "Left-over utility is kept in storage as far as it fits; the rest is lost. It is used when the city runs short."), // spec 036 (A4, D3)
         // Spec 043 E5: the fifth built-in enum, EducationLevel (A1).
         ("EducationLevel", "", "The levels of education, from none to advanced."),
         ("EducationLevel", "NONE", "No education: where the founding people start, and half of all newcomers. No school teaches it."),
@@ -743,7 +744,7 @@ public class BuiltinEnumsListTests
         Assert.Equal(["HOUSING", "COMMERCIAL", "INDUSTRY", "OFFICE"], all[0].Members.ToArray());
         Assert.Equal(["HEALTH"], all[1].Members.ToArray());
         Assert.Equal(["HOUSING", "COMMERCIAL", "INDUSTRY", "OFFICE"], all[2].Members.ToArray());
-        Assert.Equal(["WASTE", "SELL"], all[3].Members.ToArray());
+        Assert.Equal(["WASTE", "SELL", "STORE"], all[3].Members.ToArray()); // changed by spec 036 (A4)
         Assert.Equal(["NONE", "BASIC", "MIDDLE", "ADVANCED"], all[4].Members.ToArray());
         Assert.Equal(["BUS", "METRO"], all[5].Members.ToArray()); // spec 045 (B2)
         Assert.Equal(["PARK", "SPORTS_COURT", "PLAZA"], all[6].Members.ToArray()); // spec 046 (B2)

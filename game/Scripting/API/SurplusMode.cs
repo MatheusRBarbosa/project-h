@@ -5,4 +5,7 @@ public enum SurplusMode
 {
     Waste,
     Sell,
+
+    /// <summary>Spec 036 A4: left-over utility is kept in storage as far as it fits. Contract written by the qa-agent at RED.</summary>
+    Store,
 }

@@ -36,4 +36,20 @@ public sealed class UtilitiesState
     public SurplusMode SurplusMode { get; set; }
 
     public double ExportRevenue { get; set; }
+
+    // Spec 036 Contract, written by the qa-agent at RED: plain properties that never throw (spec 042's FireTest.Everything
+    // and spec 068's checks read them), so these are auto-properties with no rule. The game-agent gives StorageCapacity its
+    // rule (StorageCount x Tuning.StoragePerBuilding) and E its use of Stored and Drawn.
+
+    /// <summary>Spec 036 A1: storage buildings (Utilities.storage_count).</summary>
+    public int StorageCount { get; set; }
+
+    /// <summary>Spec 036 A1: units held in storage now (Utilities.stored).</summary>
+    public double Stored { get; set; }
+
+    /// <summary>Spec 036 A1: units taken from storage this month to cover a shortage (Utilities.drawn).</summary>
+    public double Drawn { get; set; }
+
+    /// <summary>Spec 036 A1: StorageCount x StoragePerBuilding, read-only (Utilities.storage_capacity).</summary>
+    public double StorageCapacity { get; }
 }

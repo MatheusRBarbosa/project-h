@@ -51,7 +51,8 @@ public class UtilitiesGameTests
     [Fact] public void AC20_F1_UtilitiesPlantCount_is_a_whole_number_from_0_in_a_Utilities_group_after_Health() => Check();
     [Fact] public void AC20_F1_the_two_prices_are_decimals_not_below_0_in_the_Economy_group_after_EconomyMaintenanceCost() => Check();
     [Fact] public void AC21_the_Modules_panel_has_a_Utilities_section_after_Administration() => Check();
-    [Fact] public void AC21_the_Utilities_section_lists_the_14_variables_and_the_4_methods_of_AC1() => Check();
+    // Changed by spec 036 (AC-1, D2): the check was named AC21_the_Utilities_section_lists_the_14_variables_and_the_4_methods_of_AC1.
+    [Fact] public void AC21_the_Utilities_section_lists_the_19_variables_and_the_6_methods_of_AC1_and_spec_036() => Check();
     [Fact] public void AC21_the_Economy_section_shows_the_two_prices_as_the_sandbox_has_them() => Check();
     [Fact] public void AC21_after_a_run_that_buys_10_the_section_shows_ordered_10_at_its_next_refresh() => Check();
 

@@ -80,7 +80,8 @@ const VARIABLES := {
 			"operational_cost", "rooms", "treatment_rate", "build_cost", "needed", "happiness_bonus"], # spec 055
 	"Administration": ["district_count"],
 	"Utilities": ["consumption", "production", "imported", "exported", "wasted", "shortage", "supply", "essential_supply",
-			"self_supplied", "ordered", "plant_count", "plant_cost", "surplus_mode", "export_revenue"],
+			"self_supplied", "ordered", "plant_count", "plant_cost", "surplus_mode", "export_revenue",
+			"storage_count", "storage_capacity", "stored", "drawn", "storage_cost"], # changed by spec 036 (A1, D2)
 	"Telecom": ["tower_count", "tower_cost", "tower_radius", "covered_houses", "coverage", "happiness_bonus", "needed"], # spec 055
 	"Offices": ["demand", "capacity", "building_count", "jobs", "revenue", "build_cost"],
 	"Security": ["crime", "capacity", "building_count", "staff_count", "car_count", "cars_on_duty", "prison_count", "prison_places",
@@ -149,7 +150,8 @@ const ECONOMY_NOT_ZERO_TEXTS := {"basic_export_price": "50", "intermediate_expor
 		"debt_limit": "-5000"}
 
 ## Spec 035 A2: the Utilities values that are not 0 when every property of %City is 0 and no month has passed.
-const UTILITIES_NOT_ZERO_TEXTS := {"plant_cost": "2000", "surplus_mode": "SurplusMode.WASTE", "self_supplied": "false"}
+## Changed by spec 036 (A1): and storage_cost, the constant StorageCost.
+const UTILITIES_NOT_ZERO_TEXTS := {"plant_cost": "2000", "surplus_mode": "SurplusMode.WASTE", "self_supplied": "false", "storage_cost": "1500"}
 
 ## Spec 017 B2, B5: build_cost is not a value of the city, so it shows the module's build cost even when every value of
 ## %City is 0.
@@ -172,7 +174,7 @@ const PROPERTIES := {
 			"IndustryProduction", "IndustryJobs", "IndustryRevenue"],
 	"Health": ["HealthDemand", "HealthCapacity", "HealthBuildingCount", "HealthStaffCount", "HealthWaitingTime",
 			"HealthUnattendedPatients", "HealthBudget", "HealthBaseCost", "HealthBaseSalary", "HealthRooms", "HealthTreatmentRate"],
-	"Utilities": ["UtilitiesPlantCount"],
+	"Utilities": ["UtilitiesPlantCount", "UtilitiesStorageCount"], # changed by spec 036 (D1)
 	"Offices": ["OfficesDemand", "OfficesCapacity", "OfficesBuildingCount", "OfficesJobs", "OfficesRevenue"],
 	# Spec 040 G2.
 	"Security": ["SecurityCrime", "SecurityCapacity", "SecurityBuildingCount", "SecurityStaffCount", "SecurityPrisonCount"],
@@ -190,7 +192,7 @@ const PROPERTIES := {
 ## The whole values of spec 006 M1 (and of specs 016, 018, 019, 035): `int`. Every other property is a `float`.
 const WHOLE: Array[String] = ["PopulationCount", "PopulationGrowth", "HousingBuildingCount", "CommercialBuildingCount",
 		"CommercialJobs", "IndustryBuildingCount", "IndustryJobs", "HealthBuildingCount", "HealthStaffCount",
-		"HealthUnattendedPatients", "CommercialStock", "HealthRooms", "HousingAvailability", "UtilitiesPlantCount",
+		"HealthUnattendedPatients", "CommercialStock", "HealthRooms", "HousingAvailability", "UtilitiesPlantCount", "UtilitiesStorageCount",
 		"OfficesBuildingCount", "OfficesJobs", "SecurityBuildingCount", "SecurityStaffCount", "SecurityPrisonCount",
 		"EmergencyBuildingCount", "EmergencyStaffCount", "EducationBasicSchools", "EducationMiddleSchools", "EducationAdvancedSchools",
 		"EducationBasicTeachers", "EducationMiddleTeachers", "EducationAdvancedTeachers", "EnvironmentStationCount",
@@ -214,6 +216,8 @@ const SPEC006_AC1_CITY := {
 	"HousingAvailability": 0,
 	# Spec 035: not in spec 006 AC-1's city either, so 0.
 	"EconomyUtilityImportPrice": 0.0, "EconomyUtilityExportPrice": 0.0, "UtilitiesPlantCount": 0,
+	# Spec 036 D1: not in spec 006 AC-1's city either, so 0.
+	"UtilitiesStorageCount": 0,
 	# Spec 039: not in spec 006 AC-1's city either, so 0.
 	"EconomyOfficeTaxRate": 0.0, "OfficesDemand": 0.0, "OfficesCapacity": 0.0, "OfficesBuildingCount": 0, "OfficesJobs": 0,
 	"OfficesRevenue": 0.0,
@@ -245,7 +249,8 @@ const SPEC006_AC1_TEXTS := {
 	# Spec 033: the sandbox's city has no districts.
 	"Administration": ["0"],
 	# Spec 035: no month has passed, so every Utilities value is a new city's.
-	"Utilities": ["0", "0", "0", "0", "0", "0", "0", "0", "false", "0", "0", "2000", "SurplusMode.WASTE", "0"],
+	"Utilities": ["0", "0", "0", "0", "0", "0", "0", "0", "false", "0", "0", "2000", "SurplusMode.WASTE", "0",
+			"0", "0", "0", "0", "1500"], # changed by spec 036 (A1): no storage, storage_cost the constant 1500
 	# Spec 037: no tower, so every Telecom value is a new city's.
 	"Telecom": ["0", "800", "5", "0", "0", "0", "false"], # spec 055
 	# Spec 039: no office; build_cost is the constant 2500.

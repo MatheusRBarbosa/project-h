@@ -105,6 +105,7 @@ public class ServicePlacementCodeAssistTests
             "Health.expand", "Utilities.build_plant", "Security.expand", "Security.build_prison", "Emergency.expand",
             "Education.build_school", "Environment.expand", "Tourism.expand", "Tourism.build_hotel",
             "Industry.expand", "Industry.contract", // restated by spec 050 (A2, G3): the optional tier
+            "Utilities.build_storage", // changed by spec 036 (A2): build_storage takes the optional cell of spec 056
         ];
         var optional = CityModules.All
             .SelectMany(module => module.Methods.Where(method => method.Parameters.Any(parameter => parameter.EndsWith('?'))).Select(method => $"{module.Name}.{method.Name}"))

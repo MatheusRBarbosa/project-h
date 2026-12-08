@@ -38,7 +38,8 @@ const VARIABLES := {
 	"Administration": ["district_count"],
 	# Spec 035 A1, F2: the eighth section (and the two prices in Economy above), as a new CityState has them.
 	"Utilities": ["consumption", "production", "imported", "exported", "wasted", "shortage", "supply", "essential_supply",
-			"self_supplied", "ordered", "plant_count", "plant_cost", "surplus_mode", "export_revenue"],
+			"self_supplied", "ordered", "plant_count", "plant_cost", "surplus_mode", "export_revenue",
+			"storage_count", "storage_capacity", "stored", "drawn", "storage_cost"], # changed by spec 036 (A1, D2)
 	# Spec 037 B1, E1: the ninth section, as a new CityState has it.
 	"Telecom": ["tower_count", "tower_cost", "tower_radius", "covered_houses", "coverage", "happiness_bonus", "needed"], # spec 055
 	# Spec 039 A1, G2: the tenth section, as a new CityState has it (and office_tax_rate 0 in Economy above, D2).
@@ -76,7 +77,8 @@ const VARIABLES := {
 
 ## Spec 035 A2: the Utilities values of a new CityState that are not 0 (plant_cost is the constant UtilityPlantCost).
 ## Spec 037 B2: and Telecom's two constants, tower_cost (TelecomTowerCost) and tower_radius (TelecomRadius).
-const NOT_ZERO_TEXTS := {"plant_cost": "2000", "surplus_mode": "SurplusMode.WASTE", "self_supplied": "false",
+## Changed by spec 036 (A1): and storage_cost, the constant StorageCost.
+const NOT_ZERO_TEXTS := {"plant_cost": "2000", "surplus_mode": "SurplusMode.WASTE", "self_supplied": "false", "storage_cost": "1500",
 		"tower_cost": "800", "tower_radius": "5", "prison_cost": "4000",
 		# Spec 045 B4: Transport's four constants.
 		"bus_stop_cost": "200", "metro_station_cost": "2000", "bus_stop_radius": "3", "metro_station_radius": "6",

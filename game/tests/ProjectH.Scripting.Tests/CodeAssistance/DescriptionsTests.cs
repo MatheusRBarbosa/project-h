@@ -142,7 +142,7 @@ public class DescriptionsTests
         ("Utilities", "production", "Utility the city's plants made this month, in units."),
         ("Utilities", "imported", "Utility bought from outside and used this month, in units, including what was bought by itself before the first plant."),
         ("Utilities", "exported", "Utility sold this month, in units."),
-        ("Utilities", "wasted", "Utility left over this month that was neither used nor sold, in units."),
+        ("Utilities", "wasted", "Utility left over this month that was neither used, sold nor stored, in units."), // changed by spec 036 (D3)
         ("Utilities", "shortage", "Utility the city needed this month but did not have, in units. 0 when there was enough."),
         ("Utilities", "supply", "Percentage of utility need met this month for all but essential buildings, 0 to 100. Shops and industry work at it."),
         ("Utilities", "essential_supply", "Percentage of utility need met this month for hospitals, fire and police stations, 0 to 100. They are served first."),
@@ -150,12 +150,21 @@ public class DescriptionsTests
         ("Utilities", "ordered", "Utility already bought for the next month, in units."),
         ("Utilities", "plant_count", "Number of utility plants."),
         ("Utilities", "plant_cost", "What one utility plant costs to build."),
-        ("Utilities", "surplus_mode", "What happens to utility left over: SurplusMode.WASTE or SurplusMode.SELL."),
+        ("Utilities", "surplus_mode", "What happens to utility left over: SurplusMode.WASTE, SurplusMode.SELL or SurplusMode.STORE."), // changed by spec 036 (D3)
         ("Utilities", "export_revenue", "Money made this month by selling utility."),
+        // Spec 036 D3: the storage variables, after export_revenue.
+        ("Utilities", "storage_count", "Number of utility storage buildings."),
+        ("Utilities", "storage_capacity", "How many units of utility the storage buildings can hold together."),
+        ("Utilities", "stored", "Units of utility held in storage now."),
+        ("Utilities", "drawn", "Units of utility taken from storage this month because the city was short."),
+        ("Utilities", "storage_cost", "What one storage building costs to build."),
         ("Utilities", "build_plant", "Builds a plant not next to a house, on grid cell (x, z) if given. Returns false if no cell fits or money is short."), // restated by spec 056 (D2)
         ("Utilities", "remove_plant", "Removes one utility plant. Returns false if there is none."),
         ("Utilities", "buy", "Buys utility at Economy.utility_import_price, paid now, used next month only. Returns false if the budget is too small."),
-        ("Utilities", "set_surplus", "Chooses what happens to utility left over each month: SurplusMode.SELL sells it, SurplusMode.WASTE lets it go."),
+        ("Utilities", "set_surplus", "Chooses what happens to utility left over: SurplusMode.SELL sells it, STORE keeps it in storage, WASTE lets it go."), // changed by spec 036 (D3)
+        // Spec 036 D3: the storage methods.
+        ("Utilities", "build_storage", "Builds a utility storage building, on grid cell (x, z) if given. Returns false if the cell is taken or money is short."),
+        ("Utilities", "remove_storage", "Removes the most recent storage building. Utility that no longer fits is lost. Returns false if there is none."),
         ("Telecom", "", "The city's communications: towers bring signal, like the internet, to nearby houses, making people a little happier."),
         ("Telecom", "tower_count", "Number of telecom towers."),
         ("Telecom", "tower_cost", "What one telecom tower costs to build."),

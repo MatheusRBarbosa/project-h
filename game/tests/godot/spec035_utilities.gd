@@ -51,7 +51,7 @@ const UTILITY_CHECKS: Array[String] = [
 	"AC20_F1_UtilitiesPlantCount_is_a_whole_number_from_0_in_a_Utilities_group_after_Health",
 	"AC20_F1_the_two_prices_are_decimals_not_below_0_in_the_Economy_group_after_EconomyMaintenanceCost",
 	"AC21_the_Modules_panel_has_a_Utilities_section_after_Administration",
-	"AC21_the_Utilities_section_lists_the_14_variables_and_the_4_methods_of_AC1",
+	"AC21_the_Utilities_section_lists_the_19_variables_and_the_6_methods_of_AC1_and_spec_036",
 	"AC21_the_Economy_section_shows_the_two_prices_as_the_sandbox_has_them",
 	"AC21_after_a_run_that_buys_10_the_section_shows_ordered_10_at_its_next_refresh",
 ]
@@ -293,7 +293,9 @@ func AC21_the_Modules_panel_has_a_Utilities_section_after_Administration() -> vo
 
 
 ## "listing the variables and methods of AC-1", with every exported value 0 and no month passed: a new city's values.
-func AC21_the_Utilities_section_lists_the_14_variables_and_the_4_methods_of_AC1() -> void:
+## Changed by spec 036 (AC-1, D2): SECTION_TEXTS (spec007_city_node_and_modules_panel.gd) gains the five storage variables
+## and two methods; the check was named AC21_the_Utilities_section_lists_the_14_variables_and_the_4_methods_of_AC1.
+func AC21_the_Utilities_section_lists_the_19_variables_and_the_6_methods_of_AC1_and_spec_036() -> void:
 	var panel := _panel_at_zero(_open_sandbox())
 	if panel == null:
 		return

@@ -10,7 +10,8 @@ namespace ProjectH.Scripting.Tests.Utilities;
 // (AC-25). The month step (AC-9 to AC-18, AC-26, AC-27, AC-31, AC-32, AC-34 to AC-36) is in UtilitiesMonthStepTests.cs,
 // where plants stand (AC-19's cell, AC-28, AC-29, E1) in World/UtilityPlantPlacementTests.cs, code assistance (AC-23) in
 // CodeAssistance/UtilitiesCodeAssistTests.cs and the game (AC-19 to AC-22) in Game/UtilitiesGameTests.cs.
-// AC-33 (storage drawn first) is not tested with this spec: the spec defers it to spec 036 (its AC-19).
+// AC-33 (storage drawn first) is not tested with this spec: the spec defers it to spec 036 (its AC-19), tested in
+// Utilities/StorageMonthStepTests.cs (AC19_...).
 //
 // As the spec says: "Script examples start with import Utilities (and import Economy where used) and run on a new
 // CityState() unless said otherwise." Every run here starts with both imports (UtilitiesScript.Run), so the first line of the
@@ -45,13 +46,15 @@ internal static class UtilitiesScript
     [
         "consumption", "production", "imported", "exported", "wasted", "shortage", "supply", "essential_supply", "self_supplied",
         "ordered", "plant_count", "plant_cost", "surplus_mode", "export_revenue",
+        "storage_count", "storage_capacity", "stored", "drawn", "storage_cost", // changed by spec 036 (A1, AC-1): the five storage variables after export_revenue
     ];
 
-    /// <summary>Restated by spec 056 (A1, AC-19): build_plant takes an optional cell, x? and z?.</summary>
-    public static readonly string[] Methods = ["build_plant(x?, z?)", "remove_plant()", "buy(amount)", "set_surplus(mode)"];
+    /// <summary>Restated by spec 056 (A1, AC-19): build_plant takes an optional cell, x? and z?.
+    /// Changed by spec 036 (A2, AC-1): build_storage(x?, z?) and remove_storage() follow.</summary>
+    public static readonly string[] Methods = ["build_plant(x?, z?)", "remove_plant()", "buy(amount)", "set_surplus(mode)", "build_storage(x?, z?)", "remove_storage()"];
 
-    /// <summary>The message list of A3 for set_surplus.</summary>
-    public const string SurplusList = "SurplusMode.WASTE or SurplusMode.SELL";
+    /// <summary>The message list of A3 for set_surplus. Changed by spec 036 (A4, AC-2): STORE is listed too.</summary>
+    public const string SurplusList = "SurplusMode.WASTE, SurplusMode.SELL or SurplusMode.STORE";
 }
 
 /// <summary>Spec 035 AC-1 to AC-3 and AC-30: the module and the enum.</summary>
@@ -66,8 +69,9 @@ public class UtilitiesModuleAndEnumTests
             ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism", "NaturalEvents", "ForeignEvents", "InternalEvents"], // restated by spec 045 (B1): Transport fourteenth; restated by spec 046 (B1): Leisure fifteenth; restated by spec 047 (A1): Environment sixteenth; restated by spec 048 (A1): Tourism seventeenth; restated by spec 049 (A1): NaturalEvents eighteenth; restated by spec 051 (A1): ForeignEvents nineteenth; restated by spec 052 (A1): InternalEvents twentieth
             CityModules.All.Select(module => module.Name).ToArray());
 
+    /// <summary>Changed by spec 036 (AC-1): 19 variables, the five storage variables last (the test was named ..._the_14_variables_...).</summary>
     [Fact]
-    public void AC1_Utilities_has_the_14_variables_in_order()
+    public void AC1_Utilities_has_the_19_variables_in_order()
     {
         var utilities = CityModules.All.SingleOrDefault(module => module.Name == "Utilities");
         Assert.True(utilities is not null, "CityModules.All has no module Utilities.");
@@ -75,8 +79,9 @@ public class UtilitiesModuleAndEnumTests
         Assert.Equal(UtilitiesScript.Variables, utilities.Variables.ToArray());
     }
 
+    /// <summary>Changed by spec 036 (AC-1): six methods, build_storage and remove_storage last (the test was named ..._the_four_methods_...).</summary>
     [Fact]
-    public void AC1_Utilities_has_the_four_methods_with_their_parameters()
+    public void AC1_Utilities_has_the_six_methods_with_their_parameters()
     {
         var utilities = CityModules.All.SingleOrDefault(module => module.Name == "Utilities");
         Assert.True(utilities is not null, "CityModules.All has no module Utilities.");
@@ -99,14 +104,15 @@ public class UtilitiesModuleAndEnumTests
 
     // ---- AC-2 ----
 
-    /// <summary>Restated by spec 043 (A1): EducationLevel comes fifth, after SurplusMode, so SurplusMode is the fourth, no longer the last.</summary>
+    /// <summary>Restated by spec 043 (A1): EducationLevel comes fifth, after SurplusMode, so SurplusMode is the fourth, no longer the last.
+    /// Changed by spec 036 (A4, AC-2): SurplusMode is WASTE, SELL, STORE (the test was named ..._SurplusMode_WASTE_SELL).</summary>
     [Fact]
-    public void AC2_BuiltinEnums_All_ends_with_SurplusMode_WASTE_SELL()
+    public void AC2_BuiltinEnums_All_ends_with_SurplusMode_WASTE_SELL_STORE()
     {
         var all = BuiltinEnums.All;
 
         Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode", "EducationLevel", "TransportMode", "LeisureType", "IndustryTier", "WorldEconomy"], all.Select(info => info.Name).ToArray()); // restated by spec 050 (A1, Contract): IndustryTier last; // restated by spec 045 (B2): TransportMode sixth; restated by spec 046 (B2): LeisureType seventh; restated by spec 051 (A2): and WorldEconomy
-        Assert.Equal(["WASTE", "SELL"], all[3].Members.ToArray());
+        Assert.Equal(["WASTE", "SELL", "STORE"], all[3].Members.ToArray()); // changed by spec 036 (A4)
     }
 
     [Fact]
@@ -150,23 +156,29 @@ public class UtilitiesModuleAndEnumTests
                 label: "035 B1 equality")
             .ShouldSucceedPrinting("true", "false", "false", "false", "true");
 
+    /// <summary>
+    /// Changed by spec 036 (A4, AC-2): SurplusMode.STORE is a member now (print(SurplusMode.STORE) prints it, see
+    /// StorageModuleTests), so an unknown member stands in for it, SurplusMode.KEEP, and the error lists the three members
+    /// (the test was named AC2_B2_SurplusMode_STORE_gives_the_same_kind_of_error_as_TaxType_HOUSE_listing_the_two_members).
+    /// </summary>
     [Fact]
-    public void AC2_B2_SurplusMode_STORE_gives_the_same_kind_of_error_as_TaxType_HOUSE_listing_the_two_members()
+    public void AC2_B2_SurplusMode_KEEP_gives_the_same_kind_of_error_as_TaxType_HOUSE_listing_the_three_members()
     {
         var tax = Script.Run(Script.Listing("print(TaxType.HOUSE)"), label: "035 AC-2 TaxType.HOUSE");
         Assert.False(tax.Result?.Success ?? true, "Setup: print(TaxType.HOUSE) succeeded.");
 
-        var outcome = Script.Run(Script.Listing("print(SurplusMode.STORE)"), label: "035 AC-2 SurplusMode.STORE")
-            .ShouldFail(tax.Result!.Error!.Kind, line: 1, column: 19, ["SurplusMode.WASTE", "SurplusMode.SELL"], prints: []);
+        var outcome = Script.Run(Script.Listing("print(SurplusMode.KEEP)"), label: "035 AC-2 SurplusMode.KEEP")
+            .ShouldFail(tax.Result!.Error!.Kind, line: 1, column: 19, ["SurplusMode.WASTE", "SurplusMode.SELL", "SurplusMode.STORE"], prints: []);
         outcome.Verify(Project.ErrorFieldProblems(outcome));
     }
 
+    /// <summary>Changed by spec 036 (A4): the error lists the three members (the test was named ..._listing_the_two).</summary>
     [Theory]
     [InlineData("print(SurplusMode.sell)")]
     [InlineData("print(SurplusMode.EXPORT)")]
-    public void AC2_B1_other_members_are_errors_listing_the_two(string line)
+    public void AC2_B1_other_members_are_errors_listing_the_three(string line)
         => Script.Run(Script.Listing(line), label: $"035 B1 {line}")
-            .ShouldFail(ScriptErrorKind.Runtime, line: 1, column: 19, ["SurplusMode.WASTE", "SurplusMode.SELL"], prints: []);
+            .ShouldFail(ScriptErrorKind.Runtime, line: 1, column: 19, ["SurplusMode.WASTE", "SurplusMode.SELL", "SurplusMode.STORE"], prints: []);
 
     [Fact]
     public void AC2_import_SurplusMode_is_a_parse_error_like_import_TaxType()
@@ -233,6 +245,7 @@ public class UtilitiesModuleAndEnumTests
             name => name switch
             {
                 "plant_cost" => "2000",
+                "storage_cost" => "1500", // changed by spec 036 (A1): storage_cost is the constant StorageCost
                 "surplus_mode" => "SurplusMode.WASTE",
                 "self_supplied" => "false",
                 _ => "0",
@@ -604,7 +617,8 @@ public class UtilitiesMethodsTests
     [InlineData("Utilities.set_surplus(TaxType.HOUSING)")]
     [InlineData("Utilities.set_surplus(1)")]
     [InlineData("Utilities.set_surplus(null)")]
-    public void AC7_any_other_argument_is_a_runtime_error_listing_the_two_members_and_surplus_mode_is_unchanged(string call)
+    // Changed by spec 036 (A4): SurplusList names the three members (the test was named ..._listing_the_two_members_...).
+    public void AC7_any_other_argument_is_a_runtime_error_listing_the_three_members_and_surplus_mode_is_unchanged(string call)
     {
         var city = City.Make(city => city.Utilities.SurplusMode = SurplusMode.Sell);
         var outcome = UtilitiesScript.Run(city, $"AC-7 {call}", call)
@@ -678,7 +692,7 @@ public class UtilitiesDescriptionTests
         ("Utilities", "production", "Utility the city's plants made this month, in units."),
         ("Utilities", "imported", "Utility bought from outside and used this month, in units, including what was bought by itself before the first plant."),
         ("Utilities", "exported", "Utility sold this month, in units."),
-        ("Utilities", "wasted", "Utility left over this month that was neither used nor sold, in units."),
+        ("Utilities", "wasted", "Utility left over this month that was neither used, sold nor stored, in units."), // changed by spec 036 (D3)
         ("Utilities", "shortage", "Utility the city needed this month but did not have, in units. 0 when there was enough."),
         ("Utilities", "supply", "Percentage of utility need met this month for all but essential buildings, 0 to 100. Shops and industry work at it."),
         ("Utilities", "essential_supply", "Percentage of utility need met this month for hospitals, fire and police stations, 0 to 100. They are served first."),
@@ -686,12 +700,12 @@ public class UtilitiesDescriptionTests
         ("Utilities", "ordered", "Utility already bought for the next month, in units."),
         ("Utilities", "plant_count", "Number of utility plants."),
         ("Utilities", "plant_cost", "What one utility plant costs to build."),
-        ("Utilities", "surplus_mode", "What happens to utility left over: SurplusMode.WASTE or SurplusMode.SELL."),
+        ("Utilities", "surplus_mode", "What happens to utility left over: SurplusMode.WASTE, SurplusMode.SELL or SurplusMode.STORE."), // changed by spec 036 (D3)
         ("Utilities", "export_revenue", "Money made this month by selling utility."),
         ("Utilities", "build_plant", "Builds a plant not next to a house, on grid cell (x, z) if given. Returns false if no cell fits or money is short."), // restated by spec 056 (D2)
         ("Utilities", "remove_plant", "Removes one utility plant. Returns false if there is none."),
         ("Utilities", "buy", "Buys utility at Economy.utility_import_price, paid now, used next month only. Returns false if the budget is too small."),
-        ("Utilities", "set_surplus", "Chooses what happens to utility left over each month: SurplusMode.SELL sells it, SurplusMode.WASTE lets it go."),
+        ("Utilities", "set_surplus", "Chooses what happens to utility left over: SurplusMode.SELL sells it, STORE keeps it in storage, WASTE lets it go."), // changed by spec 036 (D3)
         ("Economy", "utility_import_price", "Money paid for each unit of utility bought from outside."),
         ("Economy", "utility_export_price", "Money received for each unit of utility sold."),
         ("Economy", "income", "The money that came into the city last month, from taxes, utility sold and tourists."), // restated by spec 048 (D5)
@@ -703,6 +717,7 @@ public class UtilitiesDescriptionTests
         ("SurplusMode", "", "What happens to utility left over each month. Use one with Utilities.set_surplus."),
         ("SurplusMode", "WASTE", "Left-over utility is not used and is lost."),
         ("SurplusMode", "SELL", "Left-over utility is sold at Economy.utility_export_price."),
+        ("SurplusMode", "STORE", "Left-over utility is kept in storage as far as it fits; the rest is lost. It is used when the city runs short."), // changed by spec 036 (D3)
     ];
 
     public static TheoryData<string, string, string> ModuleRows()
@@ -767,7 +782,8 @@ public class UtilitiesDescriptionTests
     }
 
     [Theory]
-    [InlineData("SurplusMode", "STORE")]
+    [InlineData("SurplusMode", "KEEP")] // changed by spec 036 (A4): STORE is a member now
+    [InlineData("SurplusMode", "store")]
     [InlineData("SurplusMode", "sell")]
     public void AC24_an_unknown_member_of_SurplusMode_throws_ArgumentException(string name, string member)
     {
