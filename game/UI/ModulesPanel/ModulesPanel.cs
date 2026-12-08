@@ -50,9 +50,10 @@ public partial class ModulesPanel : PanelContainer
         foreach (var row in _values)
         {
             var text = CityModules.ReadText(_city, row.Module, row.Variable);
-            if (row.Label.Text != text)
+            if (row.Value.Text != text)
             {
-                row.Label.Text = text;
+                row.Value.Text = text;
+                Fit(row);
             }
         }
     }
@@ -66,7 +67,7 @@ public partial class ModulesPanel : PanelContainer
         }
     }
 
-    /// <summary>A folded section: variable rows (name left, value right), a hairline, then one label per method.</summary>
+    /// <summary>A folded section: variable rows (name left, value right or below it), a hairline, then one label per method.</summary>
     private FoldableContainer CreateSection(ModuleInfo module)
     {
         var section = new FoldableContainer
@@ -82,19 +83,9 @@ public partial class ModulesPanel : PanelContainer
 
         foreach (var variable in module.Variables)
         {
-            var row = new HBoxContainer();
-            row.AddChild(new Label { Text = variable, ThemeTypeVariation = "ModuleMember" });
-
-            var value = new Label
-            {
-                ThemeTypeVariation = "ModuleValue",
-                HorizontalAlignment = HorizontalAlignment.Right,
-                SizeFlagsHorizontal = SizeFlags.ExpandFill,
-                TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
-            };
-            row.AddChild(value);
-            rows.AddChild(row);
-            _values.Add(new ValueRow(value, module.Name, variable));
+            var row = CreateRow(module.Name, variable);
+            rows.AddChild(row.Box);
+            _values.Add(row);
         }
 
         if (module.Variables.Count > 0 && module.Methods.Count > 0)
@@ -114,5 +105,65 @@ public partial class ModulesPanel : PanelContainer
         return section;
     }
 
-    private sealed record ValueRow(Label Label, string Module, string Variable);
+    /// <summary>
+    /// A variable row (spec 067): a box holding the name's line and, when the value does not fit beside the name, the value
+    /// on a line of its own. On the name's line the name (left) and the value (right-aligned) overlap in one container, so
+    /// the value never adds to the card's minimum width; the name stays before the value in tree order.
+    /// </summary>
+    private ValueRow CreateRow(string module, string variable)
+    {
+        var box = new VBoxContainer();
+        box.AddThemeConstantOverride("separation", 0);
+        var line = new MarginContainer();
+        box.AddChild(line);
+        var name = new Label { Text = variable, ThemeTypeVariation = "ModuleMember", SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        line.AddChild(name);
+        var value = new Label
+        {
+            ThemeTypeVariation = "ModuleValue",
+            HorizontalAlignment = HorizontalAlignment.Right,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+        };
+        line.AddChild(value);
+
+        var row = new ValueRow(box, line, name, value, module, variable);
+        line.Resized += () => Callable.From(() => Fit(row)).CallDeferred();
+        return row;
+    }
+
+    /// <summary>
+    /// Puts the value on the name's line when its whole text fits beside the name with the usual row spacing, and on its
+    /// own line under the name otherwise (spec 067 L1, L2). Rows not laid out yet are fitted when they first get a size.
+    /// </summary>
+    private static void Fit(ValueRow row)
+    {
+        // Deferred after a resize, so the row may have been freed meanwhile.
+        if (!IsInstanceValid(row.Line) || !IsInstanceValid(row.Value))
+        {
+            return;
+        }
+
+        var width = row.Line.Size.X;
+        if (width <= 0)
+        {
+            return;
+        }
+
+        var value = row.Value;
+        var style = value.GetThemeStylebox("normal");
+        var margins = style is null ? 0 : style.GetMargin(Side.Left) + style.GetMargin(Side.Right);
+        var font = value.GetThemeFont("font");
+        var textWidth = font.GetStringSize(value.Text, HorizontalAlignment.Left, -1, value.GetThemeFontSize("font_size")).X;
+        var spacing = row.Name.GetThemeConstant("separation", "HBoxContainer");
+        var room = width - row.Name.GetCombinedMinimumSize().X - spacing;
+        var parent = textWidth + margins <= room ? (Control)row.Line : row.Box;
+        if (value.GetParent() != parent)
+        {
+            value.GetParent().RemoveChild(value);
+            parent.AddChild(value);
+        }
+    }
+
+    private sealed record ValueRow(VBoxContainer Box, MarginContainer Line, Label Name, Label Value, string Module, string Variable);
 }
