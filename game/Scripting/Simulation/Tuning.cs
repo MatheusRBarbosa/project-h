@@ -149,8 +149,8 @@ public static class Tuning
     /// <summary>How far a telecom tower reaches, in grid cells, between cell centres.</summary>
     public const int TelecomRadius = 5;
 
-    /// <summary>Happiness points full signal coverage gives at full utility supply; a city with no signal loses them.</summary>
-    public const double TelecomMaxBonus = 5;
+    /// <summary>Happiness points full signal coverage gives at full utility supply, once signal is a need; a city with no signal loses them (spec 055 B2).</summary>
+    public const double TelecomMaxBonus = 10;
 
     /// <summary>Utility one telecom tower uses a month.</summary>
     public const double UtilityPerTower = 2;
@@ -218,7 +218,7 @@ public static class Tuning
     /// <summary>Crime points per percent of people unemployed.</summary>
     public const double CrimeUnemploymentWeight = 0.5;
 
-    /// <summary>Crime points per happiness point below 100.</summary>
+    /// <summary>Crime points per happiness point below HappinessBase (spec 055 D2).</summary>
     public const double CrimeUnhappinessWeight = 0.3;
 
     /// <summary>People per crime point that city size adds.</summary>
@@ -353,8 +353,8 @@ public static class Tuning
     /// <summary>Utility one metro station uses a month.</summary>
     public const double UtilityPerMetroStation = 5;
 
-    /// <summary>Happiness points full transit coverage gives at full utility supply; a city with no transit loses them.</summary>
-    public const double TransportMaxBonus = 5;
+    /// <summary>Happiness points full transit coverage gives at full utility supply, once transit is a need; a city with no transit loses them (spec 055 B2).</summary>
+    public const double TransportMaxBonus = 10;
 
     /// <summary>What one park costs to build (spec 046). D-112: every leisure type has the park's values.</summary>
     public const double ParkCost = 1500;
@@ -392,8 +392,8 @@ public static class Tuning
     /// <summary>Utility one plaza uses a month.</summary>
     public const double UtilityPerPlaza = 3;
 
-    /// <summary>Happiness points full leisure coverage gives at full utility supply; a city with no leisure loses them.</summary>
-    public const double LeisureMaxBonus = 10;
+    /// <summary>Happiness points full leisure coverage gives at full utility supply, once leisure is a need; a city with no leisure loses them (spec 055 B2).</summary>
+    public const double LeisureMaxBonus = 20;
 
     /// <summary>Air pollution one workshop makes a month at full capacity (spec 047, D-120: in proportion to Industry.capacity).</summary>
     public const double AirPerWorkshop = 5;
@@ -603,4 +603,43 @@ public static class Tuning
 
     /// <summary>Percent more tourists during a festival (D-123).</summary>
     public const int FestivalTourismBonus = 50;
+
+    /// <summary>Happiness a city rests at with no need appeared and nothing wrong (spec 055 B1).</summary>
+    public const double HappinessBase = 50;
+
+    /// <summary>Share of the gap to its target that happiness closes each month (spec 055 B3).</summary>
+    public const double HappinessResponse = 0.5;
+
+    /// <summary>A new happiness this close to its target, or closer, becomes the target (spec 055 B3).</summary>
+    public const double HappinessSnap = 0.1;
+
+    /// <summary>Population at which the health need appears (spec 055 A1).</summary>
+    public const int NeedHealthAt = 150;
+
+    /// <summary>Population at which the security need appears.</summary>
+    public const int NeedSecurityAt = 300;
+
+    /// <summary>Population at which the transport need appears.</summary>
+    public const int NeedTransportAt = 500;
+
+    /// <summary>Population at which the telecom need appears.</summary>
+    public const int NeedTelecomAt = 800;
+
+    /// <summary>Population at which the leisure need appears.</summary>
+    public const int NeedLeisureAt = 1200;
+
+    /// <summary>Month steps for a need's happiness term to reach its full weight (spec 055 A5).</summary>
+    public const int NeedRampMonths = 6;
+
+    /// <summary>Happiness points when health is a need and nobody waits for care (spec 055 B5).</summary>
+    public const double HealthHappinessBonus = 5;
+
+    /// <summary>Happiness points when security is a need and last month's crime is below SecurityBonusCrimeBelow (spec 055 B5).</summary>
+    public const double SecurityHappinessBonus = 5;
+
+    /// <summary>Crime index below which security adds its happiness bonus.</summary>
+    public const double SecurityBonusCrimeBelow = 10;
+
+    /// <summary>Happiness points per point of education_level (spec 055 B6).</summary>
+    public const double EducationHappinessPerPoint = 0.1;
 }

@@ -271,10 +271,11 @@ public sealed class CitySimulation
             StartFire(city, house.Cell.X, house.Cell.Z);
         }
 
-        // 3. Injured, from the count before M1, never more than the people who are not patients yet.
+        // 3. Injured, from the count before M1, never more than the people who are not patients yet. Spec 055 C2: nobody
+        // before the health need.
         var health = city.Health;
         long people = Math.Max(0, city.Population.Count);
-        var injured = Math.Min(
+        var injured = !city.Needs.Health ? 0 : Math.Min(
             RoundHalfAwayFromZero(people * Tuning.EarthquakeInjuredPerStrength * strength, (long)Percent),
             people - health.Queue.Count - health.InRooms.Count);
         for (long i = 0; i < injured; i++)
@@ -574,6 +575,9 @@ public sealed class CitySimulation
         var people = Math.Min(Math.Clamp((long)city.Population.Count + city.Population.Growth, 0, places + prisoners), int.MaxValue);
         city.Population.Count = (int)people;
 
+        // Spec 055 A2, A5: needs whose threshold the new count reaches appear, and every appeared need counts one month more.
+        city.Needs.Advance(people);
+
         // D (spec 043 C): learning, right after M1, so later items see this month's graduates.
         Education(city, Math.Max(0, people - countBefore));
 
@@ -581,7 +585,8 @@ public sealed class CitySimulation
         Environment(city, people);
 
         // M2. Spec 052 B3: an outbreak adds its extra sickness to the pollution's bonus.
-        Health(city.Health, people, city.Environment.SicknessBonus + city.InternalEvents.ExtraSickness);
+        // Spec 055 C1, C2: before the health need nobody falls ill.
+        Health(city.Health, people, city.Environment.SicknessBonus + city.InternalEvents.ExtraSickness, city.Needs.Health);
 
         // T (spec 037 C1): signal from the grid as it stands, scaled by the utility supply of E.
         Telecom(city);
@@ -595,15 +600,21 @@ public sealed class CitySimulation
         // V (spec 048 B1): this month's visitors, from this month's count and coverages and the last month step's crime.
         Visitors(city, people);
 
-        // M3 (spec 037 C2): a city with no signal tops out at 100 - TelecomMaxBonus. Spec 040 E1: the crime of the previous
-        // month step lowers it. Spec 041 E1: so do the fires whose house still stands on the grid item T has just synced;
-        // spec 042 D1: and the houses burnt down in the last HouseLossMonths months.
+        // M3 (spec 055 B1 to B6): happiness eases toward a target resting at HappinessBase. Spec 040 E1: the crime of the
+        // previous month step lowers it. Spec 041 E1: so do the fires whose house still stands on the grid item T has just
+        // synced; spec 042 D1: and the houses burnt down in the last HouseLossMonths months.
         var crimeBefore = CrimeIndex(city.Security.Crime);
         var queueShare = people > 0 ? Percent * city.Health.UnattendedPatients / people : 0;
-        city.Population.Happiness = Math.Clamp(
-            Percent - Tuning.TelecomMaxBonus + city.Telecom.HappinessBonus
-                - Tuning.TransportMaxBonus + city.Transport.HappinessBonus
-                - Tuning.LeisureMaxBonus + city.Leisure.HappinessBonus
+        city.Health.HappinessBonus = city.Health.UnattendedPatients == 0
+            ? Tuning.HealthHappinessBonus * NeedsState.PhaseIn(city.Needs.Health, city.Needs.HealthMonths)
+            : 0;
+        city.Security.HappinessBonus = crimeBefore < Tuning.SecurityBonusCrimeBelow
+            ? Tuning.SecurityHappinessBonus * NeedsState.PhaseIn(city.Needs.Security, city.Needs.SecurityMonths)
+            : 0;
+        city.Education.HappinessBonus = Tuning.EducationHappinessPerPoint * city.Education.EducationLevelIndex;
+        var happinessTarget = Math.Clamp(
+            Tuning.HappinessBase + city.Telecom.HappinessBonus + city.Transport.HappinessBonus + city.Leisure.HappinessBonus
+                + city.Health.HappinessBonus + city.Security.HappinessBonus + city.Education.HappinessBonus
                 - Tuning.WaitPenalty * city.Health.WaitingTime - Tuning.QueuePenalty * queueShare
                 - Tuning.CrimePenalty * crimeBefore
                 - city.Tourism.HappinessPenalty
@@ -611,6 +622,7 @@ public sealed class CitySimulation
                     Tuning.FireBurningPenalty * BurningFires(city) + Tuning.HouseLostPenalty * city.Emergency.RecentLosses()),
             0,
             Percent);
+        city.Population.Happiness = EasedHappiness(city.Population.Happiness, happinessTarget);
 
         // M4
         Jobs(city, people);
@@ -993,24 +1005,24 @@ public sealed class CitySimulation
 
     /// <summary>
     /// R, transport (spec 045 C1): the grid is synced, covered_houses and coverage are worked out from it, and the bonus is
-    /// TransportMaxBonus x coverage / 100 x supply / 100.
+    /// then the signed term of spec 055 B2 (<see cref="ServiceTerm"/>).
     /// </summary>
     private static void Transport(CityState city)
     {
         city.Grid.Sync(city);
         city.Transport.Recount(city.Grid, city.Housing.BuildingCount);
-        city.Transport.HappinessBonus = Tuning.TransportMaxBonus * city.Transport.Coverage / Percent * city.Utilities.Supply / Percent;
+        city.Transport.HappinessBonus = ServiceTerm(city, city.Needs.Transport, city.Needs.TransportMonths, Tuning.TransportMaxBonus, city.Transport.Coverage);
     }
 
     /// <summary>
     /// L, leisure (spec 046 C1): the grid is synced, covered_houses and coverage are worked out from it, and the bonus is
-    /// LeisureMaxBonus x coverage / 100 x supply / 100.
+    /// then the signed term of spec 055 B2 (<see cref="ServiceTerm"/>).
     /// </summary>
     private static void Leisure(CityState city)
     {
         city.Grid.Sync(city);
         city.Leisure.Recount(city.Grid, city.Housing.BuildingCount);
-        city.Leisure.HappinessBonus = Tuning.LeisureMaxBonus * city.Leisure.Coverage / Percent * city.Utilities.Supply / Percent;
+        city.Leisure.HappinessBonus = ServiceTerm(city, city.Needs.Leisure, city.Needs.LeisureMonths, Tuning.LeisureMaxBonus, city.Leisure.Coverage);
     }
 
     /// <summary>
@@ -1129,13 +1141,35 @@ public sealed class CitySimulation
 
     /// <summary>
     /// T, telecom (spec 037 C1): the grid is synced, covered_houses and coverage are worked out from it, and the bonus is
-    /// TelecomMaxBonus x coverage / 100 x supply / 100.
+    /// then the signed term of spec 055 B2 (<see cref="ServiceTerm"/>).
     /// </summary>
     private static void Telecom(CityState city)
     {
         city.Grid.Sync(city);
         city.Telecom.Recount(city.Grid, city.Housing.BuildingCount);
-        city.Telecom.HappinessBonus = Tuning.TelecomMaxBonus * city.Telecom.Coverage / Percent * city.Utilities.Supply / Percent;
+        city.Telecom.HappinessBonus = ServiceTerm(city, city.Needs.Telecom, city.Needs.TelecomMonths, Tuning.TelecomMaxBonus, city.Telecom.Coverage);
+    }
+
+    /// <summary>
+    /// Spec 055 B2: a service's happiness term, 0 before its need appears; once it has, the phase-in times weight x (s − (1 − s)),
+    /// s = coverage / 100 x supply / 100 the share served: from −weight (nobody served) to +weight.
+    /// </summary>
+    private static double ServiceTerm(CityState city, bool needed, int months, double weight, double coverage)
+    {
+        if (!needed) return 0;
+        var served = coverage / Percent * city.Utilities.Supply / Percent;
+        return NeedsState.PhaseIn(needed, months) * weight * (served - (1 - served));
+    }
+
+    /// <summary>
+    /// Spec 055 B3: happiness moves HappinessResponse of the way from its value before the step (clamped to 0 to 100, NaN
+    /// read as 0) toward its target; a new value within HappinessSnap of the target, edge included, becomes the target.
+    /// </summary>
+    private static double EasedHappiness(double previous, double target)
+    {
+        var from = double.IsNaN(previous) ? 0 : Math.Clamp(previous, 0, Percent);
+        var eased = from + (target - from) * Tuning.HappinessResponse;
+        return Math.Round(Math.Abs(eased - target), 9) <= Tuning.HappinessSnap ? target : eased;
     }
 
     /// <summary>
@@ -1159,7 +1193,7 @@ public sealed class CitySimulation
     private static double Whole(double value) => Math.Round(Math.Round(value, 9), MidpointRounding.AwayFromZero);
 
     /// <summary>M2, the health step of docs/modules.md section 4.6, in its order.</summary>
-    private void Health(HealthState health, long people, double sicknessBonus)
+    private void Health(HealthState health, long people, double sicknessBonus, bool needed)
     {
         var queue = health.Queue;
         var inRooms = health.InRooms;
@@ -1188,12 +1222,13 @@ public sealed class CitySimulation
         }
 
         // 4. The demand is drawn every month, plus the pollution's bonus (spec 047 B2); then the care of each new patient,
-        // in queue order.
+        // in queue order. Spec 055 C1: before the health need the draw is still made, but demand is 0 and nobody falls ill.
         var drawn = _random.Next(Tuning.HealthDemandMin, Tuning.HealthDemandMax);
-        var demand = Math.Round(drawn + sicknessBonus, 9);
+        var demand = needed ? Math.Round(drawn + sicknessBonus, 9) : 0;
         health.Demand = demand;
         var room = Math.Max(0, people - queue.Count - inRooms.Count);
-        var ill = sicknessBonus == 0
+        var ill = !needed ? 0
+            : sicknessBonus == 0
             ? RoundHalfAwayFromZero(people * drawn, 100)
             : (long)Math.Min(Whole(people * demand / Percent), long.MaxValue);
         var newPatients = Math.Min(Math.Max(0, ill), room);
@@ -1322,11 +1357,18 @@ public sealed class CitySimulation
             return;
         }
 
-        // 5. Causes, with the jailed no longer unemployed.
+        // Spec 055 D1: before the security need the target is 0; whatever crime there is eases back to it.
+        if (!city.Needs.Security)
+        {
+            security.Crime = Eased(crimeBefore, 0);
+            return;
+        }
+
+        // 5. Causes, with the jailed no longer unemployed. Spec 055 D2: only happiness below the resting point adds crime.
         var unemployedShare = Percent * Unemployed(city) / people;
         var raw = Math.Clamp(
             Tuning.CrimeUnemploymentWeight * unemployedShare
-                + Tuning.CrimeUnhappinessWeight * (Percent - city.Population.Happiness)
+                + Tuning.CrimeUnhappinessWeight * Math.Max(0, Tuning.HappinessBase - city.Population.Happiness)
                 + Math.Min(Tuning.CrimeSizeMax, people / Tuning.CrimePeoplePerPoint),
             0,
             Percent);

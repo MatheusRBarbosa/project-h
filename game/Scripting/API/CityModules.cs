@@ -205,6 +205,8 @@ public static class CityModules
                 ("growth", "People expected to move in at the start of next month (below 0: to leave). Houses limit how many can come.", city => city.Population.Growth),
                 ("happiness", "How happy people are, from 0 to 100. Services raise it; hospital waits, crime, fires and too many tourists lower it.", city => city.Population.Happiness),
                 ("employment_rate", "The percentage of people who have a job.", city => city.Population.EmploymentRate),
+                ("needs", "How many of the city's five needs have appeared: health, security, transport, telecom, leisure, in that order.", city => city.Needs.Count),
+                ("next_need_at", "Population at which the next need appears. 0 when all five have.", city => city.Needs.NextAt),
             ],
             []),
         new CityModule(
@@ -306,6 +308,8 @@ public static class CityModules
                 ("rooms", "How many hospital rooms there are. A sick person needs a free room to be treated.", city => city.Health.Rooms),
                 ("treatment_rate", "How much care the health staff give each month. More staff treat people faster.", city => city.Health.TreatmentRate),
                 BuildCost("What one more hospital costs. Health.expand() needs at least this much in Economy.budget.", Tuning.HospitalCost),
+                ("needed", "True once people can fall ill: from 150 inhabitants. Until then nobody gets sick.", city => city.Needs.Health),
+                ("happiness_bonus", "Happiness points health care added this month: up to 5 when nobody is waiting for care. 0 until people can fall ill.", city => city.Health.HappinessBonus),
             ],
             [
                 .. PlacedBuildings(
@@ -364,7 +368,8 @@ public static class CityModules
                 ("tower_radius", "How far a tower's signal reaches, in grid cells, in every direction.", _ => Tuning.TelecomRadius),
                 ("covered_houses", "Houses within reach of at least one tower.", city => city.Telecom.CoveredHouses),
                 ("coverage", "Percentage of the city's houses that have signal, from 0 to 100.", city => city.Telecom.Coverage),
-                ("happiness_bonus", "Happiness points the signal added this month.", city => city.Telecom.HappinessBonus),
+                ("happiness_bonus", "Happiness points signal added this month; below 0 when houses lack it. 0 until people expect signal.", city => city.Telecom.HappinessBonus),
+                ("needed", "True once people expect signal: from 800 inhabitants. Then houses with signal raise happiness, the others lower it.", city => city.Needs.Telecom),
             ],
             [
                 ("expand", "Builds a tower where it reaches the most houses without signal. Returns false if none is in reach or money is short.", new CityMethod([], ExpandTelecom)),
@@ -409,6 +414,8 @@ public static class CityModules
                 ("operational_cost", "What the police costs each month in officers' salaries.", city => city.Security.OperationalCost),
                 BuildCost("What one police station costs to build.", Tuning.StationCost),
                 ("prison_cost", "What one prison costs to build.", _ => Tuning.PrisonCost),
+                ("needed", "True once crime can appear: from 300 inhabitants. Until then crime stays 0.", city => city.Needs.Security),
+                ("happiness_bonus", "Happiness points safety added this month: up to 5 when crime is below 10. 0 until crime can appear.", city => city.Security.HappinessBonus),
             ],
             [
                 .. PlacedBuildings(
@@ -472,6 +479,7 @@ public static class CityModules
                 ("staff_count", "Teachers employed in all schools.", city => city.Education.StaffCount),
                 ("graduates", "People who finished a level at the start of this month.", city => city.Education.Graduates),
                 ("operational_cost", "What the schools cost each month in teachers' salaries.", city => city.Education.OperationalCost),
+                ("happiness_bonus", "Happiness points education added this month: a tenth of the education level, up to 10.", city => city.Education.HappinessBonus),
             ],
             [
                 ("build_school", "Builds a school of the level, on grid cell (x, z) if given. Returns false if the cell is taken or money is short.",
@@ -509,7 +517,8 @@ public static class CityModules
                 ("metro_station_radius", "How far a metro station reaches, in grid cells, in every direction.", _ => Tuning.MetroStationRadius),
                 ("covered_houses", "Houses near a stop of a line with at least two stops.", city => city.Transport.CoveredHouses),
                 ("coverage", "Percentage of the city's houses served by transport, from 0 to 100.", city => city.Transport.Coverage),
-                ("happiness_bonus", "Happiness points transport added this month.", city => city.Transport.HappinessBonus),
+                ("happiness_bonus", "Happiness points transit added this month; below 0 when houses lack it. 0 until people expect transit.", city => city.Transport.HappinessBonus),
+                ("needed", "True once people expect transit: from 500 inhabitants. Then houses near a stop raise happiness, the others lower it.", city => city.Needs.Transport),
             ],
             [
                 ("create_line", "Creates an empty line called name, for TransportMode.BUS or TransportMode.METRO. Returns false if the name is taken.",
@@ -540,7 +549,8 @@ public static class CityModules
                 ("building_count", "Number of parks, sports courts and plazas together.", city => city.Leisure.BuildingCount),
                 ("covered_houses", "Houses within reach of at least one park, sports court or plaza.", city => city.Leisure.CoveredHouses),
                 ("coverage", "Percentage of the city's houses near a leisure place, from 0 to 100.", city => city.Leisure.Coverage),
-                ("happiness_bonus", "Happiness points leisure added this month.", city => city.Leisure.HappinessBonus),
+                ("happiness_bonus", "Happiness points leisure added this month; below 0 when houses lack it. 0 until people expect leisure.", city => city.Leisure.HappinessBonus),
+                ("needed", "True once people expect leisure: from 1200 inhabitants. Then houses near a park, sports court or plaza raise happiness.", city => city.Needs.Leisure),
             ],
             [
                 ("build", "Builds a place of the type on grid cell (x, z), from -20 to 20. Returns false if the cell is taken or money is short.",
