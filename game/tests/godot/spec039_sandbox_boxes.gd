@@ -39,6 +39,11 @@ extends "res://tests/godot/spec037_sandbox_boxes.gd"
 ## the sixth row, and every row is a sixth of the height. The checks named after fifteen boxes are renamed after sixteen.
 ## Restated by spec 048 (D2, AC-15, D-167): seventeen boxes, still in six rows; Tourism is the seventeenth, beside
 ## Environment in the middle of the sixth row. The checks named after sixteen boxes are renamed after seventeen.
+##
+## Restated by spec 051 (C2, AC-13, D-179): nineteen boxes in four columns and five rows, filled left to right in the order
+## of CityModules.All; ForeignEvents is the nineteenth, third in the fifth row, whose fourth place stays empty. Each box's
+## place is now checked against its cell of that grid (_expect_box_in_place); the checks named after eighteen boxes, six
+## rows or the old places are renamed.
 
 ## G3d: the rows' separation (TightList, like the Modules panel).
 const ROW_SEPARATION := 4
@@ -47,15 +52,15 @@ const ROW_SEPARATION := 4
 const UTILITIES_LAST_ROW := "export_revenue"
 
 const OFFICES_BOX_CHECKS: Array[String] = [
-	"AC22_at_1920_by_1080_eighteen_boxes_in_tree_order_Offices_tenth_at_row_4_column_1",
-	"AC22_at_1920_by_1080_all_eighteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
+	"AC22_at_1920_by_1080_nineteen_boxes_in_tree_order_Offices_tenth_at_row_3_column_2",
+	"AC22_at_1920_by_1080_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
 	"AC22_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC22_at_1920_by_1080_Utilities_shows_a_scroll_bar_and_scrolled_to_its_end_export_revenue_is_fully_inside_its_scroll_area",
 	"AC22_at_1920_by_1080_a_scroll_bar_shows_exactly_when_a_boxs_rows_are_taller_than_its_scroll_area_and_Administration_has_none",
 	"AC22_at_1920_by_1080_the_rows_container_of_every_box_has_a_separation_of_4",
 	"AC22_at_1920_by_1080_Refresh_leaves_the_Utilities_scroll_position_unchanged",
-	"AC22_at_1152_by_648_eighteen_boxes_in_tree_order_Offices_tenth_at_row_4_column_1",
-	"AC22_at_1152_by_648_all_eighteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
+	"AC22_at_1152_by_648_nineteen_boxes_in_tree_order_Offices_tenth_at_row_3_column_2",
+	"AC22_at_1152_by_648_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
 	"AC22_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC22_at_1152_by_648_Utilities_shows_a_scroll_bar_and_scrolled_to_its_end_export_revenue_is_fully_inside_its_scroll_area",
 	"AC22_at_1152_by_648_a_scroll_bar_shows_exactly_when_a_boxs_rows_are_taller_than_its_scroll_area_and_Administration_has_none",
@@ -85,11 +90,11 @@ func _run_all() -> void:
 	quit(1 if _failed > 0 else 0)
 
 
-func AC22_at_1920_by_1080_eighteen_boxes_in_tree_order_Offices_tenth_at_row_4_column_1() -> void:
+func AC22_at_1920_by_1080_nineteen_boxes_in_tree_order_Offices_tenth_at_row_3_column_2() -> void:
 	await _expect_tenth_box(BIG)
 
 
-func AC22_at_1920_by_1080_all_eighteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
+func AC22_at_1920_by_1080_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
 	await _expect_g3a(BIG)
 
 
@@ -113,11 +118,11 @@ func AC22_at_1920_by_1080_Refresh_leaves_the_Utilities_scroll_position_unchanged
 	await _expect_refresh_keeps_scroll(BIG)
 
 
-func AC22_at_1152_by_648_eighteen_boxes_in_tree_order_Offices_tenth_at_row_4_column_1() -> void:
+func AC22_at_1152_by_648_nineteen_boxes_in_tree_order_Offices_tenth_at_row_3_column_2() -> void:
 	await _expect_tenth_box(SMALL)
 
 
-func AC22_at_1152_by_648_all_eighteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
+func AC22_at_1152_by_648_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
 	await _expect_g3a(SMALL)
 
 
@@ -219,30 +224,20 @@ func _expect_tenth_box(window: Vector2i) -> void:
 	var sandbox: Control = await _boxes_sandbox(window)
 	if sandbox == null:
 		return
-	var boxes := _the_boxes(sandbox, window)
-	if boxes.is_empty():
+	var boxes := _boxes(sandbox)
+	expect_eq(boxes.size(), MODULES.size(), "In a %d x %d window, the boxes under %%ModuleBoxes" % [window.x, window.y])
+	if boxes.size() != MODULES.size():
 		return
 	var titles: Array[String] = []
 	for box in boxes:
 		titles.append(_title_of(box))
 	expect_eq(titles, MODULES, "In a %d x %d window, the titles of the boxes in tree order" % [window.x, window.y])
-	var area := sandbox.get_global_rect()
-	var seventh := boxes[6].get_global_rect()
-	var tenth := boxes[9].get_global_rect()
-	var what := "In a %d x %d window, the Offices box" % [window.x, window.y]
-	_expect_near(tenth.position.x - area.position.x, GAP, "%s, left edge (8 units from the sandbox's left edge, column 1)" % what)
-	_expect_near(tenth.position.x, seventh.position.x, "%s, left edge (under the Administration box)" % what)
-	_expect_near(tenth.position.y - seventh.end.y, GAP, "%s, gap to the Administration box above it (row 4)" % what)
-	# Restated by spec 043: the thirteenth box, Education, is right below it.
-	var thirteenth := boxes[12].get_global_rect()
-	_expect_near(thirteenth.position.y - tenth.end.y, GAP, "%s, gap to the Education box below it (row 5)" % what)
-	for index in 9:
-		var other := boxes[index].get_global_rect()
-		expect(other.end.y <= tenth.position.y + 0.5,
-				"In a %d x %d window, box %d (%s) reaches into the fourth row (its bottom is at %.1f, the Offices box's top at %.1f)." % [window.x, window.y, index + 1, MODULES[index], other.end.y, tenth.position.y])
+	# Restated by spec 051 (D-179): the tenth box is second in the third row, beside Telecom, under Health, above Transport.
+	_expect_box_in_place(sandbox, boxes, 9, window)
 
 
 ## G3a: three equal columns, six equal rows (restated by spec 047; five since spec 043, four before), below the 48-unit top band, 8 from the edges and 8 apart; inside the window.
+## Restated by spec 051 (C2, AC-13, D-179): four equal columns and five equal rows (_grid_cell); places within 4 px (AC-13).
 func _expect_g3a(window: Vector2i) -> void:
 	var sandbox: Control = await _boxes_sandbox(window)
 	if sandbox == null:
@@ -251,20 +246,19 @@ func _expect_g3a(window: Vector2i) -> void:
 	if boxes.is_empty():
 		return
 	var area := sandbox.get_global_rect()
-	var width := (area.size.x - 4 * GAP) / 3.0
-	var height := (area.size.y - TOP_BAND - 6 * GAP) / 6.0
+	var place := _place_slack(window)
 	for index in boxes.size():
 		var rect := boxes[index].get_global_rect()
-		var column := index % 3
-		var row := floori(index / 3.0)
+		var cell := _grid_cell(area, index)
+		var column := index % BOX_COLUMNS
+		var row := floori(index / float(BOX_COLUMNS))
 		var what := "In a %d x %d window, box %d (%s, row %d, column %d)" % [window.x, window.y, index + 1, MODULES[index], row + 1, column + 1]
-		_expect_near(rect.size.x, width, "%s, width (a third of what the 8-unit edges and gaps leave)" % what)
-		_expect_near(rect.size.y, height, "%s, height (a sixth of what the top band, the gaps and the bottom edge leave)" % what)
-		_expect_near(rect.position.x - area.position.x, GAP + column * (width + GAP), "%s, left edge" % what)
-		# Restated by spec 043: with five rows a row's share is no whole number of units (198.4 at 1920 x 1080), and AC-26
-		# lets each box be up to 1 unit off it, so the top edge of row n may drift by up to n - 1 units (at least 1).
-		_expect_near(rect.position.y - area.position.y, TOP_BAND + row * (height + GAP), "%s, top edge" % what, maxf(PX, row))
+		_expect_near(rect.size.x, cell.size.x, "%s, width (a quarter of what the 8-unit edges and gaps leave)" % what, place)
+		_expect_near(rect.size.y, cell.size.y, "%s, height (a fifth of what the top band, the gaps and the bottom edge leave)" % what, place)
+		_expect_near(rect.position.x, cell.position.x, "%s, left edge" % what, place)
+		_expect_near(rect.position.y, cell.position.y, "%s, top edge" % what, place)
 		expect(_encloses(area, rect), "%s (%s) is not inside the window's %s game units." % [what, rect, area])
+	_expect_last_place_empty(sandbox, boxes, window)
 
 
 ## G3b: the title first, at the top, outside the scroll area with the hairline; the rows in one ScrollContainer that does

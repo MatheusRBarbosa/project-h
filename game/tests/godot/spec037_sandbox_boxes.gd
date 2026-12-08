@@ -28,13 +28,18 @@ extends "res://tests/godot/spec035_sandbox_boxes.gd"
 ## the sixth row, and every row is a sixth of the height. The checks named after fifteen boxes are renamed after sixteen.
 ## Restated by spec 048 (D2, AC-15, D-167): seventeen boxes, still in six rows; Tourism is the seventeenth, beside
 ## Environment in the middle of the sixth row. The checks named after sixteen boxes are renamed after seventeen.
+##
+## Restated by spec 051 (C2, AC-13, D-179): nineteen boxes in four columns and five rows, filled left to right in the order
+## of CityModules.All; ForeignEvents is the nineteenth, third in the fifth row, whose fourth place stays empty. Each box's
+## place is now checked against its cell of that grid (_expect_box_in_place); the checks named after eighteen boxes, six
+## rows or the old places are renamed.
 
 const TELECOM_BOX_CHECKS: Array[String] = [
-	"AC27_at_1920_by_1080_Telecom_is_the_ninth_box_at_the_right_of_the_third_row",
-	"AC27_at_1920_by_1080_all_eighteen_boxes_are_the_same_size",
+	"AC27_at_1920_by_1080_Telecom_is_the_ninth_box_at_the_left_of_the_third_row",
+	"AC27_at_1920_by_1080_all_nineteen_boxes_are_the_same_size",
 	"AC27_at_1920_by_1080_every_box_shows_its_title_and_every_row_in_the_box_or_its_scroll_area",
-	"AC27_at_1152_by_648_Telecom_is_the_ninth_box_at_the_right_of_the_third_row",
-	"AC27_at_1152_by_648_all_eighteen_boxes_are_the_same_size",
+	"AC27_at_1152_by_648_Telecom_is_the_ninth_box_at_the_left_of_the_third_row",
+	"AC27_at_1152_by_648_all_nineteen_boxes_are_the_same_size",
 	"AC27_at_1152_by_648_every_box_shows_its_title_and_every_row_in_the_box_or_its_scroll_area",
 ]
 
@@ -60,11 +65,11 @@ func _run_all() -> void:
 	quit(1 if _failed > 0 else 0)
 
 
-func AC27_at_1920_by_1080_Telecom_is_the_ninth_box_at_the_right_of_the_third_row() -> void:
+func AC27_at_1920_by_1080_Telecom_is_the_ninth_box_at_the_left_of_the_third_row() -> void:
 	await _expect_ninth_box(BIG)
 
 
-func AC27_at_1920_by_1080_all_eighteen_boxes_are_the_same_size() -> void:
+func AC27_at_1920_by_1080_all_nineteen_boxes_are_the_same_size() -> void:
 	await _expect_same_size(BIG)
 
 
@@ -72,11 +77,11 @@ func AC27_at_1920_by_1080_every_box_shows_its_title_and_every_row_in_the_box_or_
 	await _expect_rows_inside(BIG)
 
 
-func AC27_at_1152_by_648_Telecom_is_the_ninth_box_at_the_right_of_the_third_row() -> void:
+func AC27_at_1152_by_648_Telecom_is_the_ninth_box_at_the_left_of_the_third_row() -> void:
 	await _expect_ninth_box(SMALL)
 
 
-func AC27_at_1152_by_648_all_eighteen_boxes_are_the_same_size() -> void:
+func AC27_at_1152_by_648_all_nineteen_boxes_are_the_same_size() -> void:
 	await _expect_same_size(SMALL)
 
 
@@ -91,23 +96,8 @@ func _expect_ninth_box(window: Vector2i) -> void:
 	if sandbox == null:
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 18:
-		problem("In a %d x %d window: expected eighteen boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
+	if boxes.size() != MODULES.size():
+		problem("In a %d x %d window: expected %d boxes under %%ModuleBoxes, found %d." % [window.x, window.y, MODULES.size(), boxes.size()])
 		return
-	var labels := _labels_in(boxes[8])
-	expect_eq(labels[0].text if not labels.is_empty() else "(no visible label)", "Telecom", "The title of the ninth box")
-	var area := sandbox.get_global_rect()
-	var first := boxes[0].get_global_rect()
-	var sixth := boxes[5].get_global_rect()
-	var eighth := boxes[7].get_global_rect()
-	var ninth := boxes[8].get_global_rect()
-	var what := "In a %d x %d window, the Telecom box" % [window.x, window.y]
-	_expect_near(ninth.position.x, sixth.position.x, "%s, left edge (the right column, under the Health box)" % what)
-	_expect_near(ninth.position.x - eighth.end.x, GAP, "%s, gap to the Utilities box on its left" % what)
-	_expect_near(ninth.position.y, eighth.position.y, "%s, top edge (the same row as the Utilities box)" % what)
-	_expect_near(ninth.position.y - sixth.end.y, GAP, "%s, gap to the Health box above it" % what)
-	_expect_near(area.end.x - ninth.end.x, GAP, "%s, right edge (8 units from the sandbox's right edge)" % what)
-	_expect_near(first.size.y, (area.size.y - TOP_BAND - 6 * GAP) / 6.0,
-			"In a %d x %d window, each box's height (a sixth of what the top band, the gaps and the bottom edge leave)" % [window.x, window.y])
-	_expect_near(ninth.size.x, first.size.x, "%s, width (as wide as the first box)" % what)
-	_expect_near(ninth.size.y, first.size.y, "%s, height (as tall as the first box)" % what)
+	# Restated by spec 051 (D-179): the ninth box is at the left of the third row, under Industry.
+	_expect_box_in_place(sandbox, boxes, 8, window)

@@ -314,13 +314,14 @@ public class IndustryTiersModuleTests
 
     // ---- A1: IndustryTier, a built-in enum like TaxType (D-067) ----
 
+    /// <summary>Restated by spec 051 (A2, Contract): WorldEconomy now comes last, right after IndustryTier.</summary>
     [Fact]
     public void AC1_A1_IndustryTier_is_last_in_BuiltinEnums_All_with_BASIC_INTERMEDIATE_HIGH_TECH()
     {
         var all = BuiltinEnums.All;
 
-        Assert.Equal("IndustryTier", all[^1].Name);
-        Assert.Equal(Tiers.Members, all[^1].Members.ToArray());
+        Assert.Equal(["IndustryTier", "WorldEconomy"], all.TakeLast(2).Select(info => info.Name).ToArray());
+        Assert.Equal(Tiers.Members, all[^2].Members.ToArray());
     }
 
     [Fact]

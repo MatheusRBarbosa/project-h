@@ -14,7 +14,7 @@ public class EnvironmentCodeAssistTests
 {
     private const string ValueStart = "Keyword: true false null not; Function: print wait_month";
 
-    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType IndustryTier"; // restated by spec 050 (G3): and IndustryTier
+    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType IndustryTier WorldEconomy"; // restated by spec 050 (G3): and IndustryTier; restated by spec 051 (C3): and WorldEconomy
 
     /// <summary>AC-1's 12 members: 10 variables and 2 methods.</summary>
     private const string EnvironmentMembers =
@@ -39,7 +39,7 @@ public class EnvironmentCodeAssistTests
 
     [Fact]
     public void AC15_import_lines_offer_the_sixteen_modules_Environment_last()
-        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents", "import |"); // restated by spec 048: and Tourism; restated by spec 049 (D3): and NaturalEvents
+        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents ForeignEvents", "import |"); // restated by spec 048: and Tourism; restated by spec 049 (D3): and NaturalEvents; restated by spec 051 (C3): and ForeignEvents
 
     [Fact]
     public void AC15_once_imported_Environment_is_not_offered_again_on_an_import_line()
@@ -47,7 +47,7 @@ public class EnvironmentCodeAssistTests
         // Only meaningful once Environment exists: without its import it is offered.
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "Environment" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Tourism NaturalEvents", "import Environment\nimport |"); // restated by spec 048: and Tourism; restated by spec 049 (D3): and NaturalEvents
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Tourism NaturalEvents ForeignEvents", "import Environment\nimport |"); // restated by spec 048: and Tourism; restated by spec 049 (D3): and NaturalEvents; restated by spec 051 (C3): and ForeignEvents
     }
 
     // ---- D3: where a name is typed ----

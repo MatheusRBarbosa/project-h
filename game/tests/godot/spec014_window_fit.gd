@@ -20,6 +20,8 @@ extends "res://tests/godot/spec011_sandbox_and_editor_window.gd"
 ##
 ## Restated by spec 049 (D2, AC-23; D1, AC-22): eighteen modules, NaturalEvents eighteenth, at the right of the sixth row of
 ## boxes and last in the Modules panel; the checks named after seventeen boxes or sections are renamed after eighteen.
+## Restated by spec 051 (C2, AC-13, D-179): nineteen boxes in four columns and five rows; the checks named after eighteen
+## boxes are renamed after nineteen.
 ##
 ##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec014_window_fit.gd
 const BIG := Vector2i(1920, 1080)
@@ -39,7 +41,7 @@ const FIT_CHECKS: Array[String] = [
 	"AC3_at_1920_by_1080_the_sandbox_fills_the_window",
 	"AC3_at_1920_by_1080_the_editor_window_is_85_percent_and_centred",
 	"AC3_at_1920_by_1080_the_title_bar_is_28px_high_and_the_dots_12px",
-	"AC3_at_1920_by_1080_eighteen_equal_boxes_8px_apart_below_the_top_band",
+	"AC3_at_1920_by_1080_nineteen_equal_boxes_8px_apart_below_the_top_band",
 	"AC4_R6_at_2560_by_1080_Files_Modules_and_the_Console_keep_their_1920_by_1080_size_in_game_units",
 	"AC4_R6_at_2560_by_1080_the_code_area_is_544_game_units_wider_and_as_tall_as_at_1920_by_1080",
 	"AC6_R1_at_1920_by_1080_no_part_of_the_sandbox_is_scaled",
@@ -155,40 +157,45 @@ func AC3_at_1920_by_1080_the_title_bar_is_28px_high_and_the_dots_12px() -> void:
 ## Environment is the sixteenth, alone at the left of the sixth.
 ## Restated by spec 048 (D2, AC-15, D-167): seventeen boxes, still in six rows; Tourism is the seventeenth, beside
 ## Environment in the middle of the sixth row. The checks named after sixteen boxes are renamed after seventeen.
-func AC3_at_1920_by_1080_eighteen_equal_boxes_8px_apart_below_the_top_band() -> void:
+## Restated by spec 049 (D2, AC-23): eighteen boxes, NaturalEvents at the right of the sixth row.
+## Restated by spec 051 (C2, AC-13, D-179): nineteen boxes in four columns and five rows, each a quarter of the width and a
+## fifth of the height below the top band (about 198 units at 1920 x 1080); ForeignEvents is the nineteenth, third in the
+## fifth row, whose fourth place stays empty.
+func AC3_at_1920_by_1080_nineteen_equal_boxes_8px_apart_below_the_top_band() -> void:
 	var sandbox: Control = await _fit_sandbox(BIG)
 	if sandbox == null or _in_sandbox(sandbox, "ModuleBoxes") == null:
 		return
 	if not _is_laid_out_at(sandbox, BIG):
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 18:
-		problem("Expected eighteen boxes under %%ModuleBoxes, found %d." % boxes.size())
+	if boxes.size() != 19:
+		problem("Expected nineteen boxes under %%ModuleBoxes, found %d." % boxes.size())
 		return
 	var rects: Array[Rect2] = []
 	for box in boxes:
 		rects.append(box.get_global_rect())
 	var size := rects[0].size
-	var expected := Vector2((BIG.x - 4 * GAP) / 3.0, (BIG.y - TOP_BAND - 6 * GAP) / 6.0)
-	_expect_near(size.x, expected.x, "Box 1's width (a third of what the 8 px gaps leave of 1920)")
-	_expect_near(size.y, expected.y, "Box 1's height (a sixth of what the top band and the 8 px gaps leave of 1080)")
-	for index in 18:
+	var expected := Vector2((BIG.x - 5 * GAP) / 4.0, (BIG.y - TOP_BAND - 5 * GAP) / 5.0)
+	_expect_near(size.x, expected.x, "Box 1's width (a quarter of what the 8 px gaps leave of 1920)")
+	_expect_near(size.y, expected.y, "Box 1's height (a fifth of what the top band and the 8 px gaps leave of 1080)")
+	_expect_near(size.y, 198.4, "Box 1's height (AC-13: about 198 units at 1920 x 1080)")
+	for index in 19:
 		var rect := rects[index]
 		var what := "Box %d (%s)" % [index + 1, MODULES[index]]
 		_expect_near(rect.size.x, size.x, "%s, width (the same as the first box's)" % what)
 		_expect_near(rect.size.y, size.y, "%s, height (the same as the first box's)" % what)
 		expect(rect.position.y >= TOP_BAND - 0.5, "%s reaches into the 48 px top band (its top is at %.1f px)." % [what, rect.position.y])
-		var column := index % 3
-		var row := floori(index / 3.0)
+		var column := index % 4
+		var row := floori(index / 4.0)
 		if column == 0:
 			_expect_near(rect.position.x, GAP, "%s, left edge (8 px from the sandbox's left edge)" % what)
 		else:
 			_expect_near(rect.position.x - rects[index - 1].end.x, GAP, "%s, gap to the box on its left" % what)
-		if column == 2:
+		if column == 3:
 			_expect_near(BIG.x - rect.end.x, GAP, "%s, right edge (8 px from the sandbox's right edge)" % what)
 		if row >= 1:
-			_expect_near(rect.position.y - rects[index - 3].end.y, GAP, "%s, gap to the box above it" % what)
-		if row == 5:
+			_expect_near(rect.position.y - rects[index - 4].end.y, GAP, "%s, gap to the box above it" % what)
+		if row == 4:
 			_expect_near(BIG.y - rect.end.y, GAP, "%s, bottom edge (8 px from the sandbox's bottom edge)" % what)
 
 

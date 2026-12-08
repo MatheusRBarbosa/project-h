@@ -585,11 +585,13 @@ public class SecurityMonthStepTests
 
         Step(city);
 
-        new Expect("Budget 10000, 20 houses, nobody living there, 1 station, 1 prison, nothing ordered, not self-supplied, import price 0")
+        // Restated by spec 051 (AC-18, D-178): W1 sets the import price to 15 before E, so the 33 units bought by themselves
+        // cost 495 on top of the upkeep.
+        new Expect("Budget 10000, 20 houses, nobody living there, 1 station, 1 prison, nothing ordered, not self-supplied")
             .Number("Utilities.Consumption (20 + 5 + 8)", city.Utilities.Consumption, 33)
             .Number("Economy.MaintenanceCost (20 x 5 + 60 + 120)", city.Economy.MaintenanceCost, 280)
-            .Number("Economy.Expenses", city.Economy.Expenses, 280)
-            .Number("Economy.Budget", city.Economy.Budget, 9720)
+            .Number("Economy.Expenses (280 + 33 x 15)", city.Economy.Expenses, 775)
+            .Number("Economy.Budget", city.Economy.Budget, 9225)
             .Check();
     }
 

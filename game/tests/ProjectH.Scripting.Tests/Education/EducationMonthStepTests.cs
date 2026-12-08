@@ -678,11 +678,13 @@ public class EducationMonthStepTests
 
         Step(city);
 
+        // Restated by spec 051 (AC-18, D-178): a bare CityState pays its utility cover at 15 a unit from its first Step:
+        // 37 x 15 = 555 on top of the upkeep.
         new Expect("Budget 10000, 20 houses, nobody, one school of each level, nothing ordered, after a Step")
             .Number("Utilities.Consumption (20 + 4 + 5 + 8)", city.Utilities.Consumption, 37)
             .Number("Economy.MaintenanceCost (20 x 5 + 40 + 60 + 100)", city.Economy.MaintenanceCost, 300)
-            .Number("Economy.Expenses", city.Economy.Expenses, 300)
-            .Number("Economy.Budget", city.Economy.Budget, 9700)
+            .Number("Economy.Expenses (300 + 37 x 15)", city.Economy.Expenses, 855)
+            .Number("Economy.Budget", city.Economy.Budget, 9145)
             .Check();
     }
 

@@ -14,7 +14,7 @@ public class TelecomCodeAssistTests
 {
     private const string ValueStart = "Keyword: true false null not; Function: print wait_month";
 
-    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType IndustryTier"; // restated by spec 045 (E3): and TransportMode; restated by spec 046 (E3): and LeisureType; restated by spec 050 (G3): and IndustryTier
+    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType IndustryTier WorldEconomy"; // restated by spec 045 (E3): and TransportMode; restated by spec 046 (E3): and LeisureType; restated by spec 050 (G3): and IndustryTier; restated by spec 051 (C3): and WorldEconomy
 
     private const string TelecomMembers =
         "Attribute: tower_count tower_cost tower_radius covered_houses coverage happiness_bonus; Method: expand contract build_tower remove_tower houses_in_range"; // restated by spec 056 (AC-20): houses_in_range
@@ -38,14 +38,14 @@ public class TelecomCodeAssistTests
 
     [Fact]
     public void AC28_import_lines_offer_every_module_Telecom_ninth() // restated by spec 039: Offices tenth
-        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents", "import |"); // spec 040: Security eleventh; spec 041: Emergency twelfth; restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism; restated by spec 049 (D3): and NaturalEvents
+        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents ForeignEvents", "import |"); // spec 040: Security eleventh; spec 041: Emergency twelfth; restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism; restated by spec 049 (D3): and NaturalEvents; restated by spec 051 (C3): and ForeignEvents
 
     [Fact]
     public void AC28_once_imported_Telecom_is_not_offered_again_on_an_import_line()
     {
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "Telecom" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents", "import Telecom\nimport |"); // spec 040: Security; spec 041: Emergency; restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism; restated by spec 049 (D3): and NaturalEvents
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents ForeignEvents", "import Telecom\nimport |"); // spec 040: Security; spec 041: Emergency; restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism; restated by spec 049 (D3): and NaturalEvents; restated by spec 051 (C3): and ForeignEvents
     }
 
     // ---- E3: where a name is typed ----

@@ -19,7 +19,7 @@ public class AdministrationCodeAssistTests
     // Restated by spec 039 (E2, G4): ZoneType gains OFFICE, fourth.
     private const string ZoneMembers = "EnumMember: HOUSING COMMERCIAL INDUSTRY OFFICE";
     // Restated by spec 035 (F4): SurplusMode too.
-    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType IndustryTier"; // restated by spec 045 (E3): and TransportMode; restated by spec 046 (E3): and LeisureType; restated by spec 050 (G3): and IndustryTier
+    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType IndustryTier WorldEconomy"; // restated by spec 045 (E3): and TransportMode; restated by spec 046 (E3): and LeisureType; restated by spec 050 (G3): and IndustryTier; restated by spec 051 (C3): and WorldEconomy
 
     // ---- AC-24: import lines ----
 
@@ -42,7 +42,7 @@ public class AdministrationCodeAssistTests
     {
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "Administration" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents", "import Administration\nimport |"); // Utilities: spec 035; Telecom: spec 037; Offices: spec 039; Security: spec 040; Emergency: spec 041; restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism; restated by spec 049 (D3): and NaturalEvents
+        Suggests("Module: Population Economy Housing Commercial Industry Health Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents ForeignEvents", "import Administration\nimport |"); // Utilities: spec 035; Telecom: spec 037; Offices: spec 039; Security: spec 040; Emergency: spec 041; restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism; restated by spec 049 (D3): and NaturalEvents; restated by spec 051 (C3): and ForeignEvents
     }
 
     [Fact]

@@ -44,14 +44,19 @@ const SCROLLING_AT_BIG: Array[String] = ["Economy", "Emergency"]
 
 ## AC-33: two values of the starting city named by the spec, as they must show.
 const STARTING_VALUES := {"Economy": {"budget": "10000"}, "Emergency": {"build_cost": "2500"}}
+##
+## Restated by spec 051 (C2, AC-13, D-179): nineteen boxes in four columns and five rows, filled left to right in the order
+## of CityModules.All; ForeignEvents is the nineteenth, third in the fifth row, whose fourth place stays empty. Each box's
+## place is now checked against its cell of that grid (_expect_box_in_place); the checks named after eighteen boxes, six
+## rows or the old places are renamed.
 
 const EMERGENCY_BOX_CHECKS: Array[String] = [
-	"AC26_at_1920_by_1080_eighteen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3",
-	"AC26_at_1920_by_1080_all_eighteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
+	"AC26_at_1920_by_1080_nineteen_boxes_in_tree_order_Emergency_twelfth_at_row_3_column_4",
+	"AC26_at_1920_by_1080_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
 	"AC26_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC26_at_1920_by_1080_scrolled_to_its_end_Emergency_shows_build_cost_fully_inside_its_scroll_area_and_the_title_at_the_top",
-	"AC26_at_1152_by_648_eighteen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3",
-	"AC26_at_1152_by_648_all_eighteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
+	"AC26_at_1152_by_648_nineteen_boxes_in_tree_order_Emergency_twelfth_at_row_3_column_4",
+	"AC26_at_1152_by_648_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
 	"AC26_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC26_at_1152_by_648_scrolled_to_its_end_Emergency_shows_build_cost_fully_inside_its_scroll_area_and_the_title_at_the_top",
 	"AC33_at_1920_by_1080_Economy_and_Emergency_show_their_vertical_scroll_bars",
@@ -85,11 +90,11 @@ func _run_all() -> void:
 	quit(1 if _failed > 0 else 0)
 
 
-func AC26_at_1920_by_1080_eighteen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3() -> void:
+func AC26_at_1920_by_1080_nineteen_boxes_in_tree_order_Emergency_twelfth_at_row_3_column_4() -> void:
 	await _expect_twelfth_box(BIG)
 
 
-func AC26_at_1920_by_1080_all_eighteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
+func AC26_at_1920_by_1080_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
 	await _expect_eleven_then(BIG, "g3a")
 
 
@@ -101,11 +106,11 @@ func AC26_at_1920_by_1080_scrolled_to_its_end_Emergency_shows_build_cost_fully_i
 	await _expect_emergency_scrolled_to_its_end(BIG)
 
 
-func AC26_at_1152_by_648_eighteen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3() -> void:
+func AC26_at_1152_by_648_nineteen_boxes_in_tree_order_Emergency_twelfth_at_row_3_column_4() -> void:
 	await _expect_twelfth_box(SMALL)
 
 
-func AC26_at_1152_by_648_all_eighteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
+func AC26_at_1152_by_648_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
 	await _expect_eleven_then(SMALL, "g3a")
 
 
@@ -165,32 +170,15 @@ func _expect_twelfth_box(window: Vector2i) -> void:
 	if sandbox == null:
 		return
 	var boxes := _boxes(sandbox)
-	expect_eq(boxes.size(), 18, "In a %d x %d window, the boxes under %%ModuleBoxes" % [window.x, window.y])
-	if boxes.size() != 18:
+	expect_eq(boxes.size(), MODULES.size(), "In a %d x %d window, the boxes under %%ModuleBoxes" % [window.x, window.y])
+	if boxes.size() != MODULES.size():
 		return
 	var titles: Array[String] = []
 	for box in boxes:
 		titles.append(_title_of(box))
-	expect_eq(titles, ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities",
-			"Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism", "NaturalEvents"] as Array[String], "In a %d x %d window, the titles of the boxes in tree order" % [window.x, window.y])
-	var area := sandbox.get_global_rect()
-	var width := (area.size.x - 4 * GAP) / 3.0
-	var height := (area.size.y - TOP_BAND - 6 * GAP) / 6.0
-	var telecom := boxes[8].get_global_rect()
-	var security := boxes[10].get_global_rect()
-	var emergency := boxes[11].get_global_rect()
-	var what := "In a %d x %d window, the Emergency box" % [window.x, window.y]
-	_expect_near(emergency.position.x - area.position.x, GAP + 2 * (width + GAP), "%s, left edge (column 3)" % what)
-	_expect_near(emergency.position.x, telecom.position.x, "%s, left edge (under the Telecom box, column 3)" % what)
-	_expect_near(emergency.position.y - telecom.end.y, GAP, "%s, gap to the Telecom box above it" % what)
-	_expect_near(emergency.position.x - security.end.x, GAP, "%s, gap to the Security box on its left" % what)
-	_expect_near(emergency.position.y, security.position.y, "%s, top edge (the same row as the Security box, row 4)" % what)
-	_expect_near(emergency.position.y - area.position.y, TOP_BAND + 3 * (height + GAP), "%s, top edge (row 4)" % what)
-	_expect_near(area.end.x - emergency.end.x, GAP, "%s, right edge (8 units from the sandbox's right edge)" % what)
-	# Restated by spec 043: a fifth row follows, so the Emergency box ends 8 units above its top.
-	_expect_near(area.position.y + TOP_BAND + 4 * (height + GAP) - emergency.end.y, GAP, "%s, bottom edge (8 units above the fifth row)" % what)
-	_expect_near(emergency.size.x, width, "%s, width" % what)
-	_expect_near(emergency.size.y, height, "%s, height" % what)
+	expect_eq(titles, MODULES, "In a %d x %d window, the titles of the boxes in tree order" % [window.x, window.y])
+	# Restated by spec 051 (D-179): the twelfth box is at the right of the third row, beside Security, under Utilities, above Environment.
+	_expect_box_in_place(sandbox, boxes, 11, window)
 
 
 ## G4: with Emergency's scroll area scrolled to its end, build_cost (its 12th row) with its value lies fully inside the

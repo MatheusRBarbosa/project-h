@@ -32,14 +32,19 @@ extends "res://tests/godot/spec039_sandbox_boxes.gd"
 
 ## The last variable of Security (spec 040 A2), its 14th row.
 const SECURITY_LAST_ROW := "prison_cost"
+##
+## Restated by spec 051 (C2, AC-13, D-179): nineteen boxes in four columns and five rows, filled left to right in the order
+## of CityModules.All; ForeignEvents is the nineteenth, third in the fifth row, whose fourth place stays empty. Each box's
+## place is now checked against its cell of that grid (_expect_box_in_place); the checks named after eighteen boxes, six
+## rows or the old places are renamed.
 
 const SECURITY_BOX_CHECKS: Array[String] = [
-	"AC28_at_1920_by_1080_eighteen_boxes_in_tree_order_Security_eleventh_at_row_4_column_2",
-	"AC28_at_1920_by_1080_all_eighteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
+	"AC28_at_1920_by_1080_nineteen_boxes_in_tree_order_Security_eleventh_at_row_3_column_3",
+	"AC28_at_1920_by_1080_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
 	"AC28_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC28_at_1920_by_1080_Security_shows_a_scroll_bar_and_scrolled_to_its_end_prison_cost_is_fully_inside_its_scroll_area",
-	"AC28_at_1152_by_648_eighteen_boxes_in_tree_order_Security_eleventh_at_row_4_column_2",
-	"AC28_at_1152_by_648_all_eighteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
+	"AC28_at_1152_by_648_nineteen_boxes_in_tree_order_Security_eleventh_at_row_3_column_3",
+	"AC28_at_1152_by_648_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
 	"AC28_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC28_at_1152_by_648_Security_shows_a_scroll_bar_and_scrolled_to_its_end_prison_cost_is_fully_inside_its_scroll_area",
 ]
@@ -66,11 +71,11 @@ func _run_all() -> void:
 	quit(1 if _failed > 0 else 0)
 
 
-func AC28_at_1920_by_1080_eighteen_boxes_in_tree_order_Security_eleventh_at_row_4_column_2() -> void:
+func AC28_at_1920_by_1080_nineteen_boxes_in_tree_order_Security_eleventh_at_row_3_column_3() -> void:
 	await _expect_eleventh_box(BIG)
 
 
-func AC28_at_1920_by_1080_all_eighteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
+func AC28_at_1920_by_1080_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
 	await _expect_eleven_then(BIG, "g3a")
 
 
@@ -82,11 +87,11 @@ func AC28_at_1920_by_1080_Security_shows_a_scroll_bar_and_scrolled_to_its_end_pr
 	await _expect_security_scrolls(BIG)
 
 
-func AC28_at_1152_by_648_eighteen_boxes_in_tree_order_Security_eleventh_at_row_4_column_2() -> void:
+func AC28_at_1152_by_648_nineteen_boxes_in_tree_order_Security_eleventh_at_row_3_column_3() -> void:
 	await _expect_eleventh_box(SMALL)
 
 
-func AC28_at_1152_by_648_all_eighteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
+func AC28_at_1152_by_648_all_nineteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
 	await _expect_eleven_then(SMALL, "g3a")
 
 
@@ -108,37 +113,21 @@ func _expect_eleventh_box(window: Vector2i) -> void:
 	if sandbox == null:
 		return
 	var boxes := _boxes(sandbox)
-	expect_eq(boxes.size(), 18, "In a %d x %d window, the boxes under %%ModuleBoxes" % [window.x, window.y])
-	if boxes.size() != 18:
+	expect_eq(boxes.size(), MODULES.size(), "In a %d x %d window, the boxes under %%ModuleBoxes" % [window.x, window.y])
+	if boxes.size() != MODULES.size():
 		return
 	var titles: Array[String] = []
 	for box in boxes:
 		titles.append(_title_of(box))
-	expect_eq(titles, ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities",
-			"Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism", "NaturalEvents"] as Array[String], "In a %d x %d window, the titles of the boxes in tree order" % [window.x, window.y])
-	var area := sandbox.get_global_rect()
-	var width := (area.size.x - 4 * GAP) / 3.0
-	var height := (area.size.y - TOP_BAND - 6 * GAP) / 6.0
-	var utilities := boxes[7].get_global_rect()
-	var offices := boxes[9].get_global_rect()
-	var security := boxes[10].get_global_rect()
-	var what := "In a %d x %d window, the Security box" % [window.x, window.y]
-	_expect_near(security.position.x - area.position.x, GAP + width + GAP, "%s, left edge (column 2)" % what)
-	_expect_near(security.position.x, utilities.position.x, "%s, left edge (under the Utilities box, column 2)" % what)
-	_expect_near(security.position.y - utilities.end.y, GAP, "%s, gap to the Utilities box above it" % what)
-	_expect_near(security.position.x - offices.end.x, GAP, "%s, gap to the Offices box on its left" % what)
-	_expect_near(security.position.y, offices.position.y, "%s, top edge (the same row as the Offices box, row 4)" % what)
-	_expect_near(security.position.y - area.position.y, TOP_BAND + 3 * (height + GAP), "%s, top edge (row 4)" % what)
-	# Restated by spec 043: a fifth row follows, so the Security box ends 8 units above its top.
-	_expect_near(area.position.y + TOP_BAND + 4 * (height + GAP) - security.end.y, GAP, "%s, bottom edge (8 units above the fifth row)" % what)
-	_expect_near(security.size.x, width, "%s, width" % what)
-	_expect_near(security.size.y, height, "%s, height" % what)
+	expect_eq(titles, MODULES, "In a %d x %d window, the titles of the boxes in tree order" % [window.x, window.y])
+	# Restated by spec 051 (D-179): the eleventh box is third in the third row, beside Offices, under Administration, above Leisure.
+	_expect_box_in_place(sandbox, boxes, 10, window)
 
 
 ## Spec 039's checks of G3a and G3b, run on the boxes (they fail, and say so, when there are not twelve). Restated by spec
 ## 041: twelve.
 func _expect_eleven_then(window: Vector2i, which: String) -> void:
-	expect_eq(MODULES.size(), 18, "Setup: the modules the boxes follow (spec011's MODULES)")
+	expect_eq(MODULES.size(), 19, "Setup: the modules the boxes follow (spec011's MODULES)")
 	if which == "g3a":
 		await _expect_g3a(window)
 	else:

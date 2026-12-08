@@ -219,7 +219,8 @@ public class OfficesMonthStepTests
     [Fact]
     public void AC11_build_upkeep_and_utility_are_still_charged()
     {
-        // Not self-supplied, utility_import_price 0: the missing 28 units are bought by themselves at no cost (D-122).
+        // Not self-supplied: the missing 28 units are bought by themselves (D-122). Restated by spec 051 (AC-18, D-178): W1
+        // sets utility_import_price to 15 before E, so they cost 28 x 15 = 420, no longer nothing.
         var city = City(people: 0, houses: 20, offices: 2, more: city => city.Economy.OfficeTaxRate = 50);
 
         Step(city);
@@ -228,8 +229,8 @@ public class OfficesMonthStepTests
             .Number("Utilities.Consumption (20 + 2 x 4)", city.Utilities.Consumption, 28)
             .Number("Economy.MaintenanceCost (20 x 5 + 2 x 40)", city.Economy.MaintenanceCost, 180)
             .Number("Economy.TaxRevenue", city.Economy.TaxRevenue, 0)
-            .Number("Economy.Expenses", city.Economy.Expenses, 180)
-            .Number("Economy.Budget (10000 - 180)", city.Economy.Budget, 9820)
+            .Number("Economy.Expenses (180 + 28 x 15)", city.Economy.Expenses, 600)
+            .Number("Economy.Budget (10000 - 600)", city.Economy.Budget, 9400)
             .Number("Offices.Revenue", city.Offices.Revenue, 0)
             .Check();
     }

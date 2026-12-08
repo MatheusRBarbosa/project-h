@@ -106,7 +106,7 @@ public class AdministrationModuleAndEnumTests
     [Fact]
     public void AC1_CityModules_All_lists_the_six_modules_as_before_then_Administration()
         => Assert.Equal(
-            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism", "NaturalEvents"], // restated by spec 045 (B1): Transport fourteenth; restated by spec 046 (B1): Leisure fifteenth; restated by spec 047 (A1): Environment sixteenth; restated by spec 048 (A1): Tourism seventeenth; restated by spec 049 (A1): NaturalEvents eighteenth
+            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism", "NaturalEvents", "ForeignEvents"], // restated by spec 045 (B1): Transport fourteenth; restated by spec 046 (B1): Leisure fifteenth; restated by spec 047 (A1): Environment sixteenth; restated by spec 048 (A1): Tourism seventeenth; restated by spec 049 (A1): NaturalEvents eighteenth; restated by spec 051 (A1): ForeignEvents nineteenth
             CityModules.All.Select(module => module.Name).ToArray());
 
     /// <summary>Restated by spec 056 (C2, AC-19): houses_in_range(x, z, radius) follows the two methods of spec 033.</summary>
@@ -134,7 +134,7 @@ public class AdministrationModuleAndEnumTests
         var all = BuiltinEnums.All;
 
         // Restated by spec 035 (B1): SurplusMode comes after ZoneType. Restated by spec 043 (A1): EducationLevel after SurplusMode.
-        Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode", "EducationLevel", "TransportMode", "LeisureType", "IndustryTier"], all.Select(info => info.Name).ToArray()); // restated by spec 050 (A1, Contract): IndustryTier last; // restated by spec 045 (B2): TransportMode sixth; restated by spec 046 (B2): LeisureType seventh
+        Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode", "EducationLevel", "TransportMode", "LeisureType", "IndustryTier", "WorldEconomy"], all.Select(info => info.Name).ToArray()); // restated by spec 050 (A1, Contract): IndustryTier last; // restated by spec 045 (B2): TransportMode sixth; restated by spec 046 (B2): LeisureType seventh; restated by spec 051 (A2): and WorldEconomy
         // Restated by spec 039 (E2): OFFICE is the fourth member.
         Assert.Equal(["HOUSING", "COMMERCIAL", "INDUSTRY", "OFFICE"], all[2].Members.ToArray());
     }

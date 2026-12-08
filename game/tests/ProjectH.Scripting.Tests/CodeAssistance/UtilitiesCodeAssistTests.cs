@@ -20,7 +20,7 @@ public class UtilitiesCodeAssistTests
         "plant_count plant_cost surplus_mode export_revenue; Method: build_plant remove_plant buy set_surplus";
 
     private const string SurplusMembers = "EnumMember: WASTE SELL";
-    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType IndustryTier"; // restated by spec 045 (E3): and TransportMode; restated by spec 046 (E3): and LeisureType; restated by spec 050 (G3): and IndustryTier
+    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType IndustryTier WorldEconomy"; // restated by spec 045 (E3): and TransportMode; restated by spec 046 (E3): and LeisureType; restated by spec 050 (G3): and IndustryTier; restated by spec 051 (C3): and WorldEconomy
 
     // ---- AC-23: import lines ----
 
@@ -43,7 +43,7 @@ public class UtilitiesCodeAssistTests
     {
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "Utilities" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Telecom Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents", "import Utilities\nimport |"); // Telecom: spec 037; Offices: spec 039; Security: spec 040; Emergency: spec 041; restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism; restated by spec 049 (D3): and NaturalEvents
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Telecom Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents ForeignEvents", "import Utilities\nimport |"); // Telecom: spec 037; Offices: spec 039; Security: spec 040; Emergency: spec 041; restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism; restated by spec 049 (D3): and NaturalEvents; restated by spec 051 (C3): and ForeignEvents
     }
 
     [Fact]

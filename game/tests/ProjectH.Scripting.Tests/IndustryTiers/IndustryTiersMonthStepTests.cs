@@ -139,10 +139,15 @@ public class IndustryTiersMonthStepTests
     [Fact]
     public void AC5_A5_exports_are_paid_at_the_citys_export_price()
     {
-        var city = Step(Ac5City(c => c.Economy.HighTechExportPrice = 400));
+        // Restated by spec 051 (B1, D-178): W1 sets every foreign price at every Step, so a price set by the host before a
+        // Step is not the one paid; the city's price is moved through a scheduled phase instead. In a boom the high-tech
+        // price is 390 (the 400 set by hand is replaced): 11100 + 20 x 390 = 18900.
+        var city = Ac5City(c => c.Economy.HighTechExportPrice = 400);
+        CitySimulation.ScheduleWorldEconomy(city, WorldEconomy.Boom);
+        Step(city);
 
-        new Expect("AC-5 with Economy.HighTechExportPrice 400 set by the host, after a Step")
-            .Reads(city, ("Industry.revenue", "19100"), ("Economy.high_tech_export_price", "400"))
+        new Expect("AC-5 with Economy.HighTechExportPrice 400 set by the host and a boom scheduled, after a Step")
+            .Reads(city, ("Industry.revenue", "18900"), ("Economy.high_tech_export_price", "390"))
             .Check();
     }
 
@@ -228,11 +233,13 @@ public class IndustryTiersMonthStepTests
             .Check();
     }
 
-    /// <summary>D1 with A5: the same city with the city's export prices at 60, 100 and 400: 1200 + 5000 + 4000.</summary>
+    /// <summary>D1 with A5: the same city with the city's export prices at 60, 100 and 400: 1200 + 5000 + 4000. Restated by spec 051: the city's prices now come from the world economy (see below).</summary>
     [Fact]
     public void AC7_D1_A5_the_stock_exported_is_paid_at_the_citys_three_prices()
     {
-        var city = Step(CityOf(0, more: c =>
+        // Restated by spec 051 (B1, D-178): the host's prices (60, 100, 400) are replaced at W1; a scheduled recession moves
+        // the city's three prices to 35, 84 and 210: 20 x 35 + 50 x 84 + 10 x 210 = 7000.
+        var city = CityOf(0, more: c =>
         {
             c.Commercial.BuildingCount = 1;
             c.Commercial.Stock = 320;
@@ -241,9 +248,11 @@ public class IndustryTiersMonthStepTests
             c.Economy.BasicExportPrice = 60;
             c.Economy.IntermediateExportPrice = 100;
             c.Economy.HighTechExportPrice = 400;
-        }));
+        });
+        CitySimulation.ScheduleWorldEconomy(city, WorldEconomy.Recession);
+        Step(city);
 
-        Assert.Equal("10200", Tiers.Value(city, "Industry.revenue"));
+        Assert.Equal("7000", Tiers.Value(city, "Industry.revenue"));
     }
 
     /// <summary>

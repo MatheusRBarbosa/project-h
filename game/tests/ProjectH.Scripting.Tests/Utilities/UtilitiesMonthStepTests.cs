@@ -323,30 +323,41 @@ public class UtilitiesMonthStepTests
 
     // ---- AC-17 (export price) ----
 
+    /// <summary>
+    /// Restated by spec 051 (B1, D-178), which supersedes "export price 8 set by the host": W1 sets the export price at every
+    /// Step, before E, so the price paid comes from the world economy. In a boom (scheduled) it is 6.5: 20 x 6.5 = 130; the
+    /// 8 set by the host is replaced.
+    /// </summary>
     [Fact]
     public void AC17_with_UtilityExportPrice_8_and_20_units_sold_export_revenue_is_160()
     {
-        var city = Step(Buildings(houses: 20, plants: 2, more: city =>
+        var city = Buildings(houses: 20, plants: 2, more: city =>
         {
             city.Utilities.SurplusMode = SurplusMode.Sell;
             city.Economy.UtilityExportPrice = 8;
-        }));
+        });
+        CitySimulation.ScheduleWorldEconomy(city, WorldEconomy.Boom);
+        Step(city);
 
-        new Expect("20 houses, 2 plants, SELL, export price 8 set by the host, after Step")
+        new Expect("20 houses, 2 plants, SELL, export price 8 set by the host, a boom scheduled, after Step")
             .Number("Utilities.Exported", city.Utilities.Exported, 20)
-            .Number("Utilities.ExportRevenue", city.Utilities.ExportRevenue, 160)
-            .Number("Economy.Income", city.Economy.Income, 160)
+            .Number("Utilities.ExportRevenue", city.Utilities.ExportRevenue, 130)
+            .Number("Economy.Income", city.Economy.Income, 130)
+            .Number("Economy.UtilityExportPrice", city.Economy.UtilityExportPrice, 6.5)
             .Check();
     }
 
-    /// <summary>C1 "Nothing changes them during the game for now": a Step leaves both prices as the host set them.</summary>
+    /// <summary>
+    /// C1 "Nothing changes them during the game for now" is superseded by spec 051 (B1, D-178): every Step sets both prices
+    /// to their Tuning start times the phase's factor, whatever the host set; in NORMAL, 15 and 5.
+    /// </summary>
     [Fact]
     public void AC17_C1_a_Step_leaves_the_prices_unchanged()
     {
         var city = Step(Buildings(houses: 20, more: city =>
         {
-            city.Economy.UtilityImportPrice = 15;
-            city.Economy.UtilityExportPrice = 5;
+            city.Economy.UtilityImportPrice = 30;
+            city.Economy.UtilityExportPrice = 8;
         }));
 
         Assert.Equal(15, city.Economy.UtilityImportPrice);
@@ -610,22 +621,31 @@ public class UtilitiesMonthStepTests
         Assert.Equal(20, city.Utilities.Shortage, Tolerance);
     }
 
+    /// <summary>
+    /// Restated by spec 051 (B1, D-178), which supersedes "import price 30 at E": W1 sets the import price before E, so the
+    /// cover is paid at the phase's price; in a boom (scheduled) 19.5: 20 x 19.5 = 390. The 30 set by the host is replaced.
+    /// </summary>
     [Fact]
     public void AC36_with_import_price_30_at_E_a_cover_of_20_units_adds_600_to_expenses()
     {
-        CityState Make(double ordered) => Buildings(houses: 20, more: city =>
+        CityState Make(double ordered)
         {
-            city.Utilities.Ordered = ordered;
-            city.Economy.UtilityImportPrice = 30;
-            city.Economy.Budget = 1000;
-        });
+            var city = Buildings(houses: 20, more: city =>
+            {
+                city.Utilities.Ordered = ordered;
+                city.Economy.UtilityImportPrice = 30;
+                city.Economy.Budget = 1000;
+            });
+            CitySimulation.ScheduleWorldEconomy(city, WorldEconomy.Boom);
+            return city;
+        }
 
         var covered = Step(Make(0));
         var ordered = Step(Make(20));
 
-        new Expect("20 houses, no plant, nothing ordered, import price 30 set by the host, after Step")
+        new Expect("20 houses, no plant, nothing ordered, import price 30 set by the host, a boom scheduled, after Step")
             .Number("Utilities.Imported", covered.Utilities.Imported, 20)
-            .Number("Economy.Expenses - the same city with ordered 20", covered.Economy.Expenses - ordered.Economy.Expenses, 600)
+            .Number("Economy.Expenses - the same city with ordered 20", covered.Economy.Expenses - ordered.Economy.Expenses, 390)
             .Check();
     }
 }

@@ -307,6 +307,13 @@ public class DescriptionsTests
         ("NaturalEvents", "buildings_lost", "Buildings that collapsed in the last earthquake."),
         ("NaturalEvents", "earthquake_forecast", "True if an earthquake will strike at the start of next month. The forecast is never wrong."),
         ("NaturalEvents", "forecast_strength", "Strength of the earthquake coming next month, from 1 to 3. 0 if none is coming."),
+        // Spec 051 C5: ForeignEvents nineteenth (the WorldEconomy rows are in BuiltinEnumsListTests and ForeignEventsModuleTests).
+        ("ForeignEvents", "", "The economy of the countries around the city. Once a year it may change, moving trade prices, newcomers and tourists."),
+        ("ForeignEvents", "world_economy", "The world economy this month: WorldEconomy.BOOM, NORMAL or RECESSION."),
+        ("ForeignEvents", "forecast", "The world economy next month. It differs from world_economy only in the month before a change, and it is never wrong."),
+        ("ForeignEvents", "price_factor", "Percentage applied this month to every price of trade abroad: 130 in a boom, 100 when normal, 70 in a recession."),
+        ("ForeignEvents", "immigrants", "Newcomers from abroad each month: 4 in a boom, 5 when normal, 7 in a recession. They still need free houses."),
+        ("ForeignEvents", "tourism_factor", "Percentage of the tourists who want to come this month: 130 in a boom, 100 when normal, 70 in a recession."),
     ];
 
     public static TheoryData<string, string, string> TableDRows()

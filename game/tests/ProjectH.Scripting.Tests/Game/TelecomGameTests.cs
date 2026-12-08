@@ -87,11 +87,11 @@ public class TelecomSandboxBoxesTests
 
     private static void Check([CallerMemberName] string check = "") => GodotChecks.Of(CheckScript).ShouldPass(check);
 
-    [Fact] public void AC27_at_1920_by_1080_Telecom_is_the_ninth_box_at_the_right_of_the_third_row() => Check();
-    [Fact] public void AC27_at_1920_by_1080_all_eighteen_boxes_are_the_same_size() => Check();
+    [Fact] public void AC27_at_1920_by_1080_Telecom_is_the_ninth_box_at_the_left_of_the_third_row() => Check();
+    [Fact] public void AC27_at_1920_by_1080_all_nineteen_boxes_are_the_same_size() => Check();
     [Fact] public void AC27_at_1920_by_1080_every_box_shows_its_title_and_every_row_in_the_box_or_its_scroll_area() => Check();
-    [Fact] public void AC27_at_1152_by_648_Telecom_is_the_ninth_box_at_the_right_of_the_third_row() => Check();
-    [Fact] public void AC27_at_1152_by_648_all_eighteen_boxes_are_the_same_size() => Check();
+    [Fact] public void AC27_at_1152_by_648_Telecom_is_the_ninth_box_at_the_left_of_the_third_row() => Check();
+    [Fact] public void AC27_at_1152_by_648_all_nineteen_boxes_are_the_same_size() => Check();
     [Fact] public void AC27_at_1152_by_648_every_box_shows_its_title_and_every_row_in_the_box_or_its_scroll_area() => Check();
 
     /// <summary>A check added to the script without a test here would run and fail unseen.</summary>

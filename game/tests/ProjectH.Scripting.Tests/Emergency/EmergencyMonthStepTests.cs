@@ -277,11 +277,13 @@ public class EmergencyMonthStepTests
 
         Step(city);
 
+        // Restated by spec 051 (AC-18, D-178): a bare CityState pays its utility cover at 15 a unit from its first Step:
+        // 25 x 15 = 375 on top of the upkeep.
         new Expect("Budget 10000, 20 houses, nobody, 1 fire station, nothing ordered, after a Step")
             .Number("Utilities.Consumption (20 + 5)", city.Utilities.Consumption, 25)
             .Number("Economy.MaintenanceCost (20 x 5 + 60)", city.Economy.MaintenanceCost, 160)
-            .Number("Economy.Expenses", city.Economy.Expenses, 160)
-            .Number("Economy.Budget", city.Economy.Budget, 9840)
+            .Number("Economy.Expenses (160 + 25 x 15)", city.Economy.Expenses, 535)
+            .Number("Economy.Budget", city.Economy.Budget, 9465)
             .Check();
     }
 

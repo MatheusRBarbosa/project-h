@@ -690,6 +690,11 @@ public class BuiltinEnumsListTests
         ("IndustryTier", "BASIC", "Basic industry: raw goods such as grain, ore and wood. Anyone can work there."),
         ("IndustryTier", "INTERMEDIATE", "Processing industry: turns basic goods into processed goods. Needs workers who finished at least high school."),
         ("IndustryTier", "HIGH_TECH", "High-tech industry: turns processed goods into high-value products. Needs workers who finished university."),
+        // Spec 051 C5: the ninth built-in enum, WorldEconomy (A2).
+        ("WorldEconomy", "", "The three states of the world economy."),
+        ("WorldEconomy", "BOOM", "Other countries are doing well: prices abroad are 30 % higher, more tourists come and fewer people move in."),
+        ("WorldEconomy", "NORMAL", "The usual prices, newcomers and tourists."),
+        ("WorldEconomy", "RECESSION", "Other countries are doing badly: prices abroad are 30 % lower, fewer tourists come and more people move in."),
     ];
 
     /// <summary>N7 "Changed" (CityModules.Describe). The same texts are in DescriptionsTests.TableD.</summary>
@@ -733,7 +738,7 @@ public class BuiltinEnumsListTests
 
         Assert.NotNull(all);
         // Restated by spec 035 (B1): SurplusMode comes fourth. Restated by spec 043 (A1): EducationLevel fifth.
-        Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode", "EducationLevel", "TransportMode", "LeisureType", "IndustryTier"], all.Select(info => info.Name).ToArray()); // restated by spec 050 (A1, Contract): IndustryTier last; // restated by spec 045 (B2): TransportMode sixth; restated by spec 046 (B2): LeisureType seventh
+        Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode", "EducationLevel", "TransportMode", "LeisureType", "IndustryTier", "WorldEconomy"], all.Select(info => info.Name).ToArray()); // restated by spec 050 (A1, Contract): IndustryTier last; // restated by spec 045 (B2): TransportMode sixth; restated by spec 046 (B2): LeisureType seventh; restated by spec 051 (A2): and WorldEconomy
         // Restated by spec 039 (E1, E2): TaxType and ZoneType end with OFFICE.
         Assert.Equal(["HOUSING", "COMMERCIAL", "INDUSTRY", "OFFICE"], all[0].Members.ToArray());
         Assert.Equal(["HEALTH"], all[1].Members.ToArray());
@@ -743,6 +748,7 @@ public class BuiltinEnumsListTests
         Assert.Equal(["BUS", "METRO"], all[5].Members.ToArray()); // spec 045 (B2)
         Assert.Equal(["PARK", "SPORTS_COURT", "PLAZA"], all[6].Members.ToArray()); // spec 046 (B2)
         Assert.Equal(["BASIC", "INTERMEDIATE", "HIGH_TECH"], all[7].Members.ToArray()); // spec 050 (A1)
+        Assert.Equal(["BOOM", "NORMAL", "RECESSION"], all[8].Members.ToArray()); // spec 051 (A2)
     }
 
     [Fact]

@@ -64,8 +64,10 @@ func AC19_a_month_changes_the_city_as_the_step_says() -> void:
 	if not advance_clock(sandbox, 10.0):
 		return
 	# Restated by spec 048 (B5): city B's 100 people bring 5 day visitors, 100 of tourism revenue: budget 1700, not 1600.
+	# Restated by spec 051 (B1, AC-18, D-178): W1 sets the utility prices to 15 and 5 at the step, before E, so the 35 units
+	# city B needs (20 houses, 1 shop at 3, 2 workshops at 6), bought by themselves, cost 525: budget 1175.
 	_expect_values(city, {
-		"IndustryJobs": 20, "CommercialJobs": 4, "IndustryProduction": 20.0, "EconomyBudget": 1700.0,
+		"IndustryJobs": 20, "CommercialJobs": 4, "IndustryProduction": 20.0, "EconomyBudget": 1175.0,
 		"PopulationEmploymentRate": 24.0, "CommercialStock": 0, "IndustryRevenue": 2400.0,
 	}, "After %ClockBar.Advance(10) with %City set to city B")
 
@@ -83,9 +85,10 @@ func AC19_each_month_that_begins_runs_the_step_once() -> void:
 	city.set("PopulationGrowth", 0)
 	advance_clock(sandbox, 10.0)
 	# Restated by spec 048 (B5): 100 of tourism revenue each month: budget 3180, not 2980.
+	# Restated by spec 051 (AC-18, D-178): 525 of utility cover each month: budget 2130.
 	_expect_values(city, {
 		"IndustryJobs": 40, "CommercialJobs": 8, "IndustryProduction": 40.0, "CommercialRevenue": 6000.0,
-		"EconomyTaxRevenue": 1560.0, "EconomyBudget": 3180.0, "PopulationEmploymentRate": 48.0, "IndustryDemand": 45.0,
+		"EconomyTaxRevenue": 1560.0, "EconomyBudget": 2130.0, "PopulationEmploymentRate": 48.0, "IndustryDemand": 45.0,
 	}, "After two %ClockBar.Advance(10) with %City set to city B")
 
 
@@ -115,8 +118,9 @@ func AC20_the_applied_code_sees_the_city_after_the_step() -> void:
 	# Spec 031 ("Changes to earlier specs", spec 016): the code no longer runs right after the month step; only a
 	# wait_month() resumes there. So the program waits for the month first, and reads the budget once it resumes.
 	var printed := run_once(editor, "import Economy\nwait_month()\nprint(Economy.budget)")
-	# Restated by spec 048 (B5): 1700 with the 5 day visitors' 100.
-	expect_eq(printed, ["1700"] as Array[String],
+	# Restated by spec 048 (B5): 1700 with the 5 day visitors' 100. Restated by spec 051 (AC-18, D-178): less the 525 of
+	# utility cover at 15 a unit, 1175.
+	expect_eq(printed, ["1175"] as Array[String],
 			"What a Run of wait_month() / print(Economy.budget) printed after the month began, with %City set to city B")
 
 
@@ -241,6 +245,7 @@ func _city_b(sandbox: Node) -> Node:
 		city.set(name, CITY_B[name] if CITY_B.has(name) else (0 if WHOLE.has(name) else 0.0))
 	# Spec 035 (D-122, "as done for spec 016's city B"): city B has no plant, so its utility is bought by itself at the
 	# import price; the prices are zeroed so the money of this spec's step holds. Absent before spec 035 is built.
+	# Restated by spec 051 (B1, D-178): a price set here holds only until the next month step's W1, which sets 15 and 5.
 	for price: String in ["EconomyUtilityImportPrice", "EconomyUtilityExportPrice"]:
 		if price in city:
 			city.set(price, 0.0)

@@ -37,6 +37,8 @@ public class ModuleDescriptionTests
     /// start_campaign(value).
     /// Spec 049 AC-1 adds NaturalEvents eighteenth: earthquake, earthquake_strength, earthquake_count, buildings_lost,
     /// earthquake_forecast, forecast_strength; no methods.
+    /// Spec 051 AC-1 adds ForeignEvents nineteenth: world_economy, forecast, price_factor, immigrants, tourism_factor; no
+    /// methods.
     /// Restated by spec 056 (A1, C, AC-19): the build methods of A1 take an optional cell (x?, z?, after level for
     /// build_school), and houses_in_range is added last to Administration (x, z, radius), Telecom (x, z), Transport
     /// (mode, x, z) and Leisure (type, x, z).
@@ -107,6 +109,7 @@ public class ModuleDescriptionTests
         ("NaturalEvents",
             ["earthquake", "earthquake_strength", "earthquake_count", "buildings_lost", "earthquake_forecast", "forecast_strength"],
             []),
+        ("ForeignEvents", ["world_economy", "forecast", "price_factor", "immigrants", "tourism_factor"], []), // restated by spec 051 (A1): ForeignEvents nineteenth
     ];
 
     /// <summary>The city of spec 006 AC-1.</summary>
@@ -155,7 +158,7 @@ public class ModuleDescriptionTests
     // ---- AC-1 ----
 
     [Fact]
-    public void AC1_All_lists_the_modules_in_order() // restated by spec 039: ten modules; by spec 040: eleven; by spec 041: twelve; by spec 043: thirteen; by spec 045: fourteen; by spec 046: fifteen; by spec 047: sixteen; by spec 048: seventeen; by spec 049: eighteen
+    public void AC1_All_lists_the_modules_in_order() // restated by spec 039: ten modules; by spec 040: eleven; by spec 041: twelve; by spec 043: thirteen; by spec 045: fourteen; by spec 046: fifteen; by spec 047: sixteen; by spec 048: seventeen; by spec 049: eighteen; by spec 051: nineteen
     {
         var names = CityModules.All.Select(module => module.Name).ToArray();
 
@@ -232,11 +235,11 @@ public class ModuleDescriptionTests
         // So the check cannot pass on a short list: spec 006 M1 has 33 variables, spec 016 adds 3, spec 017 adds 4, spec 018 adds 2,
         // spec 019 adds 1, spec 033 adds 1, spec 035 adds 16 (2 prices, 14 Utilities variables), spec 037 adds 6, spec 039
         // adds 7 (office_tax_rate and the 6 of Offices) spec 040 adds 14 (Security), spec 041 adds 12 (Emergency) and spec 043
-        // adds 10 (Education) (AC-1 checks which). Restated by spec 045: Transport adds 9. Restated by spec 046: Leisure adds 4. Restated by spec 047: Environment adds 10. Restated by spec 048: Tourism adds 16. Restated by spec 049: NaturalEvents adds 6. Restated by spec 050: Economy adds its 3 export prices.
+        // adds 10 (Education) (AC-1 checks which). Restated by spec 045: Transport adds 9. Restated by spec 046: Leisure adds 4. Restated by spec 047: Environment adds 10. Restated by spec 048: Tourism adds 16. Restated by spec 049: NaturalEvents adds 6. Restated by spec 050: Economy adds its 3 export prices. Restated by spec 051: ForeignEvents adds 5.
         var count = all.Sum(module => module.Variables.Count);
-        if (count != 157)
+        if (count != 162)
         {
-            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019, 033, 035, 037, 039, 040, 041, 043, 045, 046, 047, 048, 049 and 050 have 157.");
+            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019, 033, 035, 037, 039, 040, 041, 043, 045, 046, 047, 048, 049, 050 and 051 have 162.");
         }
 
         foreach (var module in all)

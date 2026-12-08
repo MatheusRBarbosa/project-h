@@ -59,6 +59,16 @@ public sealed class CitySimulation
     }
 
     /// <summary>Spec 049 B2: the buildings an earthquake can collapse (houses, shops, workshops, offices, utility plants).</summary>
+    /// <summary>
+    /// Spec 051 B5 (host only, for tests and checks): sets the forecast to <paramref name="phase"/>, so W1 applies it at the
+    /// next month step. ArgumentOutOfRangeException for a value that is not one of the three phases, ArgumentNullException
+    /// for a null city; neither changes anything. Stub written by the qa-agent at RED.
+    /// </summary>
+    public static void ScheduleWorldEconomy(CityState city, WorldEconomy phase)
+    {
+        throw new NotImplementedException();
+    }
+
     private static bool CanCollapse(BuildingType type)
         => type is BuildingType.Housing or BuildingType.Commercial or BuildingType.Industry or BuildingType.IndustryIntermediate
             or BuildingType.IndustryHighTech or BuildingType.Office or BuildingType.UtilityPlant;

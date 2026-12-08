@@ -62,6 +62,9 @@ public sealed class CityState
     /// <summary>Spec 049: the natural events that strike the city (A2). Contract written by the qa-agent at RED.</summary>
     public NaturalEventsState NaturalEvents { get; } = new();
 
+    /// <summary>Spec 051: the world economy around the city (A3). Contract written by the qa-agent at RED.</summary>
+    public ForeignEventsState ForeignEvents { get; } = new();
+
     /// <summary>
     /// Spec 049 B8 (host only, hidden from scripts, not saved): whether the month step draws chance events (Q3's earthquake
     /// chance). True on a new CityState; the game never turns it off by itself.

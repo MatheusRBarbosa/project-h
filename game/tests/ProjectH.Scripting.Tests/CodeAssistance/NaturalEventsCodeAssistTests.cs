@@ -14,7 +14,7 @@ public class NaturalEventsCodeAssistTests
 {
     private const string ValueStart = "Keyword: true false null not; Function: print wait_month";
 
-    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType IndustryTier"; // restated by spec 050 (G3): and IndustryTier
+    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType IndustryTier WorldEconomy"; // restated by spec 050 (G3): and IndustryTier; restated by spec 051 (C3): and WorldEconomy
 
     /// <summary>AC-1's six variables, and no method.</summary>
     private const string EventsMembers =
@@ -39,7 +39,7 @@ public class NaturalEventsCodeAssistTests
 
     [Fact]
     public void AC24_import_lines_offer_the_eighteen_modules_NaturalEvents_last()
-        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents", "import |");
+        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents ForeignEvents", "import |"); // restated by spec 051 (C3): and ForeignEvents
 
     [Fact]
     public void AC24_once_imported_NaturalEvents_is_not_offered_again_on_an_import_line()
@@ -47,7 +47,7 @@ public class NaturalEventsCodeAssistTests
         // Only meaningful once NaturalEvents exists: without its import it is offered.
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "NaturalEvents" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism", "import NaturalEvents\nimport |");
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism ForeignEvents", "import NaturalEvents\nimport |"); // restated by spec 051 (C3): and ForeignEvents
     }
 
     // ---- D3: where a name is typed ----

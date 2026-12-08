@@ -26,6 +26,10 @@ extends "res://tests/godot/checks.gd"
 ## Restated by spec 049 (D2, AC-23; D1, AC-22): eighteen modules, NaturalEvents eighteenth, at the right of the sixth row of
 ## boxes and last in the Modules panel; the checks named after seventeen boxes or sections are renamed after eighteen.
 ##
+## Restated by spec 051 (C1, C2, AC-12, AC-13, D-179): nineteen modules, ForeignEvents nineteenth, last in the Modules panel;
+## the boxes now stand in four columns and five rows, ForeignEvents third in the fifth row, whose fourth place stays empty;
+## the checks named after eighteen boxes, or three columns and six rows, are renamed.
+##
 ##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec011_sandbox_and_editor_window.gd
 
 const SANDBOX_SCRIPT := "res://Stages/Sandbox/Sandbox.cs"
@@ -51,8 +55,10 @@ const TOGGLE_ACTION := "toggle_code_editor"
 ## Spec 048 A1, D2 adds Tourism seventeenth; C2 gives it two inspector properties, TourismAttractionCount and
 ## TourismHotelCount.
 ## Spec 049 A1, D2 adds NaturalEvents eighteenth, with no inspector property (C3).
+## Spec 051 A1, C1, C2 adds ForeignEvents nineteenth, with no inspector property (C4).
 const MODULES: Array[String] = ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities",
-		"Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism", "NaturalEvents"]
+		"Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism", "NaturalEvents",
+		"ForeignEvents"]
 const VARIABLES := {
 	"Population": ["count", "growth", "happiness", "employment_rate"],
 	"Economy": ["budget", "income", "expenses", "profit", "housing_tax_rate", "commercial_tax_rate", "industry_tax_rate",
@@ -91,6 +97,8 @@ const VARIABLES := {
 	# Spec 049 A1, A2: NaturalEvents eighteenth.
 	"NaturalEvents": ["earthquake", "earthquake_strength", "earthquake_count", "buildings_lost", "earthquake_forecast",
 			"forecast_strength"],
+	# Spec 051 A1, A3: ForeignEvents nineteenth.
+	"ForeignEvents": ["world_economy", "forecast", "price_factor", "immigrants", "tourism_factor"],
 }
 
 ## Spec 040 A2: the Security values that are not 0 when every value of %City is 0: the prison cost (build_cost is below).
@@ -111,6 +119,11 @@ const TOURISM_NOT_ZERO_TEXTS := {"hotel_cost": "1500"}
 
 ## Spec 049 A2: the NaturalEvents values that are not 0 when every property of %City is 0: no earthquake, none forecast.
 const NATURAL_EVENTS_NOT_ZERO_TEXTS := {"earthquake": "false", "earthquake_forecast": "false"}
+
+## Spec 051 A3: the ForeignEvents values when every property of %City is 0: no inspector property holds them, so they are a
+## new city's, NORMAL with factors 100 and 5 newcomers.
+const FOREIGN_EVENTS_NOT_ZERO_TEXTS := {"world_economy": "WorldEconomy.NORMAL", "forecast": "WorldEconomy.NORMAL",
+		"price_factor": "100", "immigrants": "5", "tourism_factor": "100"}
 
 ## Spec 050 A5: the Economy values that are not 0 when every property of %City is 0: the three export prices, which no
 ## inspector property holds.
@@ -236,6 +249,8 @@ const SPEC006_AC1_TEXTS := {
 	"Tourism": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "2000", "1500"],
 	# Spec 049: no month step yet: no earthquake struck and none is forecast (A2).
 	"NaturalEvents": ["false", "0", "0", "0", "false", "0"],
+	# Spec 051: no month step yet: a new city's world economy, NORMAL (A3).
+	"ForeignEvents": ["WorldEconomy.NORMAL", "WorldEconomy.NORMAL", "100", "5", "100"],
 }
 
 ## AC-12: a value too long for its row, and its print form.
@@ -436,8 +451,9 @@ func AC5_after_the_run_the_housing_box_and_the_modules_panel_show_5_at_their_nex
 ## Restated by spec 033 (D2): seven boxes. Restated by spec 035 (F3): eight boxes. Restated by spec 037 (E2): nine.
 ## Restated by spec 039 (G3): ten. Restated by spec 040 (G4): eleven. Restated by spec 041 (G4): twelve. Restated by
 ## spec 043 (E3): thirteen. Restated by spec 045 (E2): fourteen. Restated by spec 046 (E2): fifteen. Restated by spec 047
-## (D2): sixteen. Restated by spec 048 (D2): seventeen.
-func AC7_ModuleBoxes_has_exactly_eighteen_direct_children_each_a_PanelContainer() -> void:
+## (D2): sixteen. Restated by spec 048 (D2): seventeen. Restated by spec 049 (D2): eighteen. Restated by spec 051 (C2):
+## nineteen.
+func AC7_ModuleBoxes_has_exactly_nineteen_direct_children_each_a_PanelContainer() -> void:
 	var holder := _in_sandbox(open_sandbox(), "ModuleBoxes")
 	if holder == null:
 		return
@@ -446,10 +462,10 @@ func AC7_ModuleBoxes_has_exactly_eighteen_direct_children_each_a_PanelContainer(
 		kinds.append("%s (%s)" % [child.name, child.get_class()])
 		if not child is PanelContainer:
 			problem("%%ModuleBoxes has the direct child %s, a %s: every direct child is a box, a PanelContainer." % [child.name, child.get_class()])
-	expect_eq(holder.get_child_count(), 18, "Number of direct children of %%ModuleBoxes (%s)" % [kinds])
+	expect_eq(holder.get_child_count(), 19, "Number of direct children of %%ModuleBoxes (%s)" % [kinds])
 
 
-func AC7_eighteen_boxes_titled_like_the_modules_in_order() -> void:
+func AC7_nineteen_boxes_titled_like_the_modules_in_order() -> void:
 	var sandbox := open_sandbox()
 	if _in_sandbox(sandbox, "ModuleBoxes") == null:
 		return
@@ -672,15 +688,18 @@ func AC14_values_are_jetbrains_mono_regular_13_secondary_and_right_aligned() -> 
 ## ends 8 px above the bottom edge; the rows share the height equally (a sixth of what the top band and the gaps leave).
 ## Restated by spec 048 (D2, AC-15, D-167): seventeen boxes, Tourism beside Environment in the middle of the sixth row.
 ## Restated by spec 049 (D2, AC-23): eighteen boxes, NaturalEvents at the right of the sixth row, so every row is full.
-func AC15_B5_eighteen_equal_boxes_in_three_columns_and_six_rows_8px_apart_below_the_top_band() -> void:
+## Restated by spec 051 (C2, AC-13, D-179): nineteen boxes in four columns and five rows, filled left to right: the fifth row
+## holds Tourism, NaturalEvents and ForeignEvents from the left and its fourth place is empty; the boxes are a quarter of
+## what the edges and gaps leave across and a fifth of what the top band and the gaps leave down.
+func AC15_B5_nineteen_equal_boxes_in_four_columns_and_five_rows_8px_apart_below_the_top_band() -> void:
 	var sandbox := open_sandbox()
 	if sandbox == null or _in_sandbox(sandbox, "ModuleBoxes") == null:
 		return
 	if not _laid_out_at_default_size(sandbox):
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 18:
-		problem("Expected eighteen boxes under %%ModuleBoxes, found %d." % boxes.size())
+	if boxes.size() != 19:
+		problem("Expected nineteen boxes under %%ModuleBoxes, found %d." % boxes.size())
 		return
 	var area := sandbox.get_global_rect()
 	var rects: Array[Rect2] = []
@@ -689,29 +708,34 @@ func AC15_B5_eighteen_equal_boxes_in_three_columns_and_six_rows_8px_apart_below_
 		rect.position -= area.position
 		rects.append(rect)
 	var size := rects[0].size
-	_expect_near(size.x, (area.size.x - 4 * GAP) / 3.0, "Box 1's width (a third of what the 8 px edges and gaps leave)")
-	_expect_near(size.y, (area.size.y - TOP_BAND - 6 * GAP) / 6.0,
-			"Box 1's height (a sixth of what the top band, the gaps and the bottom edge leave)")
-	for index in 18:
+	_expect_near(size.x, (area.size.x - 5 * GAP) / 4.0, "Box 1's width (a quarter of what the 8 px edges and gaps leave)")
+	_expect_near(size.y, (area.size.y - TOP_BAND - 5 * GAP) / 5.0,
+			"Box 1's height (a fifth of what the top band, the gaps and the bottom edge leave)")
+	for index in 19:
 		var rect := rects[index]
 		var what := "Box %d (%s)" % [index + 1, MODULES[index]]
 		_expect_near(rect.size.x, size.x, "%s, width (the same as the first box's)" % what)
 		_expect_near(rect.size.y, size.y, "%s, height (the same as the first box's)" % what)
-		var column := index % 3
-		var row := floori(index / 3.0)
+		var column := index % 4
+		var row := floori(index / 4.0)
 		if column == 0:
 			_expect_near(rect.position.x, GAP, "%s, left edge (8 px from the sandbox's left edge)" % what)
 		else:
 			_expect_near(rect.position.x - rects[index - 1].end.x, GAP, "%s, gap to the box on its left" % what)
 			_expect_near(rect.position.y, rects[index - 1].position.y, "%s, top edge (the same row as the box on its left)" % what)
-		if column == 2:
+		if column == 3:
 			_expect_near(area.size.x - rect.end.x, GAP, "%s, right edge (8 px from the sandbox's right edge)" % what)
 		if row == 0:
 			_expect_near(rect.position.y, TOP_BAND, "%s, top edge (right below the 48 px top band)" % what)
 		else:
-			_expect_near(rect.position.y - rects[index - 3].end.y, GAP, "%s, gap to the box above it" % what)
-		if row == 5:
+			_expect_near(rect.position.y - rects[index - 4].end.y, GAP, "%s, gap to the box above it" % what)
+		if row == 4:
 			_expect_near(area.size.y - rect.end.y, GAP, "%s, bottom edge (8 px from the sandbox's bottom edge)" % what)
+	# The fourth place of the fifth row stays empty (spec 052's InternalEvents will take it).
+	var empty := Rect2(Vector2(GAP + 3 * (size.x + GAP), TOP_BAND + 4 * (size.y + GAP)), size)
+	for index in 19:
+		expect(not rects[index].grow(-1.0).intersects(empty),
+				"Box %d (%s, %s) lies in the fourth place of the fifth row (%s), which stays empty." % [index + 1, MODULES[index], rects[index], empty])
 
 
 ## Restated by spec 039 (G3b, D-167, which replaces "every row shown without scrolling"): every label is inside its box
@@ -1691,6 +1715,8 @@ func _text_at_zero(module: String, variable: String) -> String:
 		return TOURISM_NOT_ZERO_TEXTS[variable]
 	if module == "NaturalEvents" and NATURAL_EVENTS_NOT_ZERO_TEXTS.has(variable):
 		return NATURAL_EVENTS_NOT_ZERO_TEXTS[variable]
+	if module == "ForeignEvents" and FOREIGN_EVENTS_NOT_ZERO_TEXTS.has(variable):
+		return FOREIGN_EVENTS_NOT_ZERO_TEXTS[variable]
 	if module == "Security" and SECURITY_NOT_ZERO_TEXTS.has(variable):
 		return SECURITY_NOT_ZERO_TEXTS[variable]
 	return BUILD_COST_TEXTS[module] if variable == "build_cost" else "0"
