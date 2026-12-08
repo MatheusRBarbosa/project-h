@@ -91,18 +91,17 @@ public sealed class LeisureState
     /// <summary>B4: a place of <paramref name="type"/> on <paramref name="place"/> reaches (x, z) within its type's radius.</summary>
     internal static bool Reaches(LeisureType type, GridCell place, int x, int z)
     {
-        long dx = (long)x - place.X, dz = (long)z - place.Z, r = Radius(type);
-        return dx * dx + dz * dz <= r * r;
+        var (px, pz) = World.Coverage.CentreOf(place);
+        return World.Coverage.Reaches(px, pz, Radius(type), new GridCell(x, z));
     }
 
     /// <summary>Spec 048 A3: whether some place's cell centre is at most <paramref name="radius"/> cells from that of (x, z).</summary>
     internal bool AnyWithin(int x, int z, int radius)
     {
-        long reach = (long)radius * radius;
         foreach (var item in _items)
         {
-            long dx = (long)x - item.Cell.X, dz = (long)z - item.Cell.Z;
-            if (dx * dx + dz * dz <= reach) return true;
+            var (px, pz) = World.Coverage.CentreOf(item.Cell);
+            if (World.Coverage.Reaches(px, pz, radius, new GridCell(x, z))) return true;
         }
 
         return false;

@@ -148,7 +148,7 @@ public sealed class TransportState
                 continue;
             }
 
-            var radius = line.Mode == TransportMode.Metro ? Tuning.MetroStationRadius : Tuning.BusStopRadius;
+            var radius = Radius(line.Mode);
             foreach (var stop in line.Stops)
             {
                 if (Reaches(stop, radius, x, z))
@@ -161,14 +161,15 @@ public sealed class TransportState
         return false;
     }
 
-    /// <summary>
-    /// B5: (x + 0.5 − cx)² + (z + 0.5 − cz)² ≤ r², worked out in halves so it stays whole: (2x + 1 − 2cx)² + ... ≤ 4r².
-    /// </summary>
-    private static bool Reaches(GridCorner stop, int radius, int x, int z)
+    /// <summary>B5, spec 056 B1: a stop reaches (x, z) within <paramref name="radius"/> cells, from its grid corner.</summary>
+    internal static bool Reaches(GridCorner stop, int radius, int x, int z)
     {
-        long dx = 2L * x + 1 - 2L * stop.X, dz = 2L * z + 1 - 2L * stop.Z;
-        return dx * dx + dz * dz <= 4L * radius * radius;
+        var (px, pz) = World.Coverage.PointOf(stop);
+        return World.Coverage.Reaches(px, pz, radius, new GridCell(x, z));
     }
+
+    /// <summary>Table F: the reach of a stop of that mode, in grid cells.</summary>
+    internal static int Radius(TransportMode mode) => mode == TransportMode.Metro ? Tuning.MetroStationRadius : Tuning.BusStopRadius;
 
     /// <summary>
     /// Spec 048 A3: whether a stop of a line with at least 2 stops stands at most <paramref name="radius"/> cells from the

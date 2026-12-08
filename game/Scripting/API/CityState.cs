@@ -68,9 +68,61 @@ public sealed class CityState
     /// <summary>
     /// Spec 056 A5: every build of a service or utility building by the code, in build order, with its cell or a null cell.
     /// A removal takes the last entry of its type; CityGrid.Sync places the entries with a cell before the fill order.
-    /// Contract written by the qa-agent at RED.
+    /// Entries stay as long as they fit: when the host sets a count below the entries of that type, the most recent entries
+    /// of that type go (on every read) until they match.
     /// </summary>
-    public IList<ServicePlacement> Placements => throw new NotImplementedException();
+    public IList<ServicePlacement> Placements
+    {
+        get
+        {
+            TrimPlacements();
+            return _placements;
+        }
+    }
+
+    private readonly List<ServicePlacement> _placements = [];
+
+    /// <summary>
+    /// Spec 056 A5: the count of the buildings of a type the code can put on a chosen cell (hospitals, plants, police
+    /// stations, prisons, fire stations, schools of each level, cleaning stations, attractions, hotels); 0 for any other.
+    /// </summary>
+    internal int CountOf(World.BuildingType type) => Math.Max(0, type switch
+    {
+        World.BuildingType.Health => Health.BuildingCount,
+        World.BuildingType.UtilityPlant => Utilities.PlantCount,
+        World.BuildingType.PoliceStation => Security.BuildingCount,
+        World.BuildingType.Prison => Security.PrisonCount,
+        World.BuildingType.FireStation => Emergency.BuildingCount,
+        World.BuildingType.School => Education.BasicSchools,
+        World.BuildingType.HighSchool => Education.MiddleSchools,
+        World.BuildingType.University => Education.AdvancedSchools,
+        World.BuildingType.CleaningStation => Environment.BuildingCount,
+        World.BuildingType.Attraction => Tourism.BuildingCount,
+        World.BuildingType.Hotel => Tourism.HotelCount,
+        _ => 0,
+    });
+
+    /// <summary>Spec 056 A5: the most recent entries of each type go while there are more of them than the type's count.</summary>
+    private void TrimPlacements()
+    {
+        if (_placements.Count == 0) return;
+        var entries = new Dictionary<World.BuildingType, int>();
+        foreach (var entry in _placements)
+        {
+            entries[entry.Type] = entries.GetValueOrDefault(entry.Type) + 1;
+        }
+
+        foreach (var (type, count) in entries)
+        {
+            var excess = count - CountOf(type);
+            for (var i = _placements.Count - 1; i >= 0 && excess > 0; i--)
+            {
+                if (_placements[i].Type != type) continue;
+                _placements.RemoveAt(i);
+                excess--;
+            }
+        }
+    }
 }
 
 public sealed class PopulationState

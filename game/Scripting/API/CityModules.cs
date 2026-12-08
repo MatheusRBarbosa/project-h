@@ -102,6 +102,15 @@ internal sealed record CityMethod
 
     public const string VariadicMark = "...";
 
+    /// <summary>Spec 056 D1: the mark that ends an optional parameter's name ("x?"); optional parameters come last, all or none given.</summary>
+    public const char OptionalMark = '?';
+
+    /// <summary>Whether the last parameters may be left out, all together (spec 056 A3).</summary>
+    public bool HasOptional => Parameters.Count > 0 && Parameters[^1].EndsWith(OptionalMark);
+
+    /// <summary>The number of parameters that are not optional.</summary>
+    public int RequiredCount => Parameters.Count(parameter => !parameter.EndsWith(OptionalMark));
+
     /// <summary>The built-in enum whose values the first argument takes (spec 020 N6), offered by the editor (spec 021 A4); null for none.</summary>
     public string? FirstArgumentEnum { get; }
 
@@ -117,6 +126,9 @@ public static class CityModules
 {
     /// <summary>Spec 043 B5: the levels a school teaches, as the player writes them, in order. Declared before Ordered, which uses it.</summary>
     private static readonly string[] TaughtLevels = ["BASIC", "MIDDLE", "ADVANCED"];
+
+    /// <summary>Spec 056 A1: the optional cell every build method of a service or utility building takes last. Declared before Ordered, which uses it.</summary>
+    private static readonly string[] OptionalCell = ["x?", "z?"];
 
     /// <summary>The modules in the order of spec 006 M1. Everything else here is built from this list.</summary>
     private static readonly CityModule[] Ordered = Create();
@@ -282,11 +294,12 @@ public static class CityModules
                 BuildCost("What one more hospital costs. Health.expand() needs at least this much in Economy.budget.", Tuning.HospitalCost),
             ],
             [
-                .. Buildings(
+                .. PlacedBuildings(
+                    BuildingType.Health,
                     city => city.Health.BuildingCount,
                     (city, count) => city.Health.BuildingCount = count,
                     Tuning.HospitalCost,
-                    "Builds one more hospital for its build_cost. Gives back false when the budget is too small.",
+                    "Builds one hospital, on grid cell (x, z) if given. Returns false if the cell is taken or money is short.",
                     "Removes one hospital. Gives back false and changes nothing when there are none left."),
                 ("hire_staff", "Hires one more health care worker. Gives back false when no hospital job is free or nobody is out of work.", new CityMethod([], HireStaff)),
                 ("fire_staff", "Lets one health care worker go. Gives back false and changes nothing when there is no staff left.", Shrink(city => city.Health.StaffCount, (city, count) => city.Health.StaffCount = count)),
@@ -300,6 +313,8 @@ public static class CityModules
             [
                 ("create_district", "Creates a district called name on cells (x1, z1) to (x2, z2) for the zones given. False if the name or area is taken.", new CityMethod(["name", "x1", "z1", "x2", "z2", "...zones"], CreateDistrict)),
                 ("set_zones", "Changes the building types the district called name allows. Buildings already there stay. False if no such district.", new CityMethod(["name", "...zones"], SetZones)),
+                ("houses_in_range", "How many houses stand within radius cells of the grid cell (x, z), served or not.",
+                    CityMethod.Returning(["x", "z", "radius"], HousesInRadius)),
             ]),
         new CityModule(
             "Utilities",
@@ -321,8 +336,8 @@ public static class CityModules
                 ("export_revenue", "Money made this month by selling utility.", city => city.Utilities.ExportRevenue),
             ],
             [
-                ("build_plant", "Builds one utility plant for its cost, at least 2 cells from every house. Returns false without the money or a cell.", new CityMethod([], BuildPlant)),
-                ("remove_plant", "Removes one utility plant. Returns false if there is none.", Shrink(city => city.Utilities.PlantCount, (city, count) => city.Utilities.PlantCount = count)),
+                ("build_plant", "Builds a plant not next to a house, on grid cell (x, z) if given. Returns false if no cell fits or money is short.", new CityMethod(OptionalCell, BuildPlant)),
+                ("remove_plant", "Removes one utility plant. Returns false if there is none.", ShrinkPlaced(BuildingType.UtilityPlant, city => city.Utilities.PlantCount, (city, count) => city.Utilities.PlantCount = count)),
                 ("buy", "Buys utility at Economy.utility_import_price, paid now, used next month only. Returns false if the budget is too small.", new CityMethod(["amount"], Buy)),
                 ("set_surplus", "Chooses what happens to utility left over each month: SurplusMode.SELL sells it, SurplusMode.WASTE lets it go.", new CityMethod(["mode"], SetSurplus)),
             ]),
@@ -342,6 +357,8 @@ public static class CityModules
                 ("contract", "Removes the most recently built tower. Returns false if there is none.", new CityMethod([], ContractTelecom)),
                 ("build_tower", "Builds a tower on grid cell (x, z), each from -20 to 20. Returns false if the cell is taken or money is short.", new CityMethod(["x", "z"], BuildTower)),
                 ("remove_tower", "Removes the tower on the grid cell (x, z). Returns false if there is no tower there.", new CityMethod(["x", "z"], RemoveTower)),
+                ("houses_in_range", "How many houses without signal a tower on the grid cell (x, z) would reach. Builds nothing.",
+                    CityMethod.Returning(["x", "z"], TelecomHousesInRange)),
             ]),
         new CityModule(
             "Offices",
@@ -380,16 +397,17 @@ public static class CityModules
                 ("prison_cost", "What one prison costs to build.", _ => Tuning.PrisonCost),
             ],
             [
-                .. Buildings(
+                .. PlacedBuildings(
+                    BuildingType.PoliceStation,
                     city => city.Security.BuildingCount,
                     (city, count) => city.Security.BuildingCount = count,
                     Tuning.StationCost,
-                    "Builds one police station, with its patrol cars, for its build cost. Returns false if the budget is too small.",
+                    "Builds a police station, on grid cell (x, z) if given. Returns false if the cell is taken or money is short.",
                     "Removes one police station. Returns false if there is none."),
                 ("hire_staff", "Hires one police officer, when a station has a free place and someone is unemployed. Returns false otherwise.", new CityMethod([], HireOfficer)),
                 ("fire_staff", "Lets one police officer go. Returns false if there is none.", Shrink(city => city.Security.StaffCount, (city, count) => city.Security.StaffCount = count)),
-                ("build_prison", "Builds one prison next to a police station. Returns false if no station has a free cell next to it, or money is short.", new CityMethod([], BuildPrison)),
-                ("remove_prison", "Removes one prison. Returns false if there is none. Prisoners who no longer fit are released.", Shrink(city => city.Security.PrisonCount, (city, count) => city.Security.PrisonCount = count)),
+                ("build_prison", "Builds a prison by a police station, on grid cell (x, z) if given. Returns false if no cell fits or money is short.", new CityMethod(OptionalCell, BuildPrison)),
+                ("remove_prison", "Removes one prison. Returns false if there is none. Prisoners who no longer fit are released.", ShrinkPlaced(BuildingType.Prison, city => city.Security.PrisonCount, (city, count) => city.Security.PrisonCount = count)),
             ]),
         new CityModule(
             "Emergency",
@@ -409,10 +427,10 @@ public static class CityModules
                 BuildCost("What one fire station costs to build.", Tuning.FireStationCost),
             ],
             [
-                ("expand", "Builds one fire station, with its fire trucks, for its build cost. Returns false if the budget is too small.",
-                    Dispatched(Build(city => city.Emergency.BuildingCount, (city, count) => city.Emergency.BuildingCount = count, Tuning.FireStationCost))),
+                ("expand", "Builds a fire station, on grid cell (x, z) if given. Returns false if the cell is taken or money is short.",
+                    Dispatched(Placed(BuildingType.FireStation, city => city.Emergency.BuildingCount, (city, count) => city.Emergency.BuildingCount = count, Tuning.FireStationCost))),
                 ("contract", "Removes one fire station. Returns false if there is none.",
-                    Dispatched(Shrink(city => city.Emergency.BuildingCount, (city, count) => city.Emergency.BuildingCount = count))),
+                    Dispatched(ShrinkPlaced(BuildingType.FireStation, city => city.Emergency.BuildingCount, (city, count) => city.Emergency.BuildingCount = count))),
                 ("hire_staff", "Hires one firefighter, when a station has a free place and someone is unemployed. Returns false otherwise.",
                     Dispatched(new CityMethod([], HireFirefighter))),
                 ("fire_staff", "Lets one firefighter go. Returns false if there is none.",
@@ -442,8 +460,8 @@ public static class CityModules
                 ("operational_cost", "What the schools cost each month in teachers' salaries.", city => city.Education.OperationalCost),
             ],
             [
-                ("build_school", "Builds a school (BASIC), high school (MIDDLE) or university (ADVANCED). Returns false if the budget is too small.",
-                    Level("build_school", BuildSchool)),
+                ("build_school", "Builds a school of the level, on grid cell (x, z) if given. Returns false if the cell is taken or money is short.",
+                    Level("build_school", BuildSchool, ["level", .. OptionalCell])),
                 ("remove_school", "Removes one school of the given level. Returns false if there is none. Students who no longer fit lose their place.",
                     Level("remove_school", RemoveSchool)),
                 ("hire_staff", "Hires a teacher for the given level when its schools have room and someone is unemployed. Returns false otherwise.",
@@ -498,6 +516,8 @@ public static class CityModules
                     CityMethod.Returning(["name", "index"], (city, arguments) => StopCoordinate(city, arguments, corner => corner.X))),
                 ("stop_z", "The z of a line's stop, by its place in the route, starting at 0. Null if there is none.",
                     CityMethod.Returning(["name", "index"], (city, arguments) => StopCoordinate(city, arguments, corner => corner.Z))),
+                ("houses_in_range", "How many houses without transit a stop of the given mode on the grid corner (x, z) would reach. Builds nothing.",
+                    CityMethod.Returning(["mode", "x", "z"], TransportHousesInRange)),
             ]),
         new CityModule(
             "Leisure",
@@ -523,6 +543,8 @@ public static class CityModules
                     LeisureQuery((_, type) => LeisureState.Cost(type))),
                 ("radius", "How far a place of the given type reaches, in grid cells, in every direction.",
                     LeisureQuery((_, type) => (double)LeisureState.Radius(type))),
+                ("houses_in_range", "How many houses without leisure a place of the given type on the grid cell (x, z) would reach. Builds nothing.",
+                    CityMethod.Returning(["type", "x", "z"], LeisureHousesInRange)),
             ]),
         new CityModule(
             "Environment",
@@ -539,11 +561,12 @@ public static class CityModules
                 ("building_count", "Number of cleaning stations.", city => city.Environment.BuildingCount),
                 BuildCost("What one cleaning station costs to build.", Tuning.CleaningStationCost),
             ],
-            Buildings(
+            PlacedBuildings(
+                BuildingType.CleaningStation,
                 city => city.Environment.BuildingCount,
                 (city, count) => city.Environment.BuildingCount = count,
                 Tuning.CleaningStationCost,
-                "Builds one cleaning station, which cleans both air and ground water. Returns false if the budget is too small.",
+                "Builds a cleaning station, on grid cell (x, z) if given. Returns false if the cell is taken or money is short.",
                 "Removes one cleaning station. Returns false if there is none.")),
         new CityModule(
             "Tourism",
@@ -567,16 +590,17 @@ public static class CityModules
                 ("hotel_cost", "What one hotel costs to build.", _ => Tuning.HotelCost),
             ],
             [
-                .. Buildings(
+                .. PlacedBuildings(
+                    BuildingType.Attraction,
                     city => city.Tourism.BuildingCount,
                     (city, count) => city.Tourism.BuildingCount = count,
                     Tuning.AttractionCost,
-                    "Builds one attraction, which draws more tourists. Returns false if the budget is too small.",
+                    "Builds an attraction, on grid cell (x, z) if given. Returns false if the cell is taken or money is short.",
                     "Removes one attraction. Returns false if there is none."),
-                ("build_hotel", "Builds one hotel, which gives beds to tourists. Returns false if the budget is too small.",
-                    Build(city => city.Tourism.HotelCount, (city, count) => city.Tourism.HotelCount = count, Tuning.HotelCost)),
+                ("build_hotel", "Builds a hotel for tourists, on grid cell (x, z) if given. Returns false if the cell is taken or money is short.",
+                    Placed(BuildingType.Hotel, city => city.Tourism.HotelCount, (city, count) => city.Tourism.HotelCount = count, Tuning.HotelCost)),
                 ("remove_hotel", "Removes one hotel. Returns false if there is none.",
-                    Shrink(city => city.Tourism.HotelCount, (city, count) => city.Tourism.HotelCount = count)),
+                    ShrinkPlaced(BuildingType.Hotel, city => city.Tourism.HotelCount, (city, count) => city.Tourism.HotelCount = count)),
                 ("start_campaign", "Starts a campaign paid next month: tourists for 6 months, fewer each month. Returns false if the budget is too small.",
                     new CityMethod(["value"], StartCampaign)),
             ]),
@@ -745,8 +769,12 @@ public static class CityModules
     /// Spec 043 B5: an Education method taking one taught level (EducationLevel.BASIC, MIDDLE or ADVANCED); anything else is
     /// an error naming the method and the three levels, before anything changes.
     /// </summary>
-    private static CityMethod Level(string name, Func<CityState, EducationLevel, object?> work)
-        => CityMethod.Taking(["level"], BuiltinEnums.EducationLevel, TaughtLevels, (city, arguments) =>
+    private static CityMethod Level(string name, Func<CityState, EducationLevel, object?> work, string[]? parameters = null)
+        => Level(name, (city, level, _) => work(city, level), parameters);
+
+    /// <summary>As above, for a method that also reads the arguments after the level (spec 056: build_school's cell).</summary>
+    private static CityMethod Level(string name, Func<CityState, EducationLevel, IReadOnlyList<object?>, object?> work, string[]? parameters = null)
+        => CityMethod.Taking(parameters ?? ["level"], BuiltinEnums.EducationLevel, TaughtLevels, (city, arguments) =>
         {
             var level = arguments[0] is EnumValue { Enum: BuiltinEnums.EducationLevel } value
                 ? Array.IndexOf(TaughtLevels, value.Member)
@@ -758,7 +786,7 @@ public static class CityModules
                 throw new BuiltinException($"'{name}' needs a level that schools teach: {options}, but it was given {Given(arguments[0])}.");
             }
 
-            return work(city, (EducationLevel)(level + 1));
+            return work(city, (EducationLevel)(level + 1), arguments);
         });
 
     /// <summary>Spec 043 B5: what one school of that level costs.</summary>
@@ -769,20 +797,27 @@ public static class CityModules
         _ => Tuning.UniversityCost,
     };
 
-    /// <summary>Education.build_school(level) (spec 043 B5): one school of that level for its cost, when the budget holds it.</summary>
-    private static object? BuildSchool(CityState city, EducationLevel level)
+    /// <summary>
+    /// Education.build_school(level, x?, z?) (spec 043 B5, spec 056 A1): one school of that level for its cost, when the
+    /// budget holds it, on the cell given if it is free.
+    /// </summary>
+    private static object? BuildSchool(CityState city, EducationLevel level, IReadOnlyList<object?> arguments)
     {
-        var cost = SchoolCost(level);
-        var schools = city.Education.SchoolsOf(level);
-        if (schools >= int.MaxValue || !(city.Economy.Budget >= cost))
-        {
-            return false;
-        }
-
-        city.Economy.Budget -= cost;
-        city.Education.SetSchools(level, Math.Max(0, schools) + 1);
-        return true;
+        var cell = ChosenCell(arguments, 1);
+        return Place(
+            city, SchoolType(level), cell, SchoolCost(level),
+            c => Math.Max(0, c.Education.SchoolsOf(level)),
+            (c, count) => c.Education.SetSchools(level, count),
+            static (grid, chosen) => grid.IsFreeCell(chosen));
     }
+
+    /// <summary>Spec 043 E1: the building a school of that level stands as.</summary>
+    private static BuildingType SchoolType(EducationLevel level) => level switch
+    {
+        EducationLevel.Basic => BuildingType.School,
+        EducationLevel.Middle => BuildingType.HighSchool,
+        _ => BuildingType.University,
+    };
 
     /// <summary>Education.remove_school(level) (spec 043 B5): one school of that level fewer, no money back; false at 0.</summary>
     private static object? RemoveSchool(CityState city, EducationLevel level)
@@ -793,6 +828,7 @@ public static class CityModules
             return false;
         }
 
+        RemoveLastPlacement(city, SchoolType(level));
         city.Education.SetSchools(level, schools - 1);
         return true;
     }
@@ -905,6 +941,82 @@ public static class CityModules
         return true;
     });
 
+    /// <summary>expand(x?, z?) and contract() of a module whose buildings the code may put on a chosen cell (spec 056 A1, A5).</summary>
+    private static (string Name, string Description, CityMethod Method)[] PlacedBuildings(
+        BuildingType type, Func<CityState, int> get, Action<CityState, int> set, double buildCost, string expandDescription, string contractDescription) =>
+    [
+        ("expand", expandDescription, Placed(type, get, set, buildCost)),
+        ("contract", contractDescription, ShrinkPlaced(type, get, set)),
+    ];
+
+    /// <summary>Spec 056 A1 to A3: one more building, on the first free cell in fill order or on the cell given.</summary>
+    private static CityMethod Placed(BuildingType type, Func<CityState, int> get, Action<CityState, int> set, double cost)
+        => new(OptionalCell, (city, arguments) =>
+            Place(city, type, ChosenCell(arguments, 0), cost, get, set, static (grid, chosen) => grid.IsFreeCell(chosen)));
+
+    /// <summary>Spec 056 A3: the cell given from <paramref name="first"/> on, checked before anything else; null when none was given.</summary>
+    private static GridCell? ChosenCell(IReadOnlyList<object?> arguments, int first)
+        => arguments.Count > first ? new GridCell(GridCoordinate(arguments[first]), GridCoordinate(arguments[first + 1])) : null;
+
+    /// <summary>
+    /// Spec 017 B1, spec 056 A3: at int.MaxValue or with less than the cost in the budget, false. With a cell, the grid is
+    /// synced first and the cell must fit (<paramref name="fits"/>), or false. Otherwise the budget pays, the count rises
+    /// and the build is added to CityState.Placements with its cell (A5).
+    /// </summary>
+    private static bool Place(
+        CityState city, BuildingType type, GridCell? cell, double cost, Func<CityState, int> get, Action<CityState, int> set,
+        Func<CityGrid, GridCell, bool> fits)
+    {
+        var count = get(city);
+        if (count >= int.MaxValue || !(city.Economy.Budget >= cost))
+        {
+            return false;
+        }
+
+        if (cell is { } chosen)
+        {
+            city.Grid.Sync(city);
+            if (!fits(city.Grid, chosen))
+            {
+                return false;
+            }
+        }
+
+        city.Economy.Budget -= cost;
+        set(city, count + 1);
+        city.Placements.Add(new ServicePlacement(type, cell));
+        return true;
+    }
+
+    /// <summary>Spec 056 A5: one fewer, the most recently built; at 0 nothing changes and the method returns false.</summary>
+    private static CityMethod ShrinkPlaced(BuildingType type, Func<CityState, int> get, Action<CityState, int> set) => new([], (city, _) =>
+    {
+        var count = get(city);
+        if (count <= 0)
+        {
+            return false;
+        }
+
+        RemoveLastPlacement(city, type);
+        set(city, count - 1);
+        return true;
+    });
+
+    /// <summary>
+    /// Spec 056 A5: the last entry of that type leaves CityState.Placements; with none, a fill-order building goes. Called
+    /// before the count drops, so the entries still fit it and none is trimmed on the read.
+    /// </summary>
+    private static void RemoveLastPlacement(CityState city, BuildingType type)
+    {
+        var placements = city.Placements;
+        for (var i = placements.Count - 1; i >= 0; i--)
+        {
+            if (placements[i].Type != type) continue;
+            placements.RemoveAt(i);
+            return;
+        }
+    }
+
     /// <summary>
     /// Health.hire_staff() (spec 018): one more worker only when a hospital job is free and someone is out of work;
     /// otherwise false and nothing changes. Worked out in long, so the count never wraps round (spec 007 H1).
@@ -945,8 +1057,9 @@ public static class CityModules
     /// nothing changes. Otherwise the budget pays, the count rises and the grid is synced again so the prison takes its
     /// cell at once.
     /// </summary>
-    private static bool BuildPrison(CityState city, IReadOnlyList<object?> _)
+    private static bool BuildPrison(CityState city, IReadOnlyList<object?> arguments)
     {
+        var cell = ChosenCell(arguments, 0);
         var security = city.Security;
         if (security.PrisonCount >= int.MaxValue || !(city.Economy.Budget >= Tuning.PrisonCost))
         {
@@ -954,13 +1067,14 @@ public static class CityModules
         }
 
         city.Grid.Sync(city);
-        if (!city.Grid.HasCellForPrison())
+        if (cell is { } chosen ? !city.Grid.FitsPrison(chosen) : !city.Grid.HasCellForPrison())
         {
             return false;
         }
 
         city.Economy.Budget -= Tuning.PrisonCost;
         security.PrisonCount = Math.Max(0, security.PrisonCount) + 1;
+        city.Placements.Add(new ServicePlacement(BuildingType.Prison, cell));
         city.Grid.Sync(city);
         return true;
     }
@@ -983,8 +1097,9 @@ public static class CityModules
     /// in the budget, false. The plant needs a free cell, with no house on the 8 cells around it, on the city's grid once
     /// synced; without one, false. Otherwise the budget pays, the count rises and the city is self-supplied for good.
     /// </summary>
-    private static bool BuildPlant(CityState city, IReadOnlyList<object?> _)
+    private static bool BuildPlant(CityState city, IReadOnlyList<object?> arguments)
     {
+        var cell = ChosenCell(arguments, 0);
         var utilities = city.Utilities;
         if (utilities.PlantCount >= int.MaxValue || !(city.Economy.Budget >= Tuning.UtilityPlantCost))
         {
@@ -992,7 +1107,7 @@ public static class CityModules
         }
 
         city.Grid.Sync(city);
-        if (!city.Grid.HasCellForPlant())
+        if (cell is { } chosen ? !city.Grid.FitsPlant(chosen) : !city.Grid.HasCellForPlant())
         {
             return false;
         }
@@ -1000,6 +1115,7 @@ public static class CityModules
         city.Economy.Budget -= Tuning.UtilityPlantCost;
         utilities.PlantCount = Math.Max(0, utilities.PlantCount) + 1;
         utilities.SelfSupplied = true;
+        city.Placements.Add(new ServicePlacement(BuildingType.UtilityPlant, cell));
         return true;
     }
 
@@ -1124,12 +1240,68 @@ public static class CityModules
     private static bool CreateLine(CityState city, IReadOnlyList<object?> arguments)
     {
         var name = LineName(arguments[0]);
-        var mode = arguments[1] is EnumValue { Enum: BuiltinEnums.TransportMode } value
-            ? (value.Member == "METRO" ? TransportMode.Metro : TransportMode.Bus)
-            : throw new BuiltinException(
-                $"A transport line's mode is {BuiltinEnums.Options(BuiltinEnums.TransportMode)}, but it was given {Given(arguments[1])}.");
+        var mode = ModeOf(arguments[1]);
         city.Grid.Sync(city);
         return city.Transport.CreateLine(name, mode);
+    }
+
+    /// <summary>A transport mode (spec 045 B6): TransportMode.BUS or TransportMode.METRO; anything else is an error listing both.</summary>
+    private static TransportMode ModeOf(object? argument)
+        => argument is EnumValue { Enum: BuiltinEnums.TransportMode } value
+            ? (value.Member == "METRO" ? TransportMode.Metro : TransportMode.Bus)
+            : throw new BuiltinException(
+                $"A transport line's mode is {BuiltinEnums.Options(BuiltinEnums.TransportMode)}, but it was given {Given(argument)}.");
+
+    /// <summary>
+    /// Telecom.houses_in_range(x, z) (spec 056 C1): the houses without signal a tower on the cell would reach. The grid is
+    /// synced first; nothing changes.
+    /// </summary>
+    private static object? TelecomHousesInRange(CityState city, IReadOnlyList<object?> arguments)
+    {
+        var cell = new GridCell(GridCoordinate(arguments[0]), GridCoordinate(arguments[1]));
+        city.Grid.Sync(city);
+        var (x, z) = Coverage.CentreOf(cell);
+        return (double)Coverage.HousesInRange(city, x, z, Tuning.TelecomRadius, house => !city.Telecom.Covers(house.X, house.Z));
+    }
+
+    /// <summary>Leisure.houses_in_range(type, x, z) (spec 056 C1): the houses without leisure a place of that type would reach.</summary>
+    private static object? LeisureHousesInRange(CityState city, IReadOnlyList<object?> arguments)
+    {
+        var type = LeisureTypeOf(arguments[0]);
+        var cell = new GridCell(GridCoordinate(arguments[1]), GridCoordinate(arguments[2]));
+        city.Grid.Sync(city);
+        var (x, z) = Coverage.CentreOf(cell);
+        return (double)Coverage.HousesInRange(city, x, z, LeisureState.Radius(type), house => !city.Leisure.Covers(house.X, house.Z));
+    }
+
+    /// <summary>
+    /// Transport.houses_in_range(mode, x, z) (spec 056 C1): the houses without transit a stop of that mode on the corner
+    /// would reach, as if its line had at least two stops.
+    /// </summary>
+    private static object? TransportHousesInRange(CityState city, IReadOnlyList<object?> arguments)
+    {
+        var mode = ModeOf(arguments[0]);
+        var corner = new GridCorner(CornerCoordinate(arguments[1]), CornerCoordinate(arguments[2]));
+        city.Grid.Sync(city);
+        var (x, z) = Coverage.PointOf(corner);
+        return (double)Coverage.HousesInRange(city, x, z, TransportState.Radius(mode), house => !city.Transport.Covers(house.X, house.Z));
+    }
+
+    /// <summary>
+    /// Administration.houses_in_range(x, z, radius) (spec 056 C2): every placed house whose cell centre lies within radius
+    /// cells of the centre of (x, z), served or not.
+    /// </summary>
+    private static object? HousesInRadius(CityState city, IReadOnlyList<object?> arguments)
+    {
+        var cell = new GridCell(GridCoordinate(arguments[0]), GridCoordinate(arguments[1]));
+        if (arguments[2] is not double radius || double.IsNaN(radius) || radius < 0)
+        {
+            throw new BuiltinException($"A radius is a number of grid cells, 0 or more, but it was given {Given(arguments[2])}.");
+        }
+
+        city.Grid.Sync(city);
+        var (x, z) = Coverage.CentreOf(cell);
+        return (double)Coverage.HousesInRange(city, x, z, radius);
     }
 
     /// <summary>Transport.remove_line(name) (spec 045 B6): the line and all its stops go, no money back; false when there is none.</summary>

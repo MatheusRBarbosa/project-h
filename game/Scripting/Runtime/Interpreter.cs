@@ -886,6 +886,10 @@ internal sealed class Interpreter(
         return Error(at, $"'{name}' takes {values} and then one or more {rest} ({string.Join(", ", method.Parameters)}), but it was given {given}.");
     }
 
+    /// <summary>Spec 056 A3: "'build_school' takes 1 or 3 values (level, x?, z?), but it was given 2."</summary>
+    private static ScriptException WrongOptionalArgumentCount(Token at, string name, CityMethod method, int given)
+        => Error(at, $"'{name}' takes {method.RequiredCount} or {method.Parameters.Count} values ({string.Join(", ", method.Parameters)}), but it was given {given}.");
+
     // ---- Members ----
 
     /// <summary>The built-in module before the '.', when the running file imports one of that name. Null otherwise.</summary>
@@ -1149,7 +1153,14 @@ internal sealed class Interpreter(
             arguments[i] = _value;
         }
 
-        if (method.IsVariadic ? arguments.Length < method.FixedCount : arguments.Length != method.Parameters.Count)
+        if (method.HasOptional)
+        {
+            if (arguments.Length != method.RequiredCount && arguments.Length != method.Parameters.Count)
+            {
+                throw WrongOptionalArgumentCount(member, name, method, arguments.Length);
+            }
+        }
+        else if (method.IsVariadic ? arguments.Length < method.FixedCount : arguments.Length != method.Parameters.Count)
         {
             throw method.IsVariadic
                 ? WrongVariadicArgumentCount(member, name, method, arguments.Length)

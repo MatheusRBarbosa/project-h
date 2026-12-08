@@ -54,11 +54,11 @@ public sealed class TelecomState
         return false;
     }
 
-    /// <summary>B3: a tower on <paramref name="tower"/> reaches (x, z) when the distance between cell centres is at most TelecomRadius.</summary>
+    /// <summary>B3, spec 056 B1: a tower on <paramref name="tower"/> reaches (x, z) within TelecomRadius, from its cell's centre.</summary>
     internal static bool Reaches(GridCell tower, int x, int z)
     {
-        long dx = (long)x - tower.X, dz = (long)z - tower.Z;
-        return dx * dx + dz * dz <= (long)Tuning.TelecomRadius * Tuning.TelecomRadius;
+        var (px, pz) = World.Coverage.CentreOf(tower);
+        return World.Coverage.Reaches(px, pz, Tuning.TelecomRadius, new GridCell(x, z));
     }
 
     internal bool HasTowerOn(GridCell cell) => _towers.Contains(cell);

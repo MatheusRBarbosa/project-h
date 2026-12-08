@@ -43,7 +43,9 @@ public sealed class CityGrid
     private readonly int[] _stationsAround;       // by fill-order index: police stations on the cells of _around
     private readonly List<(BuildingType Type, int Index)> _placed = []; // oldest placing first (G7)
     private readonly int[] _placedCount = new int[TypeCount];
-    private readonly int[] _unplacedCount = new int[TypeCount]; // one number per type (G11)
+    private readonly int[] _unplacedCount = new int[TypeCount]; // one number per type (G11), fill-order buildings
+    private readonly int[] _chosenCount = new int[TypeCount];   // placed on a chosen cell (spec 037, 046, 056), by type
+    private readonly int[] _chosenUnplaced = new int[TypeCount]; // given a cell outside the grid or already taken
     private int _searchFrom;                      // no free cell exists before this fill-order index
     private ReadOnlyCollection<PlacedBuilding>? _snapshot;
 
@@ -70,7 +72,7 @@ public sealed class CityGrid
 
     public int PlacedCount(BuildingType type) => _placedCount[(int)type];
 
-    public int UnplacedCount(BuildingType type) => _unplacedCount[(int)type];
+    public int UnplacedCount(BuildingType type) => _unplacedCount[(int)type] + _chosenUnplaced[(int)type];
 
     /// <summary>
     /// Follows the city's building counts, plant count and towers (G3, G4; spec 037 A4); true when anything changed (G8).
@@ -97,14 +99,17 @@ public sealed class CityGrid
         targets[(int)BuildingType.Attraction] = Math.Max(0, state.Tourism.BuildingCount);
         targets[(int)BuildingType.Hotel] = Math.Max(0, state.Tourism.HotelCount);
 
+        // Spec 056 A4: the buildings the code put on a chosen cell are not part of the fill order.
         var wanted = ChosenCells(state);
+        foreach (var (type, _) in wanted) targets[(int)type]--;
+        for (var t = 0; t < TypeCount; t++) targets[t] = Math.Max(0, targets[t]);
         var changed = RemoveChosen(wanted);
 
         // Pass 1: removals, unplaced first, then the most recently placed of that type.
         foreach (var type in ModuleOrder)
         {
             var t = (int)type;
-            long excess = (long)_placedCount[t] + _unplacedCount[t] - targets[t];
+            long excess = (long)_placedCount[t] - _chosenCount[t] + _unplacedCount[t] - targets[t];
             if (excess <= 0) continue;
 
             var dropUnplaced = (int)Math.Min(excess, _unplacedCount[t]);
@@ -117,7 +122,7 @@ public sealed class CityGrid
 
             for (var i = _placed.Count - 1; i >= 0 && excess > 0; i--)
             {
-                if (_placed[i].Type != type) continue;
+                if (_placed[i].Type != type || _chosen[_placed[i].Index] == type) continue;
                 var index = _placed[i].Index;
                 _occupied[index] = false;
                 if (index < _searchFrom) _searchFrom = index;
@@ -133,13 +138,14 @@ public sealed class CityGrid
         foreach (var type in ModuleOrder)
         {
             var t = (int)type;
-            long missing = targets[t] - ((long)_placedCount[t] + _unplacedCount[t]);
+            long missing = targets[t] - ((long)_placedCount[t] - _chosenCount[t] + _unplacedCount[t]);
             if (missing <= 0) continue;
             _unplacedCount[t] += (int)missing;
             changed = true;
         }
 
-        // Spec 037 A4, spec 046 A2: towers and leisure places stand on their cells before any fill-order building is placed.
+        // Spec 037 A4, spec 046 A2, spec 056 A4: towers, leisure places and service buildings on chosen cells stand on their
+        // cells before any fill-order building is placed.
         changed |= PlaceChosen(wanted);
 
         // Pass 3: placing, in module order, each on the first free cell it may take (spec 033 C1, C2; spec 035 D-116).
@@ -185,6 +191,27 @@ public sealed class CityGrid
     /// station. Security.build_prison() asks it of CityState.Grid after syncing it.
     /// </summary>
     public bool HasCellForPrison() => FirstFreeNextToStation() >= 0;
+
+    /// <summary>Spec 056 A3: whether the cell is on this grid and nothing stands on it, as last synced.</summary>
+    internal bool IsFreeCell(GridCell cell)
+    {
+        var index = IndexOf(cell);
+        return index >= 0 && !_occupied[index];
+    }
+
+    /// <summary>Spec 056 amendment (D-116): whether a plant fits on the cell: free, with no house on the 8 cells around it.</summary>
+    internal bool FitsPlant(GridCell cell)
+    {
+        var index = IndexOf(cell);
+        return index >= 0 && !_occupied[index] && _housesNear[index] == 0;
+    }
+
+    /// <summary>Spec 056 amendment (D-116): whether a prison fits on the cell: free, with a police station on the 8 cells around it.</summary>
+    internal bool FitsPrison(GridCell cell)
+    {
+        var index = IndexOf(cell);
+        return index >= 0 && !_occupied[index] && _stationsAround[index] > 0;
+    }
 
     /// <summary>Spec 041 B2, C1: whether a house stands on the cell (x, z) of this grid as last synced.</summary>
     internal bool HasHouseOn(int x, int z)
@@ -233,13 +260,11 @@ public sealed class CityGrid
     /// </summary>
     internal int HousesWithin(GridCell cell, int radius)
     {
-        var reach = (long)radius * radius;
+        var (px, pz) = Coverage.CentreOf(cell);
         var houses = 0;
         foreach (var (type, index) in _placed)
         {
-            if (type != BuildingType.Housing) continue;
-            long dx = _order[index].X - cell.X, dz = _order[index].Z - cell.Z;
-            if (dx * dx + dz * dz <= reach) houses++;
+            if (type == BuildingType.Housing && Coverage.Reaches(px, pz, radius, _order[index])) houses++;
         }
 
         return houses;
@@ -262,10 +287,6 @@ public sealed class CityGrid
     /// <summary>Whether nothing (no building, no tower) stands on the cell at that fill-order index.</summary>
     internal bool IsFree(int index) => !_occupied[index];
 
-    /// <summary>The building types that stand on a cell the code chose (spec 037 A4, spec 046 A1), not by fill order.</summary>
-    private static readonly BuildingType[] ChosenTypes =
-        [BuildingType.TelecomTower, BuildingType.Park, BuildingType.SportsCourt, BuildingType.Plaza];
-
     /// <summary>Spec 046 A1: the building type a leisure place stands as.</summary>
     internal static BuildingType TypeOf(LeisureType type) => type switch
     {
@@ -274,12 +295,21 @@ public sealed class CityGrid
         _ => BuildingType.Plaza,
     };
 
-    /// <summary>The towers, then the leisure places, of the city, each with the cell it was given, oldest first.</summary>
+    /// <summary>
+    /// The towers, then the leisure places, then the service buildings the code put on a chosen cell (spec 056 A4), of the
+    /// city, each with the cell it was given, oldest first.
+    /// </summary>
     private static List<(BuildingType Type, GridCell Cell)> ChosenCells(CityState state)
     {
-        var wanted = new List<(BuildingType, GridCell)>(state.Telecom.Towers.Count + state.Leisure.Items.Count);
+        var placements = state.Placements;
+        var wanted = new List<(BuildingType, GridCell)>(state.Telecom.Towers.Count + state.Leisure.Items.Count + placements.Count);
         foreach (var tower in state.Telecom.Towers) wanted.Add((BuildingType.TelecomTower, tower));
         foreach (var item in state.Leisure.Items) wanted.Add((TypeOf(item.Type), item.Cell));
+        foreach (var placement in placements)
+        {
+            if (placement.Cell is { } cell) wanted.Add((placement.Type, cell));
+        }
+
         return wanted;
     }
 
@@ -295,8 +325,10 @@ public sealed class CityGrid
             _occupied[index] = false;
             _chosen[index] = null;
             if (index < _searchFrom) _searchFrom = index;
+            Mark(type, index, -1);
             _placed.RemoveAt(i);
             _placedCount[(int)type]--;
+            _chosenCount[(int)type]--;
             changed = true;
         }
 
@@ -324,16 +356,17 @@ public sealed class CityGrid
 
             _occupied[index] = true;
             _chosen[index] = type;
+            Mark(type, index, 1);
             _placed.Add((type, index));
             _placedCount[(int)type]++;
+            _chosenCount[(int)type]++;
             changed = true;
         }
 
-        foreach (var type in ChosenTypes)
+        for (var t = 0; t < TypeCount; t++)
         {
-            var t = (int)type;
-            if (_unplacedCount[t] == unplaced[t]) continue;
-            _unplacedCount[t] = unplaced[t];
+            if (_chosenUnplaced[t] == unplaced[t]) continue;
+            _chosenUnplaced[t] = unplaced[t];
             changed = true;
         }
 
