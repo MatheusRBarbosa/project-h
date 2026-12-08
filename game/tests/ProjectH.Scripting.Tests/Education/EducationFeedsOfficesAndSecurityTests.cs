@@ -70,12 +70,21 @@ internal static class Spec044
             more?.Invoke(city);
         });
 
-    /// <summary>Spec 040's City H: 100 people, 20 houses, 1 hospital with 5 staff, no towers, no Security building.</summary>
+    /// <summary>
+    /// Spec 040's City H: 100 people, 20 houses, 1 hospital with 5 staff, no towers, no Security building. Changed by spec 055
+    /// (D1, its note for the qa-agent): needs H and S set by the host with month counts 6, and Population.Happiness 50, so the
+    /// crime target is worked out (as spec 055 AC-16's City H).
+    /// </summary>
     public static CityState CityH(Action<CityState>? more = null)
         => City(100, 20, city =>
         {
             city.Health.BuildingCount = 1;
             city.Health.StaffCount = 5;
+            city.Needs.Health = true;
+            city.Needs.HealthMonths = 6;
+            city.Needs.Security = true;
+            city.Needs.SecurityMonths = 6;
+            city.Population.Happiness = 50;
             more?.Invoke(city);
         });
 
@@ -500,6 +509,9 @@ public class EducatedSecurityTests
     /// 51.5: share 0.5 gives target 26 and crime 13 as before; share 1 gives target 52 and crime 26 (spec 040 AC-8 restated).
     /// Restated by spec 046 (C2): no leisure place either, so happiness is 80 and raw = 0.5 x 95 + 0.3 x 20 + 1 = 54.5: share
     /// 0.5 gives target 27 and crime 14 (13.5 away from zero); share 1 gives target 55 and crime 28.
+    /// Changed by spec 055 (D2, B6): needs H and S, happiness 50; happiness ends above 50, so the unhappiness term is 0 and
+    /// raw = 0.5 x 95 + 0 + 1 = 48.5: share 0.5 gives target 24 and crime 12; share 1 gives target 49 and crime 25 (spec 055
+    /// AC-16). With 50 at MIDDLE the education level is 33.33, so education adds 3.33 (B6): target 63.33, happiness 56.67.
     /// </summary>
     [Fact]
     public void AC6_education_lowers_crime()
@@ -512,11 +524,11 @@ public class EducatedSecurityTests
         var allAdvanced = After(advanced: 100);
         var allMiddle = After(middle: 100);
 
-        new Expect044("City H (no Security building) with the levels set by the host, after one Step (raw 54.5)")
-            .Number("Security.Crime with Uneducated 50 and MiddleEducated 50 (share 0.5, target 27)", middleHalf.Security.Crime, 14)
-            .Reads(middleHalf, "Security", "crime", "14")
-            .Number("Population.Happiness with Uneducated 50 and MiddleEducated 50", middleHalf.Population.Happiness, 80)
-            .Number("Security.Crime with Uneducated 50 and BasicEducated 50 (share 1, as spec 040 AC-8)", basicHalf.Security.Crime, 28)
+        new Expect044("City H (no Security building), needs H and S, with the levels set by the host, after one Step (raw 48.5)")
+            .Number("Security.Crime with Uneducated 50 and MiddleEducated 50 (share 0.5, target 24)", middleHalf.Security.Crime, 12)
+            .Reads(middleHalf, "Security", "crime", "12")
+            .Number("Population.Happiness with Uneducated 50 and MiddleEducated 50", middleHalf.Population.Happiness, 50 + (60 + 10.0 / 3 - 50) * 0.5)
+            .Number("Security.Crime with Uneducated 50 and BasicEducated 50 (share 1, as spec 040 AC-8)", basicHalf.Security.Crime, 25)
             .Number("Security.Crime with AdvancedEducated 100", allAdvanced.Security.Crime, 0)
             .Number("Security.Crime with MiddleEducated 100", allMiddle.Security.Crime, 0)
             .Check();
@@ -558,6 +570,8 @@ public class EducatedSecurityTests
     /// share 1 gives target 52 and crime 26.
     /// Restated by spec 046 (C2): no leisure place either, so happiness 80 and raw 54.5: share 0.6 gives target 33 and crime
     /// 17; share 1 gives target 55 and crime 28.
+    /// Changed by spec 055 (D2): needs H and S, happiness above 50, raw 48.5: share 0.6 gives target 29 and crime 15 (60 / 110
+    /// would give 26 and 13); share 1 gives target 49 and crime 25.
     /// </summary>
     [Fact]
     public void AC6_B1_the_share_is_worked_out_after_released_prisoners_leave_and_is_at_most_1()
@@ -580,8 +594,8 @@ public class EducatedSecurityTests
         new Expect044("City H with 110 people, 1 prison and 10 prisoners released this month who find no house, after the Step")
             .Number("Population.Count (the 10 released leave)", mixed.Population.Count, 100)
             .Number("Security.Prisoners", mixed.Security.Prisoners, 0)
-            .Number("Security.Crime with 60 at NONE and 50 at MIDDLE (share 0.6)", mixed.Security.Crime, 17)
-            .Number("Security.Crime with 110 at NONE (share capped at 1)", allNone.Security.Crime, 28)
+            .Number("Security.Crime with 60 at NONE and 50 at MIDDLE (share 0.6)", mixed.Security.Crime, 15)
+            .Number("Security.Crime with 110 at NONE (share capped at 1)", allNone.Security.Crime, 25)
             .Check();
     }
 
@@ -595,6 +609,8 @@ public class EducatedSecurityTests
     /// target 21 and crime 11 (50 / 80 residents would give 13 or more).
     /// Restated by spec 046 (C2): no leisure place either, so happiness 80 and raw 0.5 x 75 + 0.3 x 20 + 1 = 44.5; share 0.5
     /// gives target 22 and crime 11, unchanged (50 / 80 residents would give 14).
+    /// Changed by spec 055 (D2): needs H and S, happiness above 50, raw 0.5 x 75 + 0 + 1 = 38.5; share 0.5 gives target 19 and
+    /// crime 10 (50 / 80 residents would give target 24 and crime 12).
     /// </summary>
     [Fact]
     public void AC6_B4_prisoners_count_in_the_share_at_their_level()
@@ -611,7 +627,7 @@ public class EducatedSecurityTests
         new Expect044("City H plus 1 prison with 20 prisoners, Uneducated 50 and MiddleEducated 50, after the Step")
             .Number("Security.Prisoners", city.Security.Prisoners, 20)
             .Number("Population.Count", city.Population.Count, 100)
-            .Number("Security.Crime", city.Security.Crime, 11)
+            .Number("Security.Crime", city.Security.Crime, 10)
             .Check();
     }
 }

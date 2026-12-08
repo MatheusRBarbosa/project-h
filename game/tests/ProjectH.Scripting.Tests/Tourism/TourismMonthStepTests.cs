@@ -607,8 +607,12 @@ public class TourismMonthStepTests
             .Check();
     }
 
+    /// <summary>
+    /// Changed by spec 055 (B1, B3): the penalty comes off the target, 5 and 10 points below city (a)'s, and the three cities
+    /// start from the same happiness, so after one Step they are half of that apart: 2.5 and 5 points.
+    /// </summary>
     [Fact]
-    public void AC11_B2_the_penalty_comes_off_happiness_5_and_10_points_below_city_a()
+    public void AC11_B2_the_penalty_comes_off_the_target_5_and_10_points_below_city_a_changed_by_055()
     {
         var a = Ac11City(1, 0);
         var c = Ac11City(2, 0);
@@ -616,8 +620,8 @@ public class TourismMonthStepTests
         Assert.True(a.Population.Happiness >= 10, $"Setup: city (a)'s happiness is {a.Population.Happiness}, below 10.");
 
         new Expect("AC-11 after one Step, the same scripted draws")
-            .Number("Population.Happiness (c) - (a)", () => c.Population.Happiness - a.Population.Happiness, -5)
-            .Number("Population.Happiness (d) - (a)", () => d.Population.Happiness - a.Population.Happiness, -10)
+            .Number("Population.Happiness (c) - (a)", () => c.Population.Happiness - a.Population.Happiness, -2.5)
+            .Number("Population.Happiness (d) - (a)", () => d.Population.Happiness - a.Population.Happiness, -5)
             .Check();
     }
 

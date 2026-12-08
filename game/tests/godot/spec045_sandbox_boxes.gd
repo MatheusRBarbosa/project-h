@@ -208,8 +208,9 @@ func _fifteen_starting_boxes(window: Vector2i) -> bool:
 	if box == null:
 		return false
 	var values := _value_labels(box)
-	expect_eq(values.size(), 9, "In a %d x %d window, value labels in the Transport box (one per variable)" % [window.x, window.y])
+	# Changed by spec 055 (AC-5): needed is Transport's tenth variable.
+	expect_eq(values.size(), 10, "In a %d x %d window, value labels in the Transport box (one per variable)" % [window.x, window.y])
 	for child in root.get_children():
 		child.queue_free()
 	await process_frame
-	return values.size() == 9
+	return values.size() == 10

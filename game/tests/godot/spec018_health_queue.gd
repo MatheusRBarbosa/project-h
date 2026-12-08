@@ -50,11 +50,18 @@ const TOLERANCE := 0.001
 ## unattended patients (from 70 to 78).
 ## Restated by spec 046 (C2, D-097, its note for the qa-agent): no leisure place either, so 10 lower again: 70 - 2 x
 ## unattended patients (from 60 to 68).
+## Changed by spec 055 (C1, A2, B1 to B3): nobody falls ill before the health need, which appears at 150 people and cannot
+## be set from the inspector (A4). So the city has 150 people in 30 houses (the need appears at this month step) and
+## PopulationHappiness 50: 1 to 5 % of 150 fall ill, rounded, so 2 to 8 wait 1 month; the target is
+## 50 - 10 - 2 x (100 x u / 150) and happiness moves half the way there: 45 - 2 x u / 3 (the name of the check is kept).
 func AC15_a_month_with_100_people_and_no_hospital_fills_the_queue_and_happiness_follows() -> void:
 	var sandbox := open_sandbox()
 	var city := _city_of_100(sandbox)
 	if city == null:
 		return
+	city.set("PopulationCount", 150)
+	city.set("HousingBuildingCount", 30)
+	city.set("PopulationHappiness", 50.0)
 	if not advance_clock(sandbox, 10.0):
 		return
 	var unattended: Variant = city.get("HealthUnattendedPatients")
@@ -63,13 +70,13 @@ func AC15_a_month_with_100_people_and_no_hospital_fills_the_queue_and_happiness_
 	if typeof(unattended) != TYPE_INT:
 		problem("After %%ClockBar.Advance(10), %%City.HealthUnattendedPatients is %s, not a whole number." % [unattended])
 		return
-	expect(unattended >= 1 and unattended <= 5,
-			"After %%ClockBar.Advance(10) with 100 people and no hospital, %%City.HealthUnattendedPatients is %d; expected 1 to 5 (demand 1 to 5 %% of 100)." % unattended)
+	expect(unattended >= 2 and unattended <= 8,
+			"After %%ClockBar.Advance(10) with 150 people and no hospital, %%City.HealthUnattendedPatients is %d; expected 2 to 8 (demand 1 to 5 %% of 150, rounded)." % unattended)
 	expect(typeof(waiting) == TYPE_FLOAT and absf(waiting - 1.0) <= TOLERANCE,
 			"After %%ClockBar.Advance(10), %%City.HealthWaitingTime is %s; expected 1." % [waiting])
-	var wanted: float = 70.0 - 2.0 * float(unattended)
+	var wanted: float = 45.0 - 2.0 * float(unattended) / 3.0
 	expect(typeof(happiness) == TYPE_FLOAT and absf(happiness - wanted) <= TOLERANCE,
-			"After %%ClockBar.Advance(10), %%City.PopulationHappiness is %s; expected 70 - 2 x %d = %s (spec 037: no tower, spec 045: no line, spec 046: no leisure, 20 lower)." % [happiness, unattended, wanted])
+			"After %%ClockBar.Advance(10), %%City.PopulationHappiness is %s; expected 45 - 2 x %d / 3 = %s (spec 055: half the way from 50 to 50 - 10 - 2 x the queue share)." % [happiness, unattended, wanted])
 
 
 # --- AC-15: the new exported values ----------------------------------------------------------------------

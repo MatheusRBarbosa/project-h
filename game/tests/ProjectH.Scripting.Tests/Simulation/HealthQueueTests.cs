@@ -26,6 +26,11 @@ namespace ProjectH.Scripting.Tests.Simulation;
 /// Restated by spec 046 (C2, D-097, its note for the qa-agent): happiness also subtracts LeisureMaxBonus (10) and adds
 /// Leisure.happiness_bonus, and these cities have no leisure place (bonus 0), so every happiness expected here is 10 lower
 /// again (80 where it was 90) unless it is clamped at 0, with the crime that follows from it.
+/// Changed by spec 055 (C1, C3, B1 to B5, its note for the qa-agent): nobody falls ill before the health need appears, so every
+/// city here has the health need set by the host with its month count at 6, and Population.Happiness 50, before the Step
+/// (<see cref="CityOf"/>); M2 then works exactly as before. Happiness eases half the way from its value before the Step toward
+/// a target resting at 50, +5 when nobody waits in the queue (B5), less the wait and queue penalties; crime stays 0 without
+/// the security need (D1). Every happiness expected here is worked out again.
 /// </summary>
 public class HealthQueueTests
 {
@@ -60,7 +65,10 @@ public class HealthQueueTests
         }
     }
 
-    /// <summary>A city with enough houses, Growth 0, no Commercial or Industry buildings (the spec's standing conditions).</summary>
+    /// <summary>
+    /// A city with enough houses, Growth 0, no Commercial or Industry buildings (the spec's standing conditions). Changed by
+    /// spec 055: the health need set by the host with its month count at 6, and Population.Happiness 50.
+    /// </summary>
     private static CityState CityOf(int population, int houses, int hospitals = 0, int staff = 0)
         => City.Make(city =>
         {
@@ -69,7 +77,17 @@ public class HealthQueueTests
             city.Housing.BuildingCount = houses;
             city.Health.BuildingCount = hospitals;
             city.Health.StaffCount = staff;
+            NeedHealth(city);
         });
+
+    /// <summary>Spec 055: the health need with its month count at 6, and Population.Happiness 50.</summary>
+    private static CityState NeedHealth(CityState city)
+    {
+        city.Needs.Health = true;
+        city.Needs.HealthMonths = 6;
+        city.Population.Happiness = 50;
+        return city;
+    }
 
     private static ScriptedRandom Step(CityState city, params int[] numbers)
     {
@@ -177,7 +195,7 @@ public class HealthQueueTests
             .Patients("Health.InRooms", city.Health.InRooms)
             .Whole("Health.UnattendedPatients", city.Health.UnattendedPatients, 0)
             .Number("Health.WaitingTime", city.Health.WaitingTime, 0)
-            .Number("Population.Happiness", city.Population.Happiness, 80)
+            .Number("Population.Happiness (changed by spec 055: target 50 + 5, nobody waits)", city.Population.Happiness, 52.5)
             .Calls(random, (1, 5), (1, 4), (1, 4), (1, 4), (1, 100), (1, 100), (1, 100), (1, 100)) // restated by spec 049: then Q3's chance; restated by spec 052: then I2's three draws
             .Check();
     }
@@ -196,7 +214,7 @@ public class HealthQueueTests
             .Number("Health.WaitingTime", city.Health.WaitingTime, 1)
             .Whole("Health.Rooms", city.Health.Rooms, 0)
             .Number("Health.TreatmentRate", city.Health.TreatmentRate, 0)
-            .Number("Population.Happiness", city.Population.Happiness, 62)
+            .Number("Population.Happiness (changed by spec 055: target 50 - 10 x 1 - 2 x 4 = 32)", city.Population.Happiness, 41)
             .Check();
     }
 
@@ -208,6 +226,8 @@ public class HealthQueueTests
     /// gap from 0 is 29.5, rounded to 30; the second month's happiness is 90 - 100 / 6 - 12 - 0.2 x 30.
     /// Restated by spec 046 (C2): no leisure place either, so the first step's happiness is 62: raw = 50 + 0.3 x 38 + 1 = 62.4,
     /// target 62, half the gap from 0 is 31; the second month's happiness is 80 - 100 / 6 - 12 - 0.2 x 31.
+    /// Changed by spec 055: no security need, so crime stays 0 (D1); the first step's happiness is 41, and the second
+    /// month's target is 50 - 100 / 6 - 12, happiness 41 + (that - 41) x 0.5.
     /// </summary>
     [Fact]
     public void AC2_no_hospital_the_queue_grows_second_month()
@@ -224,7 +244,8 @@ public class HealthQueueTests
         new Expectations("No hospital, second step with random 2, 1, 1")
             .Whole("Health.UnattendedPatients", city.Health.UnattendedPatients, 6)
             .Number("Health.WaitingTime", city.Health.WaitingTime, 10.0 / 6)
-            .Number("Population.Happiness", city.Population.Happiness, 80 - 100.0 / 6 - 12 - 0.2 * 31)
+            .Number("Population.Happiness", city.Population.Happiness, 41 + (50 - 100.0 / 6 - 12 - 41) * 0.5)
+            .Number("Security.Crime (no security need)", city.Security.Crime, 0)
             .Check();
     }
 
@@ -243,7 +264,7 @@ public class HealthQueueTests
             .Whole("Health.UnattendedPatients", city.Health.UnattendedPatients, 3)
             .Number("Health.WaitingTime", city.Health.WaitingTime, 1)
             .Number("Health.TreatmentRate", city.Health.TreatmentRate, 2)
-            .Number("Population.Happiness", city.Population.Happiness, 64)
+            .Number("Population.Happiness (changed by spec 055: target 50 - 10 x 1 - 2 x 3 = 34)", city.Population.Happiness, 42)
             .Check();
     }
 
@@ -310,7 +331,7 @@ public class HealthQueueTests
             .Care("Health.InRooms", city.Health.InRooms, 5, 5, 5)
             .Patients("Health.Queue", city.Health.Queue)
             .Whole("Health.UnattendedPatients", city.Health.UnattendedPatients, 0)
-            .Number("Population.Happiness", city.Population.Happiness, 80)
+            .Number("Population.Happiness (changed by spec 055: target 55, nobody waits)", city.Population.Happiness, 52.5)
             .CallCount(random, 5) // restated by spec 049: and Q3's chance; restated by spec 052: and I2's three draws
             .Check();
     }
@@ -327,7 +348,7 @@ public class HealthQueueTests
         new Expectations("Population 10, no hospital, queue of ten 1/0, random 5; after one step")
             .Whole("Health.UnattendedPatients", city.Health.UnattendedPatients, 10)
             .Number("Health.WaitingTime", city.Health.WaitingTime, 1)
-            .Number("Population.Happiness", city.Population.Happiness, 0)
+            .Number("Population.Happiness (changed by spec 055: the target is clamped at 0, half the way from 50)", city.Population.Happiness, 25)
             .CallCount(random, 5) // restated by spec 049: and Q3's chance; restated by spec 052: and I2's three draws
             .Check();
     }
@@ -337,14 +358,15 @@ public class HealthQueueTests
     [Fact]
     public void AC9_no_people()
     {
-        var city = new CityState();
+        // Changed by spec 055: the health need and happiness 50 set by the host, so the demand reads the draw (C1, C3).
+        var city = NeedHealth(new CityState());
         var random = Step(city, 3);
 
-        new Expectations("new CityState(), random 3; after one step")
+        new Expectations("new CityState() with the health need, random 3; after one step")
             .Number("Health.Demand", city.Health.Demand, 3)
             .Whole("Health.UnattendedPatients", city.Health.UnattendedPatients, 0)
             .Number("Health.WaitingTime", city.Health.WaitingTime, 0)
-            .Number("Population.Happiness", city.Population.Happiness, 80)
+            .Number("Population.Happiness (target 55, nobody waits)", city.Population.Happiness, 52.5)
             .CallCount(random, 5) // restated by spec 049: and Q3's chance; restated by spec 052: and I2's three draws
             .Check();
     }
@@ -464,6 +486,8 @@ public class HealthQueueTests
     /// <summary>
     /// "Changes to earlier specs": "Health.unattended_patients set in the inspector no longer means anything to the
     /// simulation: the step overwrites it from the queue." Rule 8 does the same for waiting_time.
+    /// Changed by spec 055 (B3): happiness is no longer overwritten but eases from the value set (12) toward its target (55,
+    /// nobody waits): 33.5.
     /// </summary>
     [Fact]
     public void Rule8_unattended_patients_and_waiting_time_set_by_hand_are_overwritten_from_the_queue()
@@ -481,7 +505,7 @@ public class HealthQueueTests
             .Number("Health.WaitingTime", city.Health.WaitingTime, 0)
             .Whole("Health.Rooms", city.Health.Rooms, 5)
             .Number("Health.TreatmentRate", city.Health.TreatmentRate, 10)
-            .Number("Population.Happiness", city.Population.Happiness, 80)
+            .Number("Population.Happiness", city.Population.Happiness, 12 + (55 - 12) * 0.5)
             .Check();
     }
 
@@ -515,7 +539,7 @@ public class HealthQueueTests
         new Expectations("Population 200, no hospital, queue of four 2/2, random 1, 1, 1; after one step")
             .Whole("Health.UnattendedPatients", city.Health.UnattendedPatients, 6)
             .Number("Health.WaitingTime", city.Health.WaitingTime, 14.0 / 6)
-            .Number("Population.Happiness", city.Population.Happiness, 80 - 10 * 14.0 / 6 - 2 * 3)
+            .Number("Population.Happiness (changed by spec 055: half the way from 50)", city.Population.Happiness, 50 + (50 - 10 * 14.0 / 6 - 2 * 3 - 50) * 0.5)
             .Check();
     }
 }

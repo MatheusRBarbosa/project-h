@@ -42,6 +42,9 @@ public class DescriptionsTests
     /// Spec 048 (tables D4 and D5): the Tourism module and its twenty-one members are added, and the texts of
     /// Population.happiness, Economy.income and Economy.expenses are replaced.
     /// Spec 049 (table D4): the NaturalEvents module and its six variables are added.
+    /// Spec 055 (table E4): needs and next_need_at are added to Population, needed to Health, Security, Transport, Telecom
+    /// and Leisure, happiness_bonus to Health, Security and Education, and the happiness_bonus texts of Telecom, Transport
+    /// and Leisure are replaced.
     /// </summary>
     public static readonly (string Module, string Member, string Text)[] TableD =
     [
@@ -50,6 +53,8 @@ public class DescriptionsTests
         ("Population", "growth", "People expected to move in at the start of next month (below 0: to leave). Houses limit how many can come."),
         ("Population", "happiness", "How happy people are, from 0 to 100. Services raise it; hospital waits, crime, fires and too many tourists lower it."), // spec 040 G6; restated by spec 041 (G6): fires; restated by spec 048 (D5)
         ("Population", "employment_rate", "The percentage of people who have a job."),
+        ("Population", "needs", "How many of the city's five needs have appeared: health, security, transport, telecom, leisure, in that order."), // spec 055 (E4)
+        ("Population", "next_need_at", "Population at which the next need appears. 0 when all five have."), // spec 055 (E4)
         ("Economy", "", "The city's money: what comes in, what goes out, and the tax rates you choose."),
         ("Economy", "budget", "The money the city has available to spend right now."),
         ("Economy", "income", "The money that came into the city last month, from taxes, utility sold and tourists."), // restated by spec 048 (D5)
@@ -118,6 +123,8 @@ public class DescriptionsTests
         ("Health", "rooms", "How many hospital rooms there are. A sick person needs a free room to be treated."),
         ("Health", "treatment_rate", "How much care the health staff give each month. More staff treat people faster."),
         ("Health", "build_cost", "What one more hospital costs. Health.expand() needs at least this much in Economy.budget."),
+        ("Health", "needed", "True once people can fall ill: from 150 inhabitants. Until then nobody gets sick."), // spec 055 (E4)
+        ("Health", "happiness_bonus", "Happiness points health care added this month: up to 5 when nobody is waiting for care. 0 until people can fall ill."), // spec 055 (E4)
         ("Health", "expand", "Builds one hospital, on grid cell (x, z) if given. Returns false if the cell is taken or money is short."), // restated by spec 056 (D2)
         ("Health", "contract", "Removes one hospital. Gives back false and changes nothing when there are none left."),
         ("Health", "hire_staff", "Hires one more health care worker. Gives back false when no hospital job is free or nobody is out of work."),
@@ -152,7 +159,8 @@ public class DescriptionsTests
         ("Telecom", "tower_radius", "How far a tower's signal reaches, in grid cells, in every direction."),
         ("Telecom", "covered_houses", "Houses within reach of at least one tower."),
         ("Telecom", "coverage", "Percentage of the city's houses that have signal, from 0 to 100."),
-        ("Telecom", "happiness_bonus", "Happiness points the signal added this month."),
+        ("Telecom", "happiness_bonus", "Happiness points signal added this month; below 0 when houses lack it. 0 until people expect signal."), // changed by spec 055 (E4)
+        ("Telecom", "needed", "True once people expect signal: from 800 inhabitants. Then houses with signal raise happiness, the others lower it."), // spec 055 (E4)
         ("Telecom", "expand", "Builds a tower where it reaches the most houses without signal. Returns false if none is in reach or money is short."),
         ("Telecom", "contract", "Removes the most recently built tower. Returns false if there is none."),
         ("Telecom", "build_tower", "Builds a tower on grid cell (x, z), each from -20 to 20. Returns false if the cell is taken or money is short."),
@@ -182,6 +190,8 @@ public class DescriptionsTests
         ("Security", "operational_cost", "What the police costs each month in officers' salaries."),
         ("Security", "build_cost", "What one police station costs to build."),
         ("Security", "prison_cost", "What one prison costs to build."),
+        ("Security", "needed", "True once crime can appear: from 300 inhabitants. Until then crime stays 0."), // spec 055 (E4)
+        ("Security", "happiness_bonus", "Happiness points safety added this month: up to 5 when crime is below 10. 0 until crime can appear."), // spec 055 (E4)
         ("Security", "expand", "Builds a police station, on grid cell (x, z) if given. Returns false if the cell is taken or money is short."), // restated by spec 056 (D2)
         ("Security", "contract", "Removes one police station. Returns false if there is none."),
         ("Security", "hire_staff", "Hires one police officer, when a station has a free place and someone is unemployed. Returns false otherwise."),
@@ -220,6 +230,7 @@ public class DescriptionsTests
         ("Education", "staff_count", "Teachers employed in all schools."),
         ("Education", "graduates", "People who finished a level at the start of this month."),
         ("Education", "operational_cost", "What the schools cost each month in teachers' salaries."),
+        ("Education", "happiness_bonus", "Happiness points education added this month: a tenth of the education level, up to 10."), // spec 055 (E4)
         ("Education", "build_school", "Builds a school of the level, on grid cell (x, z) if given. Returns false if the cell is taken or money is short."), // restated by spec 056 (D2)
         ("Education", "remove_school", "Removes one school of the given level. Returns false if there is none. Students who no longer fit lose their place."),
         ("Education", "hire_staff", "Hires a teacher for the given level when its schools have room and someone is unemployed. Returns false otherwise."),
@@ -239,7 +250,8 @@ public class DescriptionsTests
         ("Transport", "metro_station_radius", "How far a metro station reaches, in grid cells, in every direction."),
         ("Transport", "covered_houses", "Houses near a stop of a line with at least two stops."),
         ("Transport", "coverage", "Percentage of the city's houses served by transport, from 0 to 100."),
-        ("Transport", "happiness_bonus", "Happiness points transport added this month."),
+        ("Transport", "happiness_bonus", "Happiness points transit added this month; below 0 when houses lack it. 0 until people expect transit."), // changed by spec 055 (E4)
+        ("Transport", "needed", "True once people expect transit: from 500 inhabitants. Then houses near a stop raise happiness, the others lower it."), // spec 055 (E4)
         ("Transport", "create_line", "Creates an empty line called name, for TransportMode.BUS or TransportMode.METRO. Returns false if the name is taken."),
         ("Transport", "remove_line", "Removes the line called name and all its stops. Returns false if there is no such line."),
         ("Transport", "add_stop", "Adds a stop on grid corner (x, z), from -20 to 21, at the line's end. Returns false if already there or money is short."),
@@ -255,7 +267,8 @@ public class DescriptionsTests
         ("Leisure", "building_count", "Number of parks, sports courts and plazas together."),
         ("Leisure", "covered_houses", "Houses within reach of at least one park, sports court or plaza."),
         ("Leisure", "coverage", "Percentage of the city's houses near a leisure place, from 0 to 100."),
-        ("Leisure", "happiness_bonus", "Happiness points leisure added this month."),
+        ("Leisure", "happiness_bonus", "Happiness points leisure added this month; below 0 when houses lack it. 0 until people expect leisure."), // changed by spec 055 (E4)
+        ("Leisure", "needed", "True once people expect leisure: from 1200 inhabitants. Then houses near a park, sports court or plaza raise happiness."), // spec 055 (E4)
         ("Leisure", "build", "Builds a place of the type on grid cell (x, z), from -20 to 20. Returns false if the cell is taken or money is short."),
         ("Leisure", "remove", "Removes the park, sports court or plaza on the grid cell (x, z). Returns false if there is none there."),
         ("Leisure", "expand", "Builds a place of the type where it reaches the most houses with no leisure. Returns false if none or money is short."),

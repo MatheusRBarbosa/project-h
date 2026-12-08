@@ -85,6 +85,9 @@ func AC11_B5_each_box_of_a_module_with_buildings_lists_build_cost_last_with_its_
 		if box == null:
 			continue
 		var texts := _texts_in(box)
+		# Changed by spec 055 (AC-5): Health's needed and happiness_bonus (with their values) follow build_cost.
+		if module == "Health" and texts.size() >= 4 and texts[-4] == "needed" and texts[-2] == "happiness_bonus":
+			texts = texts.slice(0, texts.size() - 4)
 		expect(texts.size() >= 3 and texts[-2] == "build_cost" and texts[-1] == BUILD_COSTS[module],
 				"The %s box does not end with build_cost and %s: its texts are %s." % [module, BUILD_COSTS[module], texts])
 

@@ -17,7 +17,7 @@ public class TelecomCodeAssistTests
     private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType IndustryTier WorldEconomy"; // restated by spec 045 (E3): and TransportMode; restated by spec 046 (E3): and LeisureType; restated by spec 050 (G3): and IndustryTier; restated by spec 051 (C3): and WorldEconomy
 
     private const string TelecomMembers =
-        "Attribute: tower_count tower_cost tower_radius covered_houses coverage happiness_bonus; Method: expand contract build_tower remove_tower houses_in_range"; // restated by spec 056 (AC-20): houses_in_range
+        "Attribute: tower_count tower_cost tower_radius covered_houses coverage happiness_bonus needed; Method: expand contract build_tower remove_tower houses_in_range"; // restated by spec 056 (AC-20): houses_in_range; changed by spec 055 (AC-18): needed
 
     // ---- AC-28: import lines ----
 
@@ -74,7 +74,7 @@ public class TelecomCodeAssistTests
     [InlineData("import Telecom\nTelecom.to|")]
     [InlineData("import Telecom\nprint(Telecom.|")]
     [InlineData("import Telecom\nwhile Telecom.coverage < 100:\n    Telecom.|")]
-    public void AC28_after_Telecom_dot_the_offers_are_exactly_its_11_members(string marked)
+    public void AC28_after_Telecom_dot_the_offers_are_exactly_its_12_members(string marked)
         => Suggests(TelecomMembers, marked);
 
     [Fact]
@@ -89,7 +89,7 @@ public class TelecomCodeAssistTests
     public void AC28_E4_the_members_of_Telecom_have_their_descriptions_and_parameters()
     {
         var result = Suggest("import Telecom\nTelecom.|");
-        Assert.Equal(11, result.Count); // restated by spec 056 (AC-20): houses_in_range is the eleventh
+        Assert.Equal(12, result.Count); // restated by spec 056 (AC-20): houses_in_range is the eleventh; changed by spec 055 (AC-18): needed the twelfth
 
         foreach (var suggestion in result)
         {
@@ -106,7 +106,7 @@ public class TelecomCodeAssistTests
 
     /// <summary>In a class file that imports Telecom, the same members are offered.</summary>
     [Fact]
-    public void AC28_in_a_class_file_after_Telecom_dot_the_same_11_members()
+    public void AC28_in_a_class_file_after_Telecom_dot_the_same_12_members()
         => SuggestsIn("Masts.ai", TelecomMembers, "import Telecom\nclass Masts:\n    function f():\n        Telecom.|", (Main, ""));
 
     // ---- E4 on hover ----

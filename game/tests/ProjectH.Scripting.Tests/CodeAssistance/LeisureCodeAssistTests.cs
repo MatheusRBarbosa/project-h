@@ -19,7 +19,7 @@ public class LeisureCodeAssistTests
 
     /// <summary>AC-1's 11 members: 4 variables and 7 methods. Restated by spec 056 (AC-20): houses_in_range makes 12.</summary>
     private const string LeisureMembers =
-        "Attribute: building_count covered_houses coverage happiness_bonus; Method: build remove expand contract count cost radius houses_in_range";
+        "Attribute: building_count covered_houses coverage happiness_bonus needed; Method: build remove expand contract count cost radius houses_in_range"; // changed by spec 055 (AC-18): needed
 
     private const string TypeMembers = "EnumMember: PARK SPORTS_COURT PLAZA";
 
@@ -89,7 +89,7 @@ public class LeisureCodeAssistTests
     [InlineData("import Leisure\nLeisure.co|")]
     [InlineData("import Leisure\nprint(Leisure.|")]
     [InlineData("import Leisure\nif Leisure.coverage < 80:\n    Leisure.|")]
-    public void AC30_after_Leisure_dot_the_offers_are_exactly_the_12_members_of_AC1_and_spec_056(string marked)
+    public void AC30_after_Leisure_dot_the_offers_are_exactly_the_13_members_of_AC1_spec_056_and_spec_055(string marked)
         => Suggests(LeisureMembers, marked);
 
     [Fact]
@@ -104,7 +104,7 @@ public class LeisureCodeAssistTests
     public void AC30_E4_the_members_of_Leisure_have_their_descriptions_and_parameters()
     {
         var result = Suggest("import Leisure\nLeisure.|");
-        Assert.Equal(12, result.Count); // restated by spec 056 (AC-20)
+        Assert.Equal(13, result.Count); // restated by spec 056 (AC-20); changed by spec 055 (AC-18): needed
 
         foreach (var suggestion in result)
         {
@@ -123,7 +123,7 @@ public class LeisureCodeAssistTests
     }
 
     [Fact]
-    public void AC30_in_a_class_file_after_Leisure_dot_the_same_12_members()
+    public void AC30_in_a_class_file_after_Leisure_dot_the_same_13_members()
         => SuggestsIn("Parks.ai", LeisureMembers, "import Leisure\nclass Parks:\n    function f():\n        Leisure.|", (Main, ""));
 
     // ---- AC-30: after LeisureType. ----

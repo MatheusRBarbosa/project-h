@@ -213,8 +213,9 @@ func _fifteen_starting_boxes_with_leisure(window: Vector2i) -> bool:
 	if box == null:
 		return false
 	var values := _value_labels(box)
-	expect_eq(values.size(), 4, "In a %d x %d window, value labels in the Leisure box (one per variable)" % [window.x, window.y])
+	# Changed by spec 055 (AC-5): needed is Leisure's fifth variable.
+	expect_eq(values.size(), 5, "In a %d x %d window, value labels in the Leisure box (one per variable)" % [window.x, window.y])
 	for child in root.get_children():
 		child.queue_free()
 	await process_frame
-	return count == MODULES.size() and values.size() == 4
+	return count == MODULES.size() and values.size() == 5

@@ -456,6 +456,10 @@ public class InternalEventsMonthStepTests
 
     // ---- AC-7, AC-8: the outbreak in Health ----
 
+    /// <summary>
+    /// Changed by spec 055 (C2, C3, its note for the qa-agent): below 150 people an outbreak adds no patient until the health
+    /// need has appeared (spec 055 AC-13), so the host sets the health need (month count 6) and M2 works as spec 052 says.
+    /// </summary>
     [Fact]
     public void AC7_an_outbreak_raises_the_health_demand_and_the_unattended_patients()
     {
@@ -463,6 +467,8 @@ public class InternalEventsMonthStepTests
         {
             c.Population.Count = 100;
             c.Housing.BuildingCount = 20;
+            c.Needs.Health = true;
+            c.Needs.HealthMonths = 6;
         }));
         var demand = new List<double>();
         var unattended = new List<int>();
@@ -502,7 +508,10 @@ public class InternalEventsMonthStepTests
             .Check();
     }
 
-    /// <summary>B3: the outbreak's points are added after the draw: the draws and their order do not change.</summary>
+    /// <summary>
+    /// B3: the outbreak's points are added after the draw: the draws and their order do not change. Changed by spec 055 (C1):
+    /// the health need is set by the host (month count 6), so the new patients draw their care.
+    /// </summary>
     [Fact]
     public void AC8_B3_the_outbreak_changes_neither_the_health_draws_nor_their_order()
     {
@@ -510,6 +519,8 @@ public class InternalEventsMonthStepTests
         {
             c.Population.Count = 100;
             c.Housing.BuildingCount = 20;
+            c.Needs.Health = true;
+            c.Needs.HealthMonths = 6;
         }));
         var draws = new Draws().Answer(1, 5, 1);
 

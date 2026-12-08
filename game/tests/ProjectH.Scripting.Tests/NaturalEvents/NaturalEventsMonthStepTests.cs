@@ -95,6 +95,17 @@ public class NaturalEventsMonthStepTests
     /// <summary>City Q: 100 people, 20 houses on the grid, nothing else, Growth 0, Budget 10000.</summary>
     private static CityState CityQ(Action<CityState>? more = null) => OnTheGrid(100, 20, more);
 
+    /// <summary>
+    /// Spec 055 (C2, C3, its note for the qa-agent): below 150 people an earthquake injures nobody until the health need has
+    /// appeared (spec 055 AC-14), so the tests of the injured set the health need (month count 6) on City Q.
+    /// </summary>
+    private static CityState NeedHealth(CityState city)
+    {
+        city.Needs.Health = true;
+        city.Needs.HealthMonths = 6;
+        return city;
+    }
+
     /// <summary>"Strike S": ScheduleEarthquake(city, S) before the Step.</summary>
     private static CityState Strike(CityState city, int strength)
     {
@@ -601,7 +612,7 @@ public class NaturalEventsMonthStepTests
     [Fact]
     public void AC14_City_Q_strength_1_one_injured_draws_care_before_the_health_demand_draw()
     {
-        var city = CityQ();
+        var city = NeedHealth(CityQ()); // changed by spec 055: the health need
         var draws = new Draws().Answer(1, 20, 1).Answer(1, 19, 1).Answer(1, 4, 1).Answer(1, 5, 1);
 
         Step(Strike(city, 1), draws);
@@ -626,7 +637,7 @@ public class NaturalEventsMonthStepTests
     [Fact]
     public void AC14b_City_Q_strength_3_three_injured_draw_their_care_at_Q1()
     {
-        var city = CityQ();
+        var city = NeedHealth(CityQ()); // changed by spec 055: the health need
         var draws = new Draws().Answer(1, 20, 1).Answer(1, 19, 1).Answer(1, 18, 1).Answer(1, 17, 1).Answer(1, 16, 1).Answer(1, 4, 1, 1, 1).Answer(1, 5, 1);
 
         Step(Strike(city, 3), draws);
@@ -640,7 +651,7 @@ public class NaturalEventsMonthStepTests
     [Fact]
     public void AC14_B2_the_injured_join_the_back_of_the_queue_with_the_care_drawn()
     {
-        var city = CityQ();
+        var city = NeedHealth(CityQ()); // changed by spec 055: the health need
         city.Health.Queue.Add(new Patient(4, 2));
 
         Step(Strike(city, 2), new Draws().Answer(1, 20, 1).Answer(1, 4, 3, 2).Answer(1, 5, 1));
@@ -655,7 +666,7 @@ public class NaturalEventsMonthStepTests
     [Fact]
     public void AC14_B2_no_more_injured_than_the_people_who_are_not_patients_yet()
     {
-        var city = CityQ();
+        var city = NeedHealth(CityQ()); // changed by spec 055: the health need
         for (var i = 0; i < 99; i++)
         {
             city.Health.Queue.Add(new Patient(4, 0));
@@ -952,8 +963,9 @@ public class NaturalEventsMonthStepTests
     [Fact]
     public void AC27_with_ChanceEventsOn_false_a_scheduled_earthquake_still_strikes_with_all_its_draws_and_no_Q3_draw()
     {
-        var on = CityQ();
-        var off = CityQ(c => c.ChanceEventsOn = false);
+        // Changed by spec 055 (C2): the health need, so the injured person's care draw is asked.
+        var on = NeedHealth(CityQ());
+        var off = NeedHealth(CityQ(c => c.ChanceEventsOn = false));
         var onDraws = new Draws().Answer(1, 20, 1).Answer(1, 19, 1).Answer(1, 4, 1);
         var offDraws = new Draws().Answer(1, 20, 1).Answer(1, 19, 1).Answer(1, 4, 1);
 

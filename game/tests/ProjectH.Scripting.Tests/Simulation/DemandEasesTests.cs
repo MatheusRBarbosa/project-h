@@ -338,7 +338,10 @@ public class DemandEasesTests
         }
     }
 
-    /// <summary>R1: "Health demand is not changed": it is still the share of people falling ill, the lower limit here (1).</summary>
+    /// <summary>
+    /// R1: "Health demand is not changed": it is still the share of people falling ill, the lower limit here (1). Changed by
+    /// spec 055 (C1): the health need is set by the host, since before it the demand reads 0.
+    /// </summary>
     [Fact]
     public void Rule_R1_health_demand_is_not_eased()
     {
@@ -347,6 +350,8 @@ public class DemandEasesTests
             city.Population.Count = 100;
             city.Housing.BuildingCount = 20;
             city.Health.Demand = 80;
+            city.Needs.Health = true;
+            city.Needs.HealthMonths = 6;
         });
 
         Step(city);

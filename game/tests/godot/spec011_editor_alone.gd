@@ -25,7 +25,7 @@ const PROGRAM := "import Housing\nHousing.expand()\nprint(Housing.building_count
 ## Spec 006 M1 / CityModules.All: the modules and the script-visible variables of each, in order (with spec 016's three
 ## and spec 017's build_cost, and spec 019's availability).
 const VARIABLES := {
-	"Population": ["count", "growth", "happiness", "employment_rate"],
+	"Population": ["count", "growth", "happiness", "employment_rate", "needs", "next_need_at"], # spec 055 (AC-5, E3)
 	"Economy": ["budget", "income", "expenses", "profit", "housing_tax_rate", "commercial_tax_rate", "industry_tax_rate",
 			"office_tax_rate", "tax_revenue", "maintenance_cost", "utility_import_price", "utility_export_price",
 			"basic_export_price", "intermediate_export_price", "high_tech_export_price"], # spec 050 A5
@@ -33,30 +33,30 @@ const VARIABLES := {
 	"Commercial": ["demand", "capacity", "building_count", "jobs", "revenue", "stock", "build_cost"],
 	"Industry": ["demand", "capacity", "building_count", "production", "jobs", "revenue", "build_cost"],
 	"Health": ["demand", "capacity", "building_count", "staff_count", "waiting_time", "unattended_patients", "budget",
-			"operational_cost", "rooms", "treatment_rate", "build_cost"],
+			"operational_cost", "rooms", "treatment_rate", "build_cost", "needed", "happiness_bonus"], # spec 055
 	# Spec 033 D1: the seventh section; the editor alone has no city, so no districts.
 	"Administration": ["district_count"],
 	# Spec 035 A1, F2: the eighth section (and the two prices in Economy above), as a new CityState has them.
 	"Utilities": ["consumption", "production", "imported", "exported", "wasted", "shortage", "supply", "essential_supply",
 			"self_supplied", "ordered", "plant_count", "plant_cost", "surplus_mode", "export_revenue"],
 	# Spec 037 B1, E1: the ninth section, as a new CityState has it.
-	"Telecom": ["tower_count", "tower_cost", "tower_radius", "covered_houses", "coverage", "happiness_bonus"],
+	"Telecom": ["tower_count", "tower_cost", "tower_radius", "covered_houses", "coverage", "happiness_bonus", "needed"], # spec 055
 	# Spec 039 A1, G2: the tenth section, as a new CityState has it (and office_tax_rate 0 in Economy above, D2).
 	"Offices": ["demand", "capacity", "building_count", "jobs", "revenue", "build_cost"],
 	# Spec 040 A1, G3: the eleventh section, as a new CityState has it.
 	"Security": ["crime", "capacity", "building_count", "staff_count", "car_count", "cars_on_duty", "prison_count", "prison_places",
-			"prisoners", "arrests", "let_go", "operational_cost", "build_cost", "prison_cost"],
+			"prisoners", "arrests", "let_go", "operational_cost", "build_cost", "prison_cost", "needed", "happiness_bonus"], # spec 055
 	# Spec 041 A1, G4: the twelfth section, as a new CityState has it.
 	"Emergency": ["capacity", "building_count", "staff_count", "truck_count", "trucks_on_duty", "trucks_busy", "incidents", "fires",
 			"fires_put_out", "houses_lost", "operational_cost", "build_cost"],
 	# Spec 043 B1, E3: the thirteenth section, as a new CityState has it (every value 0, B4).
 	"Education": ["education_level", "uneducated", "basic_educated", "middle_educated", "advanced_educated", "capacity",
-			"building_count", "staff_count", "graduates", "operational_cost"],
+			"building_count", "staff_count", "graduates", "operational_cost", "happiness_bonus"], # spec 055
 	# Spec 045 B1, E1: the fourteenth section, as a new CityState has it (B4: 0 but the four constants).
 	"Transport": ["line_count", "stop_count", "bus_stop_cost", "metro_station_cost", "bus_stop_radius", "metro_station_radius",
-			"covered_houses", "coverage", "happiness_bonus"],
+			"covered_houses", "coverage", "happiness_bonus", "needed"], # spec 055
 	# Spec 046 B1, E1: the fifteenth section, as a new CityState has it (B3: every value 0).
-	"Leisure": ["building_count", "covered_houses", "coverage", "happiness_bonus"],
+	"Leisure": ["building_count", "covered_houses", "coverage", "happiness_bonus", "needed"], # spec 055
 	# Spec 047 A1, D1: the sixteenth section, as a new CityState has it (A3: the qualities 100, build_cost 2500, every other 0).
 	"Environment": ["air_quality", "water_quality", "air_emissions", "water_emissions", "cleaning", "leisure_cleaning", "capacity",
 			"sickness_bonus", "building_count", "build_cost"],
@@ -93,7 +93,9 @@ const NOT_ZERO_TEXTS := {"plant_cost": "2000", "surplus_mode": "SurplusMode.WAST
 		"tourism_factor": "100",
 		# Spec 052 A2: a new city has no internal event and none is forecast.
 		"economic_crisis": "false", "crisis_forecast": "false", "outbreak": "false", "outbreak_forecast": "false",
-		"festival": "false", "festival_forecast": "false"}
+		"festival": "false", "festival_forecast": "false",
+		# Spec 055 E3: with no city the panel shows a new CityState's values: no need yet, the first at 150 people.
+		"next_need_at": "150", "needed": "false"}
 
 ## Spec 017 B2, B5: build_cost is not a value of the city; it is always the module's build cost, with or without a city.
 ## Spec 039 A2: and Offices' OfficeCost. Spec 040 A2: and Security's StationCost (prison_cost 4000 is in NOT_ZERO_TEXTS).

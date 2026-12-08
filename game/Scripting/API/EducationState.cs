@@ -77,6 +77,9 @@ public sealed class EducationState
     /// <summary>The city's education level, 0 to 100, as worked out at the last item D (C step 6).</summary>
     public double EducationLevelIndex { get; internal set; }
 
+    /// <summary>Spec 055 B6: Education.happiness_bonus, worked out at M3. Contract written by the qa-agent at RED (plain value).</summary>
+    public double HappinessBonus { get; set; }
+
     /// <summary>
     /// B3: seats of a taught level: floor(sum over its schools of teachers x StudentsPerTeacher x reach share), on the grid
     /// as it is now. Teachers fill the schools in the order they were placed, TeachersPerSchool each; a school's reach share

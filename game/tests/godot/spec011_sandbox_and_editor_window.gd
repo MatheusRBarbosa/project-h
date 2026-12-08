@@ -61,11 +61,15 @@ const TOGGLE_ACTION := "toggle_code_editor"
 ## Spec 049 A1, D2 adds NaturalEvents eighteenth, with no inspector property (C3).
 ## Spec 051 A1, C1, C2 adds ForeignEvents nineteenth, with no inspector property (C4).
 ## Spec 052 A1, C1, C2 adds InternalEvents twentieth, with no inspector property (C4).
+## Changed by spec 055 (AC-5, E3): needs and next_need_at last in Population, needed last in Telecom, Transport and Leisure,
+## needed and happiness_bonus last in Health and Security, happiness_bonus last in Education; no inspector property (A4), so
+## with every value of %City 0, and with spec 006's city before any month step, they are a new city's: needs 0,
+## next_need_at 150, needed false and happiness_bonus 0.
 const MODULES: Array[String] = ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities",
 		"Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism", "NaturalEvents",
 		"ForeignEvents", "InternalEvents"]
 const VARIABLES := {
-	"Population": ["count", "growth", "happiness", "employment_rate"],
+	"Population": ["count", "growth", "happiness", "employment_rate", "needs", "next_need_at"], # spec 055
 	"Economy": ["budget", "income", "expenses", "profit", "housing_tax_rate", "commercial_tax_rate", "industry_tax_rate",
 			"office_tax_rate", "tax_revenue", "maintenance_cost", "utility_import_price", "utility_export_price",
 			"basic_export_price", "intermediate_export_price", "high_tech_export_price"], # spec 050 A5
@@ -73,25 +77,25 @@ const VARIABLES := {
 	"Commercial": ["demand", "capacity", "building_count", "jobs", "revenue", "stock", "build_cost"],
 	"Industry": ["demand", "capacity", "building_count", "production", "jobs", "revenue", "build_cost"],
 	"Health": ["demand", "capacity", "building_count", "staff_count", "waiting_time", "unattended_patients", "budget",
-			"operational_cost", "rooms", "treatment_rate", "build_cost"],
+			"operational_cost", "rooms", "treatment_rate", "build_cost", "needed", "happiness_bonus"], # spec 055
 	"Administration": ["district_count"],
 	"Utilities": ["consumption", "production", "imported", "exported", "wasted", "shortage", "supply", "essential_supply",
 			"self_supplied", "ordered", "plant_count", "plant_cost", "surplus_mode", "export_revenue"],
-	"Telecom": ["tower_count", "tower_cost", "tower_radius", "covered_houses", "coverage", "happiness_bonus"],
+	"Telecom": ["tower_count", "tower_cost", "tower_radius", "covered_houses", "coverage", "happiness_bonus", "needed"], # spec 055
 	"Offices": ["demand", "capacity", "building_count", "jobs", "revenue", "build_cost"],
 	"Security": ["crime", "capacity", "building_count", "staff_count", "car_count", "cars_on_duty", "prison_count", "prison_places",
-			"prisoners", "arrests", "let_go", "operational_cost", "build_cost", "prison_cost"],
+			"prisoners", "arrests", "let_go", "operational_cost", "build_cost", "prison_cost", "needed", "happiness_bonus"], # spec 055
 	# Spec 041 A1, A2: Emergency twelfth.
 	"Emergency": ["capacity", "building_count", "staff_count", "truck_count", "trucks_on_duty", "trucks_busy", "incidents", "fires",
 			"fires_put_out", "houses_lost", "operational_cost", "build_cost"],
 	# Spec 043 B1, B4: Education thirteenth.
 	"Education": ["education_level", "uneducated", "basic_educated", "middle_educated", "advanced_educated", "capacity",
-			"building_count", "staff_count", "graduates", "operational_cost"],
+			"building_count", "staff_count", "graduates", "operational_cost", "happiness_bonus"], # spec 055
 	# Spec 045 B1, B4: Transport fourteenth.
 	"Transport": ["line_count", "stop_count", "bus_stop_cost", "metro_station_cost", "bus_stop_radius", "metro_station_radius",
-			"covered_houses", "coverage", "happiness_bonus"],
+			"covered_houses", "coverage", "happiness_bonus", "needed"], # spec 055
 	# Spec 046 B1, B3: Leisure fifteenth.
-	"Leisure": ["building_count", "covered_houses", "coverage", "happiness_bonus"],
+	"Leisure": ["building_count", "covered_houses", "coverage", "happiness_bonus", "needed"], # spec 055
 	# Spec 047 A1, A3: Environment sixteenth.
 	"Environment": ["air_quality", "water_quality", "air_emissions", "water_emissions", "cleaning", "leisure_cleaning", "capacity",
 			"sickness_bonus", "building_count", "build_cost"],
@@ -229,31 +233,31 @@ const SPEC006_AC1_CITY := {
 ## CityModules.ReadText of each variable of the city of spec 006 AC-1, in the order of VARIABLES (the print form of
 ## spec 001 R4). profit = 900 - 650; operational_cost = 1000 + 14 x 50 + 200.
 const SPEC006_AC1_TEXTS := {
-	"Population": ["1200", "15", "72.5", "0"],
+	"Population": ["1200", "15", "72.5", "0", "0", "150"], # spec 055: no month step yet, so no need has appeared
 	# Spec 050 A5: the export prices are a new city's, 50, 120 and 300.
 	"Economy": ["5000", "900", "650", "250", "10", "12.5", "8", "0", "300", "120", "0", "0", "50", "120", "300"],
 	"Housing": ["40", "85", "30", "0", "500"],
 	"Commercial": ["25", "60", "12", "340", "410.5", "0", "1000"],
 	"Industry": ["18", "70", "6", "950", "210", "0", "1500"],
-	"Health": ["33", "90", "2", "14", "3.5", "7", "200", "1900", "0", "0", "3000"],
+	"Health": ["33", "90", "2", "14", "3.5", "7", "200", "1900", "0", "0", "3000", "false", "0"], # spec 055
 	# Spec 033: the sandbox's city has no districts.
 	"Administration": ["0"],
 	# Spec 035: no month has passed, so every Utilities value is a new city's.
 	"Utilities": ["0", "0", "0", "0", "0", "0", "0", "0", "false", "0", "0", "2000", "SurplusMode.WASTE", "0"],
 	# Spec 037: no tower, so every Telecom value is a new city's.
-	"Telecom": ["0", "800", "5", "0", "0", "0"],
+	"Telecom": ["0", "800", "5", "0", "0", "0", "false"], # spec 055
 	# Spec 039: no office; build_cost is the constant 2500.
 	"Offices": ["0", "0", "0", "0", "0", "2500"],
 	# Spec 040: no station, no prison; build_cost and prison_cost are the constants 2500 and 4000.
-	"Security": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "2500", "4000"],
+	"Security": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "2500", "4000", "false", "0"], # spec 055
 	# Spec 041: no fire station, no incident; build_cost is the constant 2500.
 	"Emergency": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "2500"],
 	# Spec 043: no school, no month step yet: every Education value is a new city's.
-	"Education": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0"],
+	"Education": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0"], # spec 055
 	# Spec 045: no line: every Transport value is a new city's, the four constants 200, 2000, 3 and 6.
-	"Transport": ["0", "0", "200", "2000", "3", "6", "0", "0", "0"],
+	"Transport": ["0", "0", "200", "2000", "3", "6", "0", "0", "0", "false"], # spec 055
 	# Spec 046: no leisure place: every Leisure value is 0.
-	"Leisure": ["0", "0", "0", "0"],
+	"Leisure": ["0", "0", "0", "0", "false"], # spec 055
 	# Spec 047: no station and no month step yet: the city is clean (A3); build_cost is the constant 2500. Its 6 workshops
 	# pollute only at a month step.
 	"Environment": ["100", "100", "0", "0", "0", "0", "0", "0", "0", "2500"],
@@ -1713,7 +1717,12 @@ func _rows(sandbox: Node, module: String) -> Dictionary:
 
 
 ## What a box shows next to `variable` when every value of %City is 0: "0", or the build cost (spec 017 B5).
+## Spec 055 (A4, E3): needs are no inspector property, so they are a new city's: next_need_at 150 and every needed false.
 func _text_at_zero(module: String, variable: String) -> String:
+	if variable == "next_need_at":
+		return "150"
+	if variable == "needed":
+		return "false"
 	if module == "Utilities":
 		return UTILITIES_NOT_ZERO_TEXTS.get(variable, "0")
 	if module == "Telecom":

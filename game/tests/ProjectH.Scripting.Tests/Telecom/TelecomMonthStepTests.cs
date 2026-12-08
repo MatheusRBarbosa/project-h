@@ -20,6 +20,11 @@ namespace ProjectH.Scripting.Tests.Telecom;
 /// 92.5 → 82.5, 90 → 80, 95 → 85, 79 → 69) unless clamped at 0. The C3 growth test also gets a park on (2, 2) in both of its
 /// cities (it reaches all 20 houses: leisure coverage 100, its 3 units of utility ordered), so it shows signal changing
 /// growth with the same numbers as before. The tests named after a happiness are renamed.
+/// Changed by spec 055 (B1 to B3, A5, its note for the qa-agent): happiness eases half the way from its value before the
+/// Step toward a target resting at 50 (HappinessBase), and the signal's term is signed and counts only once the telecom need
+/// has appeared: TelecomMaxBonus (now 10) x (s - (1 - s)), s = coverage / 100 x supply / 100. The tests of AC-19 to AC-21
+/// set the telecom need with its month count at 6 (<see cref="NeedTelecom"/>) and Population.Happiness 50 before the Step;
+/// the patients of C2 need the health need as well (C1). The tests named after a happiness are renamed again.
 /// </summary>
 public class TelecomMonthStepTests
 {
@@ -49,6 +54,24 @@ public class TelecomMonthStepTests
             TelecomScript.BuildTowers(city, towers);
         }
 
+        return city;
+    }
+
+    /// <summary>
+    /// Spec 055 (its note for the qa-agent): the telecom need is set by the host with its month count at 6 (fully phased in,
+    /// A5), and Population.Happiness 50, so the Step starts from a known happiness.
+    /// </summary>
+    private static CityState NeedTelecom(CityState city, bool health = false)
+    {
+        city.Needs.Telecom = true;
+        city.Needs.TelecomMonths = 6;
+        if (health)
+        {
+            city.Needs.Health = true;
+            city.Needs.HealthMonths = 6;
+        }
+
+        city.Population.Happiness = 50;
         return city;
     }
 
@@ -112,18 +135,19 @@ public class TelecomMonthStepTests
     [Fact]
     public void AC19_the_bonus_is_in_proportion_to_coverage()
     {
-        var city = WithTowers(20, new GridCell(6, 0));
+        // Changed by spec 055 (B2): need T; s = 0.2, so the bonus is 10 x (0.2 - 0.8) = -6; target 44, happiness 47.
+        var city = NeedTelecom(WithTowers(20, new GridCell(6, 0)));
         city.Utilities.Ordered = 22;
 
         Step(city);
 
-        new Expect("0 people, 20 houses, a tower on (6, 0), ordered 22, after Step")
+        new Expect("0 people, 20 houses, a tower on (6, 0), ordered 22, need T, happiness 50, after Step")
             .Number("Utilities.Supply (setup)", city.Utilities.Supply, 100)
             .Number("Telecom.Coverage (setup)", city.Telecom.Coverage, 20)
-            .Number("Telecom.HappinessBonus (5 x 20 / 100 x 100 / 100)", city.Telecom.HappinessBonus, 1)
-            .Number("Population.Happiness (100 - 5 + 1 - 5 - 10, spec 045: no line, spec 046: no leisure)", city.Population.Happiness, 81)
+            .Number("Telecom.HappinessBonus (10 x (0.2 - 0.8))", city.Telecom.HappinessBonus, -6)
+            .Number("Population.Happiness (50 + (44 - 50) x 0.5)", city.Population.Happiness, 47)
+            .Number("Telecom.happiness_bonus as read", double.Parse(CityModules.ReadText(city, "Telecom", "happiness_bonus"), System.Globalization.CultureInfo.InvariantCulture), -6)
             .Check();
-        Assert.Equal("1", CityModules.ReadText(city, "Telecom", "happiness_bonus"));
     }
 
     // ---- AC-20 ----
@@ -131,48 +155,68 @@ public class TelecomMonthStepTests
     [Fact]
     public void AC20_the_bonus_is_in_proportion_to_supply()
     {
-        var city = WithTowers(20, new GridCell(1, 2));
+        // Changed by spec 055 (B2, as its AC-8): need T; s = 1 x 0.5, so the bonus is 10 x (0.5 - 0.5) = 0; happiness stays 50.
+        var city = NeedTelecom(WithTowers(20, new GridCell(1, 2)));
         city.Utilities.SelfSupplied = true;
         city.Utilities.Ordered = 11;
 
         Step(city);
 
-        new Expect("0 people, 20 houses, a tower on (1, 2), self-supplied, ordered 11, after Step")
+        new Expect("0 people, 20 houses, a tower on (1, 2), self-supplied, ordered 11, need T, happiness 50, after Step")
             .Number("Utilities.Consumption (setup: 20 + 2)", city.Utilities.Consumption, 22)
             .Number("Utilities.Supply (setup)", city.Utilities.Supply, 50)
             .Number("Telecom.Coverage (setup)", city.Telecom.Coverage, 100)
-            .Number("Telecom.HappinessBonus (5 x 100 / 100 x 50 / 100)", city.Telecom.HappinessBonus, 2.5)
-            .Number("Population.Happiness (100 - 5 + 2.5 - 5 - 10, spec 045: no line, spec 046: no leisure)", city.Population.Happiness, 82.5)
+            .Number("Telecom.HappinessBonus (10 x (0.5 - 0.5))", city.Telecom.HappinessBonus, 0)
+            .Number("Population.Happiness (target 50)", city.Population.Happiness, 50)
+            .Check();
+    }
+
+    /// <summary>Spec 055 (B2): at a quarter of the supply the share served is 0.25 and the term -5.</summary>
+    [Fact]
+    public void AC20_at_a_quarter_supply_the_signed_bonus_is_minus_5_spec_055()
+    {
+        var city = NeedTelecom(WithTowers(20, new GridCell(1, 2)));
+        city.Utilities.SelfSupplied = true;
+        city.Utilities.Ordered = 5.5;
+
+        Step(city);
+
+        new Expect("0 people, 20 houses, a tower on (1, 2), self-supplied, ordered 5.5, need T, happiness 50, after Step")
+            .Number("Utilities.Supply (setup)", city.Utilities.Supply, 25)
+            .Number("Telecom.HappinessBonus (10 x (0.25 - 0.75))", city.Telecom.HappinessBonus, -5)
+            .Number("Population.Happiness (50 + (45 - 50) x 0.5)", city.Population.Happiness, 47.5)
             .Check();
     }
 
     // ---- AC-21 ----
 
     [Fact]
-    public void AC21_with_no_tower_the_bonus_is_0_and_happiness_80_restated_by_046()
+    public void AC21_with_no_tower_the_bonus_is_minus_10_and_happiness_45_changed_by_055()
     {
-        var city = WithTowers(20);
+        // Changed by spec 055 (B2): with the need, a city with no signal loses the whole weight: target 40.
+        var city = NeedTelecom(WithTowers(20));
         city.Utilities.Ordered = 20;
 
         Step(city);
 
-        new Expect("0 people, 20 houses, no tower, ordered 20, after Step")
-            .Number("Telecom.HappinessBonus", city.Telecom.HappinessBonus, 0)
-            .Number("Population.Happiness (100 - 5 - 5 - 10, spec 045: no line, spec 046: no leisure)", city.Population.Happiness, 80)
+        new Expect("0 people, 20 houses, no tower, ordered 20, need T, happiness 50, after Step")
+            .Number("Telecom.HappinessBonus", city.Telecom.HappinessBonus, -10)
+            .Number("Population.Happiness (50 + (40 - 50) x 0.5)", city.Population.Happiness, 45)
             .Check();
     }
 
     [Fact]
-    public void AC21_with_full_coverage_and_supply_100_happiness_is_85_restated_by_046()
+    public void AC21_with_full_coverage_and_supply_100_happiness_is_55_changed_by_055()
     {
-        var city = WithTowers(20, new GridCell(1, 2));
+        // Changed by spec 055 (B2): the full weight, +10: target 60.
+        var city = NeedTelecom(WithTowers(20, new GridCell(1, 2)));
         city.Utilities.Ordered = 22;
 
         Step(city);
 
-        new Expect("0 people, 20 houses, a tower on (1, 2), ordered 22, after Step")
-            .Number("Telecom.HappinessBonus", city.Telecom.HappinessBonus, 5)
-            .Number("Population.Happiness (100 - 5 + 5 - 5 - 10, spec 045: no line, spec 046: no leisure)", city.Population.Happiness, 85)
+        new Expect("0 people, 20 houses, a tower on (1, 2), ordered 22, need T, happiness 50, after Step")
+            .Number("Telecom.HappinessBonus", city.Telecom.HappinessBonus, 10)
+            .Number("Population.Happiness (50 + (60 - 50) x 0.5)", city.Population.Happiness, 55)
             .Check();
     }
 
@@ -180,16 +224,18 @@ public class TelecomMonthStepTests
     [Fact]
     public void AC21_C2_the_clamp_at_0_still_holds_with_a_bonus()
     {
-        var city = WithTowers(20, new GridCell(1, 2));
+        // Changed by spec 055 (B1, B3): the target is clamped at 0 (50 + 10 - 10 x 21 - 2 x 50 before the clamp), and
+        // happiness eases half the way there: 25. Without the clamp it would be below 0.
+        var city = NeedTelecom(WithTowers(20, new GridCell(1, 2)));
         city.Population.Count = 100;
         city.Health.Queue.AddRange(Enumerable.Repeat(new Patient(1, 20), 50));
         city.Utilities.Ordered = 22;
 
         Step(city);
 
-        new Expect("100 people, 20 houses, full coverage, a queue of 50 who waited 20 months, after Step")
-            .Number("Telecom.HappinessBonus (setup)", city.Telecom.HappinessBonus, 5)
-            .Number("Population.Happiness", city.Population.Happiness, 0)
+        new Expect("100 people, 20 houses, full coverage, need T, happiness 50, a queue of 50 who waited 20 months, after Step")
+            .Number("Telecom.HappinessBonus (setup)", city.Telecom.HappinessBonus, 10)
+            .Number("Population.Happiness (50 + (0 - 50) x 0.5)", city.Population.Happiness, 25)
             .Check();
     }
 
@@ -199,17 +245,20 @@ public class TelecomMonthStepTests
     {
         // 100 people, no hospital: one new patient (1 %), waiting 1 month, queue share 1 %: 100 - 5 + 1 - 10 - 2 = 84.
         // Restated by spec 045 (C2): no transport line, so 5 lower: 79. Restated by spec 046 (C2): no leisure, 10 lower: 69.
-        var city = WithTowers(20, new GridCell(6, 0));
+        // Changed by spec 055: needs H and T (patients only with the health need, C1); the queue is not empty, so no health
+        // bonus (B5): target 50 - 6 - 10 x 1 - 2 x 1 = 32, happiness 41.
+        var city = NeedTelecom(WithTowers(20, new GridCell(6, 0)), health: true);
         city.Population.Count = 100;
         city.Utilities.Ordered = 22;
 
         Step(city);
 
-        new Expect("100 people, 20 houses, a tower on (6, 0), ordered 22, no hospital, after Step")
+        new Expect("100 people, 20 houses, a tower on (6, 0), ordered 22, no hospital, needs H and T, happiness 50, after Step")
             .Number("Health.WaitingTime (setup)", city.Health.WaitingTime, 1)
             .Number("Health.UnattendedPatients (setup)", city.Health.UnattendedPatients, 1)
-            .Number("Telecom.HappinessBonus", city.Telecom.HappinessBonus, 1)
-            .Number("Population.Happiness (100 - 5 + 1 - 5 - 10 - 10 x 1 - 2 x 1)", city.Population.Happiness, 69)
+            .Number("Telecom.HappinessBonus", city.Telecom.HappinessBonus, -6)
+            .Number("Health.HappinessBonus", city.Health.HappinessBonus, 0)
+            .Number("Population.Happiness (50 + (32 - 50) x 0.5)", city.Population.Happiness, 41)
             .Check();
     }
 
@@ -227,6 +276,9 @@ public class TelecomMonthStepTests
         // 100 people in 20 houses, 1 hospital with 5 staff (the one new patient is cured), employment 5 %.
         // Without a tower: happiness 95, growth = 5 + round(100 x 0.1 x (45 - 45) / 100) = 5.
         // With full coverage: happiness 100, growth = 5 + round(100 x 0.1 x (50 - 45) / 100) = 5 + round(0.5) = 6.
+        // Changed by spec 055 (B1 to B3): need T only, happiness 50 before the Step; nobody falls ill (no health need).
+        // Without a tower: target 40, happiness 45, growth = 5 + round(100 x 0.1 x ((45 - 50) + (5 - 50)) / 100) = 5 - 5 = 0.
+        // With full coverage: target 60, happiness 55, growth = 5 + round(100 x 0.1 x ((55 - 50) + (5 - 50)) / 100) = 5 - 4 = 1.
         CityState Make(bool tower)
         {
             var city = tower ? WithTowers(20, new GridCell(1, 2)) : WithTowers(20);
@@ -247,6 +299,7 @@ public class TelecomMonthStepTests
             city.Health.BuildingCount = 1;
             city.Health.StaffCount = 5;
             city.Utilities.Ordered = 20 + 10 + 2 + 3 + (tower ? 2 : 0);
+            NeedTelecom(city);
             return Step(city);
         }
 
@@ -254,11 +307,11 @@ public class TelecomMonthStepTests
         var with = Make(tower: true);
 
         new Expect("100 people, 20 houses, 1 hospital, 5 staff, after Step")
-            .Number("Population.Happiness without a tower", without.Population.Happiness, 95)
-            .Number("Population.Happiness with full coverage", with.Population.Happiness, 100)
+            .Number("Population.Happiness without a tower", without.Population.Happiness, 45)
+            .Number("Population.Happiness with full coverage", with.Population.Happiness, 55)
             .Number("Population.EmploymentRate (setup)", with.Population.EmploymentRate, 5)
-            .Number("Population.Growth without a tower", without.Population.Growth, 5)
-            .Number("Population.Growth with full coverage", with.Population.Growth, 6)
+            .Number("Population.Growth without a tower", without.Population.Growth, 0)
+            .Number("Population.Growth with full coverage", with.Population.Growth, 1)
             .Check();
     }
 

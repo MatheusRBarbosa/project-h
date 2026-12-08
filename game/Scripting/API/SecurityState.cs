@@ -45,6 +45,9 @@ public sealed class SecurityState
 
     /// <summary>StaffCount x ServiceSalary.</summary>
     public double OperationalCost => StaffCount * Simulation.Tuning.ServiceSalary;
+
+    /// <summary>Spec 055 B5: Security.happiness_bonus, worked out at M3. Contract written by the qa-agent at RED (plain value).</summary>
+    public double HappinessBonus { get; set; }
 }
 
 /// <summary>Spec 040 A4: one prisoner, with the months left of its sentence.</summary>

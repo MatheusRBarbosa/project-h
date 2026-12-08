@@ -77,8 +77,9 @@ public class EconomyVariablesTests
         var info = CityModules.All.Single(candidate => candidate.Name == module);
 
         // Spec 017 ("Changes to earlier specs"): in Commercial and Industry, stock and revenue are last before build_cost,
-        // which is last. Population has no build_cost, so employment_rate stays last.
-        var variables = info.Variables.Where(name => name != "build_cost").ToArray();
+        // which is last. Population has no build_cost, so employment_rate stays last. Changed by spec 055 (AC-5): needs and
+        // next_need_at follow it in Population.
+        var variables = info.Variables.Where(name => name is not "build_cost" and not "needs" and not "next_need_at").ToArray();
         Assert.True(
             variables.Length > 0 && variables[^1] == variable,
             $"{module}.Variables: expected {variable} last (before build_cost where there is one), got [{string.Join(", ", info.Variables)}].");
@@ -122,7 +123,7 @@ public class EconomyVariablesTests
 
     [Fact]
     public void AC18_after_Population_dot_suggestions_offer_employment_rate()
-        => Suggests("Attribute: count growth happiness employment_rate", "import Population\nPopulation.|");
+        => Suggests("Attribute: count growth happiness employment_rate needs next_need_at", "import Population\nPopulation.|"); // changed by spec 055 (AC-18)
 
     [Fact]
     public void AC18_after_Commercial_dot_suggestions_offer_stock()

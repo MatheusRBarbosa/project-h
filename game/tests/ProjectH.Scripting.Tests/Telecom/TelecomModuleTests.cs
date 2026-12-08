@@ -51,7 +51,7 @@ internal static class TelecomScript
     public const double TowerCost = 800;
     public const double TowerUpkeep = 10;
     public const int Radius = 5;
-    public const double MaxBonus = 5;
+    public const double MaxBonus = 10; // changed by spec 055 (table F, D-112): was 5
     public const double UtilityPerTower = 2;
 
     /// <summary>"20 houses ... which the grid places on the first 20 cells of the fill order", as the criteria list them.</summary>
@@ -111,7 +111,8 @@ public class TelecomModuleTests
         var telecom = CityModules.All.SingleOrDefault(module => module.Name == "Telecom");
         Assert.True(telecom is not null, "CityModules.All has no module Telecom.");
 
-        Assert.Equal(TelecomScript.Variables, telecom.Variables.ToArray());
+        // Changed by spec 055 (AC-5): its variables as before, followed by needed.
+        Assert.Equal([.. TelecomScript.Variables, "needed"], telecom.Variables.ToArray());
     }
 
     [Fact]
@@ -565,7 +566,8 @@ public class TelecomDescriptionTests
         ("tower_radius", "How far a tower's signal reaches, in grid cells, in every direction."),
         ("covered_houses", "Houses within reach of at least one tower."),
         ("coverage", "Percentage of the city's houses that have signal, from 0 to 100."),
-        ("happiness_bonus", "Happiness points the signal added this month."),
+        ("happiness_bonus", "Happiness points signal added this month; below 0 when houses lack it. 0 until people expect signal."), // changed by spec 055 (E4)
+        ("needed", "True once people expect signal: from 800 inhabitants. Then houses with signal raise happiness, the others lower it."), // spec 055 (E4)
         ("expand", "Builds a tower where it reaches the most houses without signal. Returns false if none is in reach or money is short."),
         ("contract", "Removes the most recently built tower. Returns false if there is none."),
         ("build_tower", "Builds a tower on grid cell (x, z), each from -20 to 20. Returns false if the cell is taken or money is short."),
@@ -594,7 +596,8 @@ public class TelecomDescriptionTests
     [Fact]
     public void AC29_table_E4_has_a_row_for_every_member_of_AC1()
         => Assert.Equal(
-            TelecomScript.Variables.Concat(TelecomScript.Methods.Select(method => method[..method.IndexOf('(')])).Order(StringComparer.Ordinal),
+            TelecomScript.Variables.Append("needed") // changed by spec 055 (AC-5, E4): needed
+                .Concat(TelecomScript.Methods.Select(method => method[..method.IndexOf('(')])).Order(StringComparer.Ordinal),
             TableE4.Where(row => row.Member != "").Select(row => row.Member).Order(StringComparer.Ordinal));
 
     /// <summary>Spec 009's limit, on the texts the implementation returns: one line, at most 120 characters.</summary>
@@ -630,7 +633,7 @@ public class TelecomTuningTests
         { "TelecomTowerCost", 800 },
         { "TelecomTowerUpkeep", 10 },
         { "TelecomRadius", 5 },
-        { "TelecomMaxBonus", 5 },
+        { "TelecomMaxBonus", 10 }, // changed by spec 055 (table F, D-112): was 5
         { "UtilityPerTower", 2 },
     };
 

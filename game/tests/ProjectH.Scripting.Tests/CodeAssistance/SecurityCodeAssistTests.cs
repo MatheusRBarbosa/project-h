@@ -20,7 +20,7 @@ public class SecurityCodeAssistTests
 
     /// <summary>AC-1's 20 members: 14 variables and 6 methods.</summary>
     private const string SecurityMembers =
-        "Attribute: crime capacity building_count staff_count car_count cars_on_duty prison_count prison_places prisoners arrests let_go operational_cost build_cost prison_cost; " +
+        "Attribute: crime capacity building_count staff_count car_count cars_on_duty prison_count prison_places prisoners arrests let_go operational_cost build_cost prison_cost needed happiness_bonus; " + // changed by spec 055 (AC-18)
         "Method: expand contract hire_staff fire_staff build_prison remove_prison";
 
     // ---- AC-29: import lines ----
@@ -77,7 +77,7 @@ public class SecurityCodeAssistTests
     [InlineData("import Security\nSecurity.pri|")]
     [InlineData("import Security\nprint(Security.|")]
     [InlineData("import Security\nwhile Security.crime > 20:\n    Security.|")]
-    public void AC29_after_Security_dot_the_offers_are_exactly_its_20_members(string marked)
+    public void AC29_after_Security_dot_the_offers_are_exactly_its_22_members(string marked)
         => Suggests(SecurityMembers, marked);
 
     [Fact]
@@ -93,7 +93,7 @@ public class SecurityCodeAssistTests
     public void AC29_G6_the_members_of_Security_have_their_descriptions_and_no_parameters_but_the_optional_cell()
     {
         var result = Suggest("import Security\nSecurity.|");
-        Assert.Equal(20, result.Count);
+        Assert.Equal(22, result.Count); // changed by spec 055 (AC-18): needed, happiness_bonus
 
         foreach (var suggestion in result)
         {
@@ -110,7 +110,7 @@ public class SecurityCodeAssistTests
     }
 
     [Fact]
-    public void AC29_in_a_class_file_after_Security_dot_the_same_20_members()
+    public void AC29_in_a_class_file_after_Security_dot_the_same_22_members()
         => SuggestsIn("Police.ai", SecurityMembers, "import Security\nclass Police:\n    function f():\n        Security.|", (Main, ""));
 
     // ---- G6 on hover ----

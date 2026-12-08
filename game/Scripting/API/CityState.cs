@@ -68,6 +68,9 @@ public sealed class CityState
     /// <summary>Spec 052: the internal events of the city (A2). Contract written by the qa-agent at RED.</summary>
     public InternalEventsState InternalEvents { get; } = new();
 
+    /// <summary>Spec 055 A4: the city's needs, not saved; a new CityState has none. Contract written by the qa-agent at RED.</summary>
+    public NeedsState Needs { get; } = new();
+
     /// <summary>
     /// Spec 049 B8 (host only, hidden from scripts, not saved): whether the month step draws chance events (Q3's earthquake
     /// chance). True on a new CityState; the game never turns it off by itself.
@@ -460,6 +463,9 @@ public sealed class HealthState
 
     /// <summary>Spec 018: the patients in rooms, in admission order. Hidden from scripts.</summary>
     public List<Patient> InRooms { get; } = new();
+
+    /// <summary>Spec 055 B5: Health.happiness_bonus, worked out at M3. Contract written by the qa-agent at RED (plain value).</summary>
+    public double HappinessBonus { get; set; }
 }
 
 /// <summary>Spec 018: one sick person. CareNeeded: care points still needed (&gt;= 1 while ill). MonthsWaited: months spent in the queue.</summary>

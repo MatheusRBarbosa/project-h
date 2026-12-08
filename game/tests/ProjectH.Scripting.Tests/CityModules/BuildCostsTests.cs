@@ -360,8 +360,10 @@ public class BuildCostsTests
     {
         var info = CityModules.All.Single(candidate => candidate.Name == module);
 
+        // Changed by spec 055 (AC-5): Health's needed and happiness_bonus follow build_cost; build_cost is last of the others.
+        var variables = info.Variables.Where(name => !(module == "Health" && name is "needed" or "happiness_bonus")).ToArray();
         Assert.True(
-            info.Variables.Count > 0 && info.Variables[^1] == "build_cost",
+            variables.Length > 0 && variables[^1] == "build_cost",
             $"{module}.Variables: expected build_cost last, got [{string.Join(", ", info.Variables)}].");
         Assert.True(info.Variables.Count(variable => variable == "build_cost") == 1, $"{module}.Variables lists build_cost more than once.");
     }
@@ -413,8 +415,8 @@ public class BuildCostsTests
     [Fact]
     public void AC9_after_Health_dot_suggestions_offer_build_cost()
         => Suggests(
-            // Spec 018 AC-12: rooms and treatment_rate come before build_cost.
-            "Attribute: demand capacity building_count staff_count waiting_time unattended_patients budget operational_cost rooms treatment_rate build_cost; Method: expand contract hire_staff fire_staff",
+            // Spec 018 AC-12: rooms and treatment_rate come before build_cost. Changed by spec 055 (AC-18): needed and happiness_bonus.
+            "Attribute: demand capacity building_count staff_count waiting_time unattended_patients budget operational_cost rooms treatment_rate build_cost needed happiness_bonus; Method: expand contract hire_staff fire_staff",
             "import Health\nHealth.|");
 
     [Theory]
@@ -498,7 +500,9 @@ public class BuildCostsTests
 
         var modules = GameFiles.PathOf("Scripting/API/CityModules.cs");
         Assert.True(File.Exists(modules), "game/Scripting/API/CityModules.cs does not exist.");
-        var moduleCode = string.Join("\n", File.ReadAllLines(modules).Select(WithoutComment));
+        // Changed by spec 055 (E4): the texts of Transport.needed and of the other needs name their thresholds ("from 500
+        // inhabitants"), so string literals are left out: the check is about numbers the code writes.
+        var moduleCode = Regex.Replace(string.Join("\n", File.ReadAllLines(modules).Select(WithoutComment)), "\"(?:[^\"\\\\]|\\\\.)*\"", "\"\"");
         foreach (Match match in Regex.Matches(moduleCode, @"(?<![\w.])(500|1000|1500|3000)(\.0+)?[dDmMfF]?(?![\w.])"))
         {
             problems.Add($"CityModules.cs writes the build cost {match.Value} itself instead of through Tuning.");

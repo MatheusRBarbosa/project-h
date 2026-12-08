@@ -131,7 +131,8 @@ public class SecurityModuleTests
         var security = CityModules.All.SingleOrDefault(module => module.Name == "Security");
         Assert.True(security is not null, "CityModules.All has no module Security.");
 
-        Assert.Equal(SecurityScript.Variables, security.Variables.ToArray());
+        // Changed by spec 055 (AC-5): its variables as before, followed by needed, happiness_bonus.
+        Assert.Equal([.. SecurityScript.Variables, "needed", "happiness_bonus"], security.Variables.ToArray());
     }
 
     [Fact]

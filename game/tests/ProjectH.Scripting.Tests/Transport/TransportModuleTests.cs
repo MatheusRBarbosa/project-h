@@ -75,7 +75,7 @@ internal static class TransportScript
     public const int MetroStationRadius = 6;
     public const double UtilityPerBusStop = 1;
     public const double UtilityPerMetroStation = 5;
-    public const double MaxBonus = 5;
+    public const double MaxBonus = 10; // changed by spec 055 (table F, D-112): was 5
 
     /// <summary>"20 houses ... which the grid places on the first 20 cells of the fill order", as the criteria list them.</summary>
     public static readonly GridCell[] TwentyHouses =
@@ -179,7 +179,8 @@ public class TransportModuleTests
         var transport = CityModules.All.SingleOrDefault(module => module.Name == "Transport");
         Assert.True(transport is not null, "CityModules.All has no module Transport.");
 
-        Assert.Equal(TransportScript.Variables, transport.Variables.ToArray());
+        // Changed by spec 055 (AC-5): its variables as before, followed by needed.
+        Assert.Equal([.. TransportScript.Variables, "needed"], transport.Variables.ToArray());
     }
 
     [Fact]
@@ -951,7 +952,8 @@ public class TransportDescriptionsTests
         ("metro_station_radius", "How far a metro station reaches, in grid cells, in every direction."),
         ("covered_houses", "Houses near a stop of a line with at least two stops."),
         ("coverage", "Percentage of the city's houses served by transport, from 0 to 100."),
-        ("happiness_bonus", "Happiness points transport added this month."),
+        ("happiness_bonus", "Happiness points transit added this month; below 0 when houses lack it. 0 until people expect transit."), // changed by spec 055 (E4)
+        ("needed", "True once people expect transit: from 500 inhabitants. Then houses near a stop raise happiness, the others lower it."), // spec 055 (E4)
         ("create_line", "Creates an empty line called name, for TransportMode.BUS or TransportMode.METRO. Returns false if the name is taken."),
         ("remove_line", "Removes the line called name and all its stops. Returns false if there is no such line."),
         ("add_stop", "Adds a stop on grid corner (x, z), from -20 to 21, at the line's end. Returns false if already there or money is short."),
@@ -1063,7 +1065,7 @@ public class TransportTuningTests
         { "MetroStationRadius", 6 },
         { "UtilityPerBusStop", 1 },
         { "UtilityPerMetroStation", 5 },
-        { "TransportMaxBonus", 5 },
+        { "TransportMaxBonus", 10 }, // changed by spec 055 (table F, D-112): was 5
     };
 
     /// <summary>Read by name, so the test compiles before the constants exist and names the missing ones.</summary>

@@ -580,12 +580,19 @@ public class EducationMonthStepTests
 
     // ---- AC-17 and D6 (D6 restated by spec 044: offices and Security read the levels) ----
 
+    /// <summary>
+    /// Changed by spec 055 (B6): education now adds happiness, a tenth of the education level. Both cities start at happiness
+    /// 50 (set by the host) with no need. The plain city rests at 50 (growth 5 + round(-4.5) = 0). With 30 at BASIC the level
+    /// is 10, so education adds 1: target 51, happiness 50.5, 50.75, 50.875, then within HappinessSnap of 51 at the fourth Step,
+    /// and growth 5 + round(-4.4) = 1 (no house place is free, so the count stays 100). Jobs and crime stay those of the plain city.
+    /// </summary>
     [Fact]
-    public void AC17_studying_changes_nothing_else_in_city_H()
+    public void AC17_studying_changes_nothing_else_in_city_H_but_happiness_and_growth_changed_by_055()
     {
-        var plain = CityH();
+        var plain = CityH(city => city.Population.Happiness = 50);
         var educated = CityH(city =>
         {
+            city.Population.Happiness = 50;
             city.Education.Uneducated = 70;
             city.Education.BasicEducated = 30;
         });
@@ -597,9 +604,13 @@ public class EducationMonthStepTests
         }
 
         new Expect("City H with Uneducated 70 and BasicEducated 30 set by the host, against City H with nothing set, after 4 Steps")
-            .Number("Population.Happiness", educated.Population.Happiness, plain.Population.Happiness)
+            .Number("Population.Happiness of the plain city", plain.Population.Happiness, 50)
+            .Number("Population.Happiness (target 50 + 0.1 x 10)", educated.Population.Happiness, 51)
+            .Number("Education.HappinessBonus", educated.Education.HappinessBonus, 1)
             .Number("Population.EmploymentRate", educated.Population.EmploymentRate, plain.Population.EmploymentRate)
-            .Number("Population.Growth", educated.Population.Growth, plain.Population.Growth)
+            .Number("Population.Growth of the plain city", plain.Population.Growth, 0)
+            .Number("Population.Growth", educated.Population.Growth, 1)
+            .Number("Population.Count", educated.Population.Count, 100)
             .Number("Security.Crime", educated.Security.Crime, plain.Security.Crime)
             .Levels(educated, "70 30 0 0")
             .Check();

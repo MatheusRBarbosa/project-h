@@ -149,6 +149,7 @@ public class ReadingTests
         // CityState.Offices, a module object of its own (tested in Offices/).
         // Spec 050 (Contract) adds Economy's three export prices (A5), Commercial's IntermediateStock, HighTechStock, SoldBasic,
         // SoldIntermediate and SoldHighTech, and Industry's Exported and the five values of each upper tier.
+        // Spec 055 (Contract) adds Health.HappinessBonus, a plain get/set property (0 in a new CityState).
         var expected = new[]
         {
             "Population.Count", "Population.Growth", "Population.Happiness", "Population.EmploymentRate",
@@ -161,6 +162,7 @@ public class ReadingTests
             "Health.Demand", "Health.Capacity", "Health.BuildingCount", "Health.StaffCount", "Health.WaitingTime",
             "Health.UnattendedPatients", "Health.Budget", "Health.BaseCost", "Health.BaseSalary",
             "Health.Rooms", "Health.TreatmentRate",
+            "Health.HappinessBonus",
             "Housing.Availability",
             "Economy.BasicExportPrice", "Economy.IntermediateExportPrice", "Economy.HighTechExportPrice",
             "Commercial.IntermediateStock", "Commercial.HighTechStock", "Commercial.SoldBasic", "Commercial.SoldIntermediate", "Commercial.SoldHighTech",

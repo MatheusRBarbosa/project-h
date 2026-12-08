@@ -122,7 +122,7 @@ public class HealthModuleTests
 
         Assert.Equal(
             ["demand", "capacity", "building_count", "staff_count", "waiting_time", "unattended_patients", "budget", "operational_cost",
-                "rooms", "treatment_rate", "build_cost"],
+                "rooms", "treatment_rate", "build_cost", "needed", "happiness_bonus"], // changed by spec 055 (AC-5): needed, happiness_bonus last
             health.Variables);
     }
 

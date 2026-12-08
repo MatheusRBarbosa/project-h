@@ -264,6 +264,8 @@ public class UtilitiesMonthStepTests
             city.Industry.Jobs = 20;
             city.Health.StaffCount = 5;
             city.Utilities.SelfSupplied = true;
+            city.Needs.Health = true; // changed by spec 055 (C1): the health need, so the 1 % fall ill as before
+            city.Needs.HealthMonths = 6;
         }));
 
         new Expect("100 people, 20 houses, 1 shop (10 jobs, stock 100), 1 workshop (20 jobs), 1 hospital (5 staff), no plants, nothing ordered, after Step")

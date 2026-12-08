@@ -221,8 +221,9 @@ func _thirteen_starting_boxes(window: Vector2i) -> bool:
 	if box == null:
 		return false
 	var values := _value_labels(box)
-	expect_eq(values.size(), 10, "In a %d x %d window, value labels in the Education box (one per variable)" % [window.x, window.y])
+	# Changed by spec 055 (AC-5): happiness_bonus is Education's eleventh variable.
+	expect_eq(values.size(), 11, "In a %d x %d window, value labels in the Education box (one per variable)" % [window.x, window.y])
 	for child in root.get_children():
 		child.queue_free()
 	await process_frame
-	return values.size() == 10
+	return values.size() == 11

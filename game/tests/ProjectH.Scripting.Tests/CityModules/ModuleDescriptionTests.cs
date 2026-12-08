@@ -41,6 +41,8 @@ public class ModuleDescriptionTests
     /// methods.
     /// Spec 052 AC-1 adds InternalEvents twentieth: economic_crisis, crisis_forecast, production_cut, outbreak,
     /// outbreak_forecast, extra_sickness, festival, festival_forecast; no methods.
+    /// Restated by spec 055 (AC-5): Population gains needs, next_need_at last; Transport, Telecom and Leisure gain needed last;
+    /// Health and Security gain needed, happiness_bonus last; Education gains happiness_bonus last; methods unchanged.
     /// Restated by spec 056 (A1, C, AC-19): the build methods of A1 take an optional cell (x?, z?, after level for
     /// build_school), and houses_in_range is added last to Administration (x, z, radius), Telecom (x, z), Transport
     /// (mode, x, z) and Leisure (type, x, z).
@@ -50,7 +52,7 @@ public class ModuleDescriptionTests
     /// </summary>
     private static readonly (string Name, string[] Variables, (string Name, string[] Parameters)[] Methods)[] M1 =
     [
-        ("Population", ["count", "growth", "happiness", "employment_rate"], []),
+        ("Population", ["count", "growth", "happiness", "employment_rate", "needs", "next_need_at"], []), // changed by spec 055 (AC-5)
         ("Economy",
             ["budget", "income", "expenses", "profit", "housing_tax_rate", "commercial_tax_rate", "industry_tax_rate", "office_tax_rate", "tax_revenue", "maintenance_cost",
                 "utility_import_price", "utility_export_price", "basic_export_price", "intermediate_export_price", "high_tech_export_price"],
@@ -63,7 +65,7 @@ public class ModuleDescriptionTests
                 ("exported", ["tier"]), ("tier_demand", ["tier"]), ("cost", ["tier"])]),
         ("Health",
             ["demand", "capacity", "building_count", "staff_count", "waiting_time", "unattended_patients", "budget", "operational_cost",
-                "rooms", "treatment_rate", "build_cost"],
+                "rooms", "treatment_rate", "build_cost", "needed", "happiness_bonus"], // changed by spec 055 (AC-5)
             [("expand", ["x?", "z?"]), ("contract", []), ("hire_staff", []), ("fire_staff", [])]),
         ("Administration", ["district_count"],
             [("create_district", ["name", "x1", "z1", "x2", "z2", "...zones"]), ("set_zones", ["name", "...zones"]),
@@ -73,12 +75,12 @@ public class ModuleDescriptionTests
                 "ordered", "plant_count", "plant_cost", "surplus_mode", "export_revenue"],
             [("build_plant", ["x?", "z?"]), ("remove_plant", []), ("buy", ["amount"]), ("set_surplus", ["mode"])]),
         ("Telecom",
-            ["tower_count", "tower_cost", "tower_radius", "covered_houses", "coverage", "happiness_bonus"],
+            ["tower_count", "tower_cost", "tower_radius", "covered_houses", "coverage", "happiness_bonus", "needed"], // changed by spec 055 (AC-5)
             [("expand", []), ("contract", []), ("build_tower", ["x", "z"]), ("remove_tower", ["x", "z"]), ("houses_in_range", ["x", "z"])]),
         ("Offices", ["demand", "capacity", "building_count", "jobs", "revenue", "build_cost"], [("expand", []), ("contract", [])]),
         ("Security",
             ["crime", "capacity", "building_count", "staff_count", "car_count", "cars_on_duty", "prison_count", "prison_places", "prisoners",
-                "arrests", "let_go", "operational_cost", "build_cost", "prison_cost"],
+                "arrests", "let_go", "operational_cost", "build_cost", "prison_cost", "needed", "happiness_bonus"], // changed by spec 055 (AC-5)
             [("expand", ["x?", "z?"]), ("contract", []), ("hire_staff", []), ("fire_staff", []), ("build_prison", ["x?", "z?"]), ("remove_prison", [])]),
         ("Emergency",
             ["capacity", "building_count", "staff_count", "truck_count", "trucks_on_duty", "trucks_busy", "incidents", "fires",
@@ -87,17 +89,17 @@ public class ModuleDescriptionTests
                 ("incident_stage", ["id"]), ("incident_has_truck", ["id"])]),
         ("Education",
             ["education_level", "uneducated", "basic_educated", "middle_educated", "advanced_educated", "capacity", "building_count",
-                "staff_count", "graduates", "operational_cost"],
+                "staff_count", "graduates", "operational_cost", "happiness_bonus"], // changed by spec 055 (AC-5)
             [("build_school", ["level", "x?", "z?"]), ("remove_school", ["level"]), ("hire_staff", ["level"]), ("fire_staff", ["level"]),
                 ("schools", ["level"]), ("seats", ["level"]), ("students", ["level"]), ("teachers", ["level"]), ("school_cost", ["level"])]),
         ("Transport",
             ["line_count", "stop_count", "bus_stop_cost", "metro_station_cost", "bus_stop_radius", "metro_station_radius", "covered_houses",
-                "coverage", "happiness_bonus"],
+                "coverage", "happiness_bonus", "needed"], // changed by spec 055 (AC-5)
             [("create_line", ["name", "mode"]), ("remove_line", ["name"]), ("add_stop", ["name", "x", "z"]), ("remove_stop", ["name", "x", "z"]),
                 ("line_name", ["index"]), ("line_mode", ["name"]), ("line_stop_count", ["name"]), ("stop_x", ["name", "index"]),
                 ("stop_z", ["name", "index"]), ("houses_in_range", ["mode", "x", "z"])]),
         ("Leisure",
-            ["building_count", "covered_houses", "coverage", "happiness_bonus"],
+            ["building_count", "covered_houses", "coverage", "happiness_bonus", "needed"], // changed by spec 055 (AC-5)
             [("build", ["type", "x", "z"]), ("remove", ["x", "z"]), ("expand", ["type"]), ("contract", ["type"]), ("count", ["type"]),
                 ("cost", ["type"]), ("radius", ["type"]), ("houses_in_range", ["type", "x", "z"])]),
         ("Environment",
@@ -240,11 +242,11 @@ public class ModuleDescriptionTests
         // So the check cannot pass on a short list: spec 006 M1 has 33 variables, spec 016 adds 3, spec 017 adds 4, spec 018 adds 2,
         // spec 019 adds 1, spec 033 adds 1, spec 035 adds 16 (2 prices, 14 Utilities variables), spec 037 adds 6, spec 039
         // adds 7 (office_tax_rate and the 6 of Offices) spec 040 adds 14 (Security), spec 041 adds 12 (Emergency) and spec 043
-        // adds 10 (Education) (AC-1 checks which). Restated by spec 045: Transport adds 9. Restated by spec 046: Leisure adds 4. Restated by spec 047: Environment adds 10. Restated by spec 048: Tourism adds 16. Restated by spec 049: NaturalEvents adds 6. Restated by spec 050: Economy adds its 3 export prices. Restated by spec 051: ForeignEvents adds 5. Restated by spec 052: InternalEvents adds 8.
+        // adds 10 (Education) (AC-1 checks which). Restated by spec 045: Transport adds 9. Restated by spec 046: Leisure adds 4. Restated by spec 047: Environment adds 10. Restated by spec 048: Tourism adds 16. Restated by spec 049: NaturalEvents adds 6. Restated by spec 050: Economy adds its 3 export prices. Restated by spec 051: ForeignEvents adds 5. Restated by spec 052: InternalEvents adds 8. Changed by spec 055: needs, next_need_at, five needed and three happiness_bonus add 10.
         var count = all.Sum(module => module.Variables.Count);
-        if (count != 170)
+        if (count != 180)
         {
-            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019, 033, 035, 037, 039, 040, 041, 043, 045, 046, 047, 048, 049, 050, 051 and 052 have 170.");
+            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019, 033, 035, 037, 039, 040, 041, 043, 045, 046, 047, 048, 049, 050, 051, 052 and 055 have 180.");
         }
 
         foreach (var module in all)

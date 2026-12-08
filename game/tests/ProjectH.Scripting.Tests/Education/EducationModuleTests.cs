@@ -166,7 +166,8 @@ public class EducationModuleTests
         var education = CityModules.All.SingleOrDefault(module => module.Name == "Education");
         Assert.True(education is not null, "CityModules.All has no module Education.");
 
-        Assert.Equal(EducationScript.Variables, education.Variables.ToArray());
+        // Changed by spec 055 (AC-5): its variables as before, followed by happiness_bonus.
+        Assert.Equal([.. EducationScript.Variables, "happiness_bonus"], education.Variables.ToArray());
     }
 
     /// <summary>Restated by spec 056 (A1, AC-19): build_school takes an optional cell after the level, (level, x?, z?).</summary>

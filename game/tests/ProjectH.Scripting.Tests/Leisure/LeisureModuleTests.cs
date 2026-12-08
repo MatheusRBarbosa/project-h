@@ -66,7 +66,7 @@ internal static class LeisureScript
     public const double Upkeep = 20;
     public const int Radius = 5;
     public const double UtilityPerPlace = 3;
-    public const double MaxBonus = 10;
+    public const double MaxBonus = 20; // changed by spec 055 (table F, D-112): was 10
 
     /// <summary>"20 houses ... which the grid places on the first 20 cells of the fill order", as the criteria list them.</summary>
     public static readonly GridCell[] TwentyHouses =
@@ -149,7 +149,8 @@ public class LeisureModuleTests
         var leisure = CityModules.All.SingleOrDefault(module => module.Name == "Leisure");
         Assert.True(leisure is not null, "CityModules.All has no module Leisure.");
 
-        Assert.Equal(LeisureScript.Variables, leisure.Variables.ToArray());
+        // Changed by spec 055 (AC-5): its variables as before, followed by needed.
+        Assert.Equal([.. LeisureScript.Variables, "needed"], leisure.Variables.ToArray());
     }
 
     [Fact]
@@ -790,7 +791,8 @@ public class LeisureDescriptionTests
         ("building_count", "Number of parks, sports courts and plazas together."),
         ("covered_houses", "Houses within reach of at least one park, sports court or plaza."),
         ("coverage", "Percentage of the city's houses near a leisure place, from 0 to 100."),
-        ("happiness_bonus", "Happiness points leisure added this month."),
+        ("happiness_bonus", "Happiness points leisure added this month; below 0 when houses lack it. 0 until people expect leisure."), // changed by spec 055 (E4)
+        ("needed", "True once people expect leisure: from 1200 inhabitants. Then houses near a park, sports court or plaza raise happiness."), // spec 055 (E4)
         ("build", "Builds a place of the type on grid cell (x, z), from -20 to 20. Returns false if the cell is taken or money is short."),
         ("remove", "Removes the park, sports court or plaza on the grid cell (x, z). Returns false if there is none there."),
         ("expand", "Builds a place of the type where it reaches the most houses with no leisure. Returns false if none or money is short."),
@@ -839,7 +841,7 @@ public class LeisureDescriptionTests
     [Fact]
     public void AC31_table_E4_has_a_row_for_every_member_of_AC1()
         => Assert.Equal(
-            LeisureScript.Variables.Concat(LeisureScript.MethodNames).Order(StringComparer.Ordinal),
+            LeisureScript.Variables.Append("needed").Concat(LeisureScript.MethodNames).Order(StringComparer.Ordinal), // changed by spec 055 (AC-5, E4): needed
             ModuleTexts.Where(row => row.Member != "").Select(row => row.Member).Order(StringComparer.Ordinal));
 
     /// <summary>Spec 009's limit, on the texts the implementation returns: one line, at most 120 characters.</summary>
@@ -887,7 +889,7 @@ public class LeisureTuningTests
         { "UtilityPerPark", 3 },
         { "UtilityPerSportsCourt", 3 },
         { "UtilityPerPlaza", 3 },
-        { "LeisureMaxBonus", 10 },
+        { "LeisureMaxBonus", 20 }, // changed by spec 055 (table F, D-112): was 10
     };
 
     /// <summary>Read by name, so the test compiles before the constants exist and names the missing ones.</summary>

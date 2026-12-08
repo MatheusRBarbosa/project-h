@@ -129,7 +129,8 @@ const INT_MAX := 2147483647
 ## last among the variables of Housing, Commercial, Industry and Health; it is not a value of the city (B5), so it shows
 ## the module's build cost.
 const SECTION_TEXTS := {
-	"Population": ["count", "0", "growth", "0", "happiness", "0", "employment_rate", "0"],
+	# Spec 055 (AC-5, E3): needs are no inspector property (A4), so they are a new city's: 0 and 150.
+	"Population": ["count", "0", "growth", "0", "happiness", "0", "employment_rate", "0", "needs", "0", "next_need_at", "150"],
 	"Economy": ["budget", "0", "income", "0", "expenses", "0", "profit", "0", "housing_tax_rate", "0",
 			"commercial_tax_rate", "0", "industry_tax_rate", "0", "office_tax_rate", "0", "tax_revenue", "0", "maintenance_cost", "0",
 			"utility_import_price", "0", "utility_export_price", "0",
@@ -148,7 +149,7 @@ const SECTION_TEXTS := {
 			"tier_demand(tier)", "cost(tier)"],
 	"Health": ["demand", "0", "capacity", "0", "building_count", "0", "staff_count", "0", "waiting_time", "0",
 			"unattended_patients", "0", "budget", "0", "operational_cost", "0", "rooms", "0", "treatment_rate", "0",
-			"build_cost", "3000",
+			"build_cost", "3000", "needed", "false", "happiness_bonus", "0", # spec 055
 			# Spec 056 D1: the optional cell of A1's build methods, shown with "?".
 			"expand(x?, z?)", "contract()", "hire_staff()", "fire_staff()"],
 	# Spec 033 D1, AC-22.
@@ -161,7 +162,8 @@ const SECTION_TEXTS := {
 			"build_plant(x?, z?)", "remove_plant()", "buy(amount)", "set_surplus(mode)"], # spec 056 D1: build_plant(x?, z?)
 	# Spec 037 E1, AC-26: a new city's values (B2): tower_cost and tower_radius are the constants 800 and 5.
 	"Telecom": ["tower_count", "0", "tower_cost", "800", "tower_radius", "5", "covered_houses", "0", "coverage", "0",
-			"happiness_bonus", "0", "expand()", "contract()", "build_tower(x, z)", "remove_tower(x, z)",
+			"happiness_bonus", "0", "needed", "false", # spec 055
+			"expand()", "contract()", "build_tower(x, z)", "remove_tower(x, z)",
 			"houses_in_range(x, z)"], # spec 056 C1, D1
 	# Spec 039 G2, AC-21: a new city's values (A2): build_cost is the constant 2500. Economy shows office_tax_rate (D1).
 	"Offices": ["demand", "0", "capacity", "0", "building_count", "0", "jobs", "0", "revenue", "0", "build_cost", "2500",
@@ -169,7 +171,7 @@ const SECTION_TEXTS := {
 	# Spec 040 G3, AC-28: a new city's values (A2): build_cost and prison_cost are the constants 2500 and 4000.
 	"Security": ["crime", "0", "capacity", "0", "building_count", "0", "staff_count", "0", "car_count", "0", "cars_on_duty", "0",
 			"prison_count", "0", "prison_places", "0", "prisoners", "0", "arrests", "0", "let_go", "0", "operational_cost", "0",
-			"build_cost", "2500", "prison_cost", "4000",
+			"build_cost", "2500", "prison_cost", "4000", "needed", "false", "happiness_bonus", "0", # spec 055
 			"expand(x?, z?)", "contract()", "hire_staff()", "fire_staff()", "build_prison(x?, z?)", "remove_prison()"], # spec 056 D1
 	# Spec 041 G4, AC-26: a new city's values (A2): build_cost is the constant 2500.
 	"Emergency": ["capacity", "0", "building_count", "0", "staff_count", "0", "truck_count", "0", "trucks_on_duty", "0",
@@ -180,17 +182,18 @@ const SECTION_TEXTS := {
 	# Spec 043 E3, AC-26: a new city's values, every one 0 (B4).
 	"Education": ["education_level", "0", "uneducated", "0", "basic_educated", "0", "middle_educated", "0", "advanced_educated", "0",
 			"capacity", "0", "building_count", "0", "staff_count", "0", "graduates", "0", "operational_cost", "0",
+			"happiness_bonus", "0", # spec 055
 			"build_school(level, x?, z?)", "remove_school(level)", # spec 056 D1: build_school(level, x?, z?)
 			 "hire_staff(level)", "fire_staff(level)", "schools(level)", "seats(level)",
 			"students(level)", "teachers(level)", "school_cost(level)"],
 	# Spec 045 E1, AC-28: a new city's values (B4): every one 0 but the four constants 200, 2000, 3 and 6.
 	"Transport": ["line_count", "0", "stop_count", "0", "bus_stop_cost", "200", "metro_station_cost", "2000", "bus_stop_radius", "3",
-			"metro_station_radius", "6", "covered_houses", "0", "coverage", "0", "happiness_bonus", "0",
+			"metro_station_radius", "6", "covered_houses", "0", "coverage", "0", "happiness_bonus", "0", "needed", "false", # spec 055
 			"create_line(name, mode)", "remove_line(name)", "add_stop(name, x, z)", "remove_stop(name, x, z)", "line_name(index)",
 			"line_mode(name)", "line_stop_count(name)", "stop_x(name, index)", "stop_z(name, index)",
 			"houses_in_range(mode, x, z)"], # spec 056 C1, D1
 	# Spec 046 E1, AC-28: a new city's values (B3): every one 0.
-	"Leisure": ["building_count", "0", "covered_houses", "0", "coverage", "0", "happiness_bonus", "0",
+	"Leisure": ["building_count", "0", "covered_houses", "0", "coverage", "0", "happiness_bonus", "0", "needed", "false", # spec 055
 			"build(type, x, z)", "remove(x, z)", "expand(type)", "contract(type)", "count(type)", "cost(type)", "radius(type)",
 			"houses_in_range(type, x, z)"], # spec 056 C1, D1
 	# Spec 047 D1, AC-13: a new city's values (A3): the qualities 100 (pollution is no property, so setting every value to 0
@@ -218,9 +221,10 @@ const SECTION_TEXTS := {
 ## spec 016, plus build_cost for Housing, Commercial, Industry and Health from spec 017, plus rooms and treatment_rate
 ## for Health from spec 018, plus availability for Housing from spec 019): the first 2 x that many labels of a section are name, value, name, value ...; the labels
 ## after them are methods.
-const VARIABLE_COUNT := {"Population": 4, "Economy": 15, "Housing": 5, "Commercial": 7, "Industry": 7, "Health": 11, "Administration": 1,
-		"Utilities": 14, "Telecom": 6, "Offices": 6, "Security": 14, "Emergency": 12, "Education": 10,
-		"Transport": 9, "Leisure": 4, "Environment": 10, "Tourism": 16, "NaturalEvents": 6, "ForeignEvents": 5,
+## Changed by spec 055 (AC-5): Population 6, Health 13, Telecom 7, Security 16, Education 11, Transport 10, Leisure 5.
+const VARIABLE_COUNT := {"Population": 6, "Economy": 15, "Housing": 5, "Commercial": 7, "Industry": 7, "Health": 13, "Administration": 1,
+		"Utilities": 14, "Telecom": 7, "Offices": 6, "Security": 16, "Emergency": 12, "Education": 11,
+		"Transport": 10, "Leisure": 5, "Environment": 10, "Tourism": 16, "NaturalEvents": 6, "ForeignEvents": 5,
 		"InternalEvents": 8}
 
 ## The city of spec 006 AC-1, as the node's properties.

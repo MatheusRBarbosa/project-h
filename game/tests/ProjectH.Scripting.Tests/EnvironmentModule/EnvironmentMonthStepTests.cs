@@ -53,6 +53,17 @@ public class EnvironmentMonthStepTests
             city.Economy.Budget = budget;
         });
 
+    /// <summary>
+    /// Spec 055 (C1, C3, its note for the qa-agent): below 150 people nobody falls ill until the host sets the health need
+    /// (month count 6); the cities of 100 people whose patients a criterion counts set it.
+    /// </summary>
+    private static CityState NeedHealth(CityState city)
+    {
+        city.Needs.Health = true;
+        city.Needs.HealthMonths = 6;
+        return city;
+    }
+
     /// <summary>One Step with <paramref name="ordered"/> utility bought before it (null: nothing ordered).</summary>
     private static ScriptedRandom Step(CityState city, double? ordered, params int[] draws)
     {
@@ -420,7 +431,7 @@ public class EnvironmentMonthStepTests
     [Fact]
     public void AC10_B2_with_clean_air_and_water_the_demand_is_the_draw()
     {
-        var city = CityOf(people: 100, houses: 20);
+        var city = NeedHealth(CityOf(people: 100, houses: 20)); // changed by spec 055: the health need
 
         var random = Step(city, ordered: 20, 4);
 
@@ -436,7 +447,7 @@ public class EnvironmentMonthStepTests
     [Fact]
     public void AC10_B1_the_bonus_is_worked_out_from_the_new_qualities()
     {
-        var city = CityOf(people: 100, houses: 20);
+        var city = NeedHealth(CityOf(people: 100, houses: 20)); // changed by spec 055: the health need
         city.Environment.AirPollution = 60;
 
         Step(city, ordered: 20, 1);
@@ -454,7 +465,7 @@ public class EnvironmentMonthStepTests
     [Fact]
     public void AC11_the_limit_still_holds()
     {
-        var city = CityOf(people: 100, houses: 20, workshops: 40);
+        var city = NeedHealth(CityOf(people: 100, houses: 20, workshops: 40)); // changed by spec 055: the health need
         city.Environment.AirPollution = 100;
         city.Environment.WaterPollution = 100;
         city.Health.Queue.AddRange(Enumerable.Repeat(new Patient(1, 0), 98));
