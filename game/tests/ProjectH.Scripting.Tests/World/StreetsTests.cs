@@ -519,7 +519,7 @@ public class StreetsTests
     [Fact]
     public void AC15_CityModules_All_lists_the_same_six_modules_as_before_then_Administration()
         => Assert.Equal(
-            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education"],
+            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education", "Transport"], // restated by spec 045 (B1): Transport fourteenth
             CityModules.All.Select(module => module.Name).ToArray());
 
     [Fact]

@@ -37,12 +37,12 @@ const SCROLLING_AT_BIG: Array[String] = ["Economy", "Emergency"]
 const STARTING_VALUES := {"Economy": {"budget": "10000"}, "Emergency": {"build_cost": "2500"}}
 
 const EMERGENCY_BOX_CHECKS: Array[String] = [
-	"AC26_at_1920_by_1080_thirteen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3",
-	"AC26_at_1920_by_1080_all_thirteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
+	"AC26_at_1920_by_1080_fourteen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3",
+	"AC26_at_1920_by_1080_all_fourteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
 	"AC26_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC26_at_1920_by_1080_scrolled_to_its_end_Emergency_shows_build_cost_fully_inside_its_scroll_area_and_the_title_at_the_top",
-	"AC26_at_1152_by_648_thirteen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3",
-	"AC26_at_1152_by_648_all_thirteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
+	"AC26_at_1152_by_648_fourteen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3",
+	"AC26_at_1152_by_648_all_fourteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
 	"AC26_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC26_at_1152_by_648_scrolled_to_its_end_Emergency_shows_build_cost_fully_inside_its_scroll_area_and_the_title_at_the_top",
 	"AC33_at_1920_by_1080_Economy_and_Emergency_show_their_vertical_scroll_bars",
@@ -76,11 +76,11 @@ func _run_all() -> void:
 	quit(1 if _failed > 0 else 0)
 
 
-func AC26_at_1920_by_1080_thirteen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3() -> void:
+func AC26_at_1920_by_1080_fourteen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3() -> void:
 	await _expect_twelfth_box(BIG)
 
 
-func AC26_at_1920_by_1080_all_thirteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
+func AC26_at_1920_by_1080_all_fourteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
 	await _expect_eleven_then(BIG, "g3a")
 
 
@@ -92,11 +92,11 @@ func AC26_at_1920_by_1080_scrolled_to_its_end_Emergency_shows_build_cost_fully_i
 	await _expect_emergency_scrolled_to_its_end(BIG)
 
 
-func AC26_at_1152_by_648_thirteen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3() -> void:
+func AC26_at_1152_by_648_fourteen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3() -> void:
 	await _expect_twelfth_box(SMALL)
 
 
-func AC26_at_1152_by_648_all_thirteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
+func AC26_at_1152_by_648_all_fourteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
 	await _expect_eleven_then(SMALL, "g3a")
 
 
@@ -148,21 +148,22 @@ func AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full() -> voi
 # --- AC-26 ---------------------------------------------------------------------------------------------
 
 ## G4: twelve boxes, the eleven of today in their order then Emergency; Emergency in the third column of the fourth row,
-## beside Security and under Telecom, 8 units from the window's right and bottom edges. Restated by spec 043 (E3): thirteen
+## beside Security and under Telecom, 8 units from the window's right and bottom edges. Restated by spec 043 (E3): fourteen
 ## boxes, Education after Emergency on a fifth row, so Emergency ends 8 units above that row, not above the bottom edge.
+## Restated by spec 045 (E2, AC-29, D-167): fourteen boxes; Transport is the fourteenth, in the middle of the fifth row.
 func _expect_twelfth_box(window: Vector2i) -> void:
 	var sandbox: Control = await _boxes_sandbox(window)
 	if sandbox == null:
 		return
 	var boxes := _boxes(sandbox)
-	expect_eq(boxes.size(), 13, "In a %d x %d window, the boxes under %%ModuleBoxes" % [window.x, window.y])
-	if boxes.size() != 13:
+	expect_eq(boxes.size(), 14, "In a %d x %d window, the boxes under %%ModuleBoxes" % [window.x, window.y])
+	if boxes.size() != 14:
 		return
 	var titles: Array[String] = []
 	for box in boxes:
 		titles.append(_title_of(box))
 	expect_eq(titles, ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities",
-			"Telecom", "Offices", "Security", "Emergency", "Education"] as Array[String], "In a %d x %d window, the titles of the boxes in tree order" % [window.x, window.y])
+			"Telecom", "Offices", "Security", "Emergency", "Education", "Transport"] as Array[String], "In a %d x %d window, the titles of the boxes in tree order" % [window.x, window.y])
 	var area := sandbox.get_global_rect()
 	var width := (area.size.x - 4 * GAP) / 3.0
 	var height := (area.size.y - TOP_BAND - 5 * GAP) / 5.0
@@ -216,7 +217,7 @@ func _expect_emergency_scrolled_to_its_end(window: Vector2i) -> void:
 # --- AC-33 ---------------------------------------------------------------------------------------------
 
 ## "In the sandbox with the starting city": a new copy of the sandbox laid out in `window`, its own %City as the scene has
-## it, the boxes refreshed. Null, with the problem reported, when it cannot be made or there are not thirteen boxes
+## it, the boxes refreshed. Null, with the problem reported, when it cannot be made or there are not fourteen boxes
 ## (restated by spec 043).
 func _starting_sandbox(window: Vector2i) -> Control:
 	var sandbox: Control = await _fit_sandbox(window)

@@ -728,9 +728,10 @@ func AC24_all_texts_on_screen_are_unchanged() -> void:
 		# has Run and Apply, and at launch the sample is applied, so Apply reads Stop. Spec 033 D1: a seventh section,
 		# Administration. Spec 035 F2: an eighth, Utilities. Spec 037 E1: a ninth, Telecom. Spec 039 G2: a tenth, Offices.
 		# Spec 040 G3: an eleventh, Security. Spec 041 G4: a twelfth, Emergency. Spec 043 E3: a thirteenth, Education.
+		# Spec 045 E1: a fourteenth, Transport.
 		expect_eq(_texts_shown(editor),
 				["Administration", "Commercial", "Console", "Economy", "Education", "Emergency", "Files", "Health", "Housing", "Industry", "Modules", "Offices", "Population", "Run",
-				"Security", "Stop", "Telecom", "Utilities", "main.ai", "main.ai"] as Array[String],
+				"Security", "Stop", "Telecom", "Transport", "Utilities", "main.ai", "main.ai"] as Array[String],
 				"Texts on the code editor screen (sorted; the code and the console output left out)")
 
 

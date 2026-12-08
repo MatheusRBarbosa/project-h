@@ -154,7 +154,7 @@ public class EmergencyModuleTests
     [Fact]
     public void AC1_CityModules_All_lists_the_eleven_modules_as_before_then_Emergency()
         => Assert.Equal(
-            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education"],
+            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education", "Transport"], // restated by spec 045 (B1): Transport fourteenth
             CityModules.All.Select(module => module.Name).ToArray());
 
     [Fact]

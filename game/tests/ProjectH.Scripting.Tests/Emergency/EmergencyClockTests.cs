@@ -918,6 +918,10 @@ public class EmergencyClockTruckTests
 }
 
 /// <summary>Spec 042 "Happiness" (AC-15, AC-16) and section D.</summary>
+/// <summary>
+/// Restated by spec 045 (C2, D-096): happiness also subtracts TransportMaxBonus (5) and adds Transport.happiness_bonus;
+/// these cities have no transport line, so every happiness here is 5 lower than spec 042 states (90 with no fire).
+/// </summary>
 public class EmergencyClockHappinessTests
 {
     /// <summary>AC-15's city: 0 people, 20 houses on the grid, no station, no towers.</summary>
@@ -944,7 +948,7 @@ public class EmergencyClockHappinessTests
 
         simulation.Advance(city, 1.0);
         Step(simulation, city);
-        Assert.Equal(93, city.Population.Happiness, 3);
+        Assert.Equal(88, city.Population.Happiness, 3);
 
         simulation.Advance(city, 2.0);
         Assert.Equal("0 1", $"{EmergencyScript.Reads(city, "incidents")} {EmergencyScript.Reads(city, "houses_lost")}");
@@ -956,7 +960,7 @@ public class EmergencyClockHappinessTests
             happiness.Add(Math.Round(city.Population.Happiness, 3));
         }
 
-        Assert.Equal([90.0, 90.0, 90.0, 95.0], happiness);
+        Assert.Equal([85.0, 85.0, 85.0, 90.0], happiness);
     }
 
     [Fact]
@@ -972,14 +976,14 @@ public class EmergencyClockHappinessTests
 
         simulation.Advance(city, 1.0);
         Step(simulation, city);
-        Assert.Equal(85, city.Population.Happiness, 3);
+        Assert.Equal(80, city.Population.Happiness, 3);
         simulation.Advance(city, 2.0);
         Assert.Equal("0 5", $"{EmergencyScript.Reads(city, "incidents")} {EmergencyScript.Reads(city, "houses_lost")}");
         FireClock.Fire(city, 1, 1, 6);
 
         Step(simulation, city);
 
-        Assert.Equal(75, city.Population.Happiness, 3);
+        Assert.Equal(70, city.Population.Happiness, 3);
         Assert.Equal("1", EmergencyScript.Reads(city, "fires"));
     }
 
@@ -998,7 +1002,7 @@ public class EmergencyClockHappinessTests
 
         Step(simulation, city);
 
-        Assert.Equal(88, city.Population.Happiness, 3);
+        Assert.Equal(83, city.Population.Happiness, 3);
     }
 
     /// <summary>D3: item F puts the month's houses_lost into the history before it resets it, so a value the host set counts too.</summary>
@@ -1016,7 +1020,7 @@ public class EmergencyClockHappinessTests
             happiness.Add(Math.Round(city.Population.Happiness, 3));
         }
 
-        Assert.Equal([85.0, 85.0, 85.0, 95.0], happiness);
+        Assert.Equal([80.0, 80.0, 80.0, 90.0], happiness);
     }
 }
 

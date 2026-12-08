@@ -46,12 +46,17 @@ const VARIABLES := {
 	# Spec 043 B1, E3: the thirteenth section, as a new CityState has it (every value 0, B4).
 	"Education": ["education_level", "uneducated", "basic_educated", "middle_educated", "advanced_educated", "capacity",
 			"building_count", "staff_count", "graduates", "operational_cost"],
+	# Spec 045 B1, E1: the fourteenth section, as a new CityState has it (B4: 0 but the four constants).
+	"Transport": ["line_count", "stop_count", "bus_stop_cost", "metro_station_cost", "bus_stop_radius", "metro_station_radius",
+			"covered_houses", "coverage", "happiness_bonus"],
 }
 
 ## Spec 035 A2: the Utilities values of a new CityState that are not 0 (plant_cost is the constant UtilityPlantCost).
 ## Spec 037 B2: and Telecom's two constants, tower_cost (TelecomTowerCost) and tower_radius (TelecomRadius).
 const NOT_ZERO_TEXTS := {"plant_cost": "2000", "surplus_mode": "SurplusMode.WASTE", "self_supplied": "false",
-		"tower_cost": "800", "tower_radius": "5", "prison_cost": "4000"}
+		"tower_cost": "800", "tower_radius": "5", "prison_cost": "4000",
+		# Spec 045 B4: Transport's four constants.
+		"bus_stop_cost": "200", "metro_station_cost": "2000", "bus_stop_radius": "3", "metro_station_radius": "6"}
 
 ## Spec 017 B2, B5: build_cost is not a value of the city; it is always the module's build cost, with or without a city.
 ## Spec 039 A2: and Offices' OfficeCost. Spec 040 A2: and Security's StationCost (prison_cost 4000 is in NOT_ZERO_TEXTS).

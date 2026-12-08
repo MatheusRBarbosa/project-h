@@ -90,7 +90,10 @@ public class EducationGameTests
     public void The_education_checks_print_no_script_error() => AdministrationGameTests.NoScriptError(CheckScript);
 }
 
-/// <summary>Spec 043 AC-26, the sandbox part. Every test is one check of <c>game/tests/godot/spec043_sandbox_boxes.gd</c>.</summary>
+/// <summary>
+/// Spec 043 AC-26, the sandbox part. Every test is one check of <c>game/tests/godot/spec043_sandbox_boxes.gd</c>. Restated
+/// by spec 045 (E2, AC-29): fourteen boxes, Transport beside Education on the fifth row, whose third cell stays empty.
+/// </summary>
 [Collection("Godot")]
 [Trait("Category", "Godot")]
 public class EducationSandboxBoxesTests
@@ -99,22 +102,22 @@ public class EducationSandboxBoxesTests
 
     private static void Check([CallerMemberName] string check = "") => GodotChecks.Of(CheckScript).ShouldPass(check);
 
-    [Fact] public void AC26_at_1920_by_1080_thirteen_boxes_in_tree_order_the_twelve_of_today_then_Education_alone_at_row_5_column_1() => Check();
-    [Fact] public void AC26_at_1920_by_1080_all_thirteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window() => Check();
+    [Fact] public void AC26_at_1920_by_1080_fourteen_boxes_in_tree_order_Education_thirteenth_at_row_5_column_1() => Check();
+    [Fact] public void AC26_at_1920_by_1080_all_fourteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window() => Check();
     [Fact] public void AC26_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling() => Check();
     [Fact] public void AC26_at_1920_by_1080_the_rows_of_every_box_are_4_units_apart() => Check();
     [Fact] public void AC26_at_1920_by_1080_scrolled_to_its_end_Education_shows_operational_cost_fully_inside_its_scroll_area_and_the_title_at_the_top() => Check();
-    [Fact] public void AC26_at_1152_by_648_thirteen_boxes_in_tree_order_the_twelve_of_today_then_Education_alone_at_row_5_column_1() => Check();
-    [Fact] public void AC26_at_1152_by_648_all_thirteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window() => Check();
+    [Fact] public void AC26_at_1152_by_648_fourteen_boxes_in_tree_order_Education_thirteenth_at_row_5_column_1() => Check();
+    [Fact] public void AC26_at_1152_by_648_all_fourteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window() => Check();
     [Fact] public void AC26_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling() => Check();
     [Fact] public void AC26_at_1152_by_648_the_rows_of_every_box_are_4_units_apart() => Check();
     [Fact] public void AC26_at_1152_by_648_scrolled_to_its_end_Education_shows_operational_cost_fully_inside_its_scroll_area_and_the_title_at_the_top() => Check();
-    [Fact] public void AC26_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_thirteen_boxes_ends_4_units_left_of_it() => Check();
-    [Fact] public void AC26_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_thirteen_boxes_ends_within_1_unit_of_the_edge() => Check();
-    [Fact] public void AC26_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_thirteen_boxes() => Check();
-    [Fact] public void AC26_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_thirteen_boxes_ends_4_units_left_of_it() => Check();
-    [Fact] public void AC26_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_thirteen_boxes_ends_within_1_unit_of_the_edge() => Check();
-    [Fact] public void AC26_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_thirteen_boxes() => Check();
+    [Fact] public void AC26_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_fourteen_boxes_ends_4_units_left_of_it() => Check();
+    [Fact] public void AC26_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_fourteen_boxes_ends_within_1_unit_of_the_edge() => Check();
+    [Fact] public void AC26_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_fourteen_boxes() => Check();
+    [Fact] public void AC26_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_fourteen_boxes_ends_4_units_left_of_it() => Check();
+    [Fact] public void AC26_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_fourteen_boxes_ends_within_1_unit_of_the_edge() => Check();
+    [Fact] public void AC26_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_fourteen_boxes() => Check();
 
     /// <summary>A check added to the script without a test here would run and fail unseen.</summary>
     [Fact]

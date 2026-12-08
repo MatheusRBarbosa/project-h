@@ -10,6 +10,11 @@ namespace ProjectH.Scripting.Tests.Telecom;
 /// a scripted random source (here always the lower limit: health demand 1 %, every patient needs 1 care point). Towers are
 /// built by script (<see cref="TelecomScript.BuildTowers"/>) before the Step; every value not named is 0. Money and
 /// percentages are compared within 0.001.
+/// Restated by spec 045 (C2, D-096, its note for the qa-agent): happiness also subtracts TransportMaxBonus (5) and adds
+/// Transport.happiness_bonus; these cities have no transport line, so every happiness here is 5 lower (96 → 91,
+/// 97.5 → 92.5, 95 → 90, 100 → 95, 84 → 79) unless clamped at 0. The C3 growth test gets a bus line on corners (0, 0) and
+/// (1, 0) in both of its cities (coverage 100, 2 more units of utility ordered), so it shows signal changing growth with
+/// the same numbers as before spec 045.
 /// </summary>
 public class TelecomMonthStepTests
 {
@@ -107,7 +112,7 @@ public class TelecomMonthStepTests
             .Number("Utilities.Supply (setup)", city.Utilities.Supply, 100)
             .Number("Telecom.Coverage (setup)", city.Telecom.Coverage, 20)
             .Number("Telecom.HappinessBonus (5 x 20 / 100 x 100 / 100)", city.Telecom.HappinessBonus, 1)
-            .Number("Population.Happiness (100 - 5 + 1)", city.Population.Happiness, 96)
+            .Number("Population.Happiness (100 - 5 + 1 - 5, spec 045: no line)", city.Population.Happiness, 91)
             .Check();
         Assert.Equal("1", CityModules.ReadText(city, "Telecom", "happiness_bonus"));
     }
@@ -128,14 +133,14 @@ public class TelecomMonthStepTests
             .Number("Utilities.Supply (setup)", city.Utilities.Supply, 50)
             .Number("Telecom.Coverage (setup)", city.Telecom.Coverage, 100)
             .Number("Telecom.HappinessBonus (5 x 100 / 100 x 50 / 100)", city.Telecom.HappinessBonus, 2.5)
-            .Number("Population.Happiness (100 - 5 + 2.5)", city.Population.Happiness, 97.5)
+            .Number("Population.Happiness (100 - 5 + 2.5 - 5, spec 045: no line)", city.Population.Happiness, 92.5)
             .Check();
     }
 
     // ---- AC-21 ----
 
     [Fact]
-    public void AC21_with_no_tower_the_bonus_is_0_and_happiness_95()
+    public void AC21_with_no_tower_the_bonus_is_0_and_happiness_90_restated_by_045()
     {
         var city = WithTowers(20);
         city.Utilities.Ordered = 20;
@@ -144,12 +149,12 @@ public class TelecomMonthStepTests
 
         new Expect("0 people, 20 houses, no tower, ordered 20, after Step")
             .Number("Telecom.HappinessBonus", city.Telecom.HappinessBonus, 0)
-            .Number("Population.Happiness", city.Population.Happiness, 95)
+            .Number("Population.Happiness (100 - 5 - 5, spec 045: no line)", city.Population.Happiness, 90)
             .Check();
     }
 
     [Fact]
-    public void AC21_with_full_coverage_and_supply_100_happiness_is_100()
+    public void AC21_with_full_coverage_and_supply_100_happiness_is_95_restated_by_045()
     {
         var city = WithTowers(20, new GridCell(1, 2));
         city.Utilities.Ordered = 22;
@@ -158,7 +163,7 @@ public class TelecomMonthStepTests
 
         new Expect("0 people, 20 houses, a tower on (1, 2), ordered 22, after Step")
             .Number("Telecom.HappinessBonus", city.Telecom.HappinessBonus, 5)
-            .Number("Population.Happiness", city.Population.Happiness, 100)
+            .Number("Population.Happiness (100 - 5 + 5 - 5, spec 045: no line)", city.Population.Happiness, 95)
             .Check();
     }
 
@@ -184,6 +189,7 @@ public class TelecomMonthStepTests
     public void AC21_C2_the_bonus_and_the_health_penalties_add_up()
     {
         // 100 people, no hospital: one new patient (1 %), waiting 1 month, queue share 1 %: 100 - 5 + 1 - 10 - 2 = 84.
+        // Restated by spec 045 (C2): no transport line, so 5 lower: 79.
         var city = WithTowers(20, new GridCell(6, 0));
         city.Population.Count = 100;
         city.Utilities.Ordered = 22;
@@ -194,11 +200,15 @@ public class TelecomMonthStepTests
             .Number("Health.WaitingTime (setup)", city.Health.WaitingTime, 1)
             .Number("Health.UnattendedPatients (setup)", city.Health.UnattendedPatients, 1)
             .Number("Telecom.HappinessBonus", city.Telecom.HappinessBonus, 1)
-            .Number("Population.Happiness (100 - 5 + 1 - 10 x 1 - 2 x 1)", city.Population.Happiness, 84)
+            .Number("Population.Happiness (100 - 5 + 1 - 5 - 10 x 1 - 2 x 1)", city.Population.Happiness, 79)
             .Check();
     }
 
-    /// <summary>C3 and C6: growth (M10) reads this month's happiness, so signal nudges growth.</summary>
+    /// <summary>
+    /// C3 and C6: growth (M10) reads this month's happiness, so signal nudges growth. Restated by spec 045 (its note for the
+    /// qa-agent): both cities get a bus line on corners (0, 0) and (1, 0) (coverage 100, its 2 units of utility ordered), so
+    /// the transport bonus gives back the 5 points spec 045 C2 takes and the numbers are those of before spec 045.
+    /// </summary>
     [Fact]
     public void AC21_C3_signal_nudges_growth()
     {
@@ -208,10 +218,18 @@ public class TelecomMonthStepTests
         CityState Make(bool tower)
         {
             var city = tower ? WithTowers(20, new GridCell(1, 2)) : WithTowers(20);
+            Script.Run(
+                    Script.Listing(
+                        "import Transport",
+                        "print(Transport.create_line(\"Azul\", TransportMode.BUS))",
+                        "print(Transport.add_stop(\"Azul\", 0, 0), Transport.add_stop(\"Azul\", 1, 0), Transport.coverage)"),
+                    Tests.City.Options(city),
+                    "045 restates 037 C3: a bus line on (0, 0) and (1, 0)")
+                .ShouldSucceedPrinting("true", "true true 100");
             city.Population.Count = 100;
             city.Health.BuildingCount = 1;
             city.Health.StaffCount = 5;
-            city.Utilities.Ordered = 20 + 10 + (tower ? 2 : 0);
+            city.Utilities.Ordered = 20 + 10 + 2 + (tower ? 2 : 0);
             return Step(city);
         }
 

@@ -42,8 +42,9 @@ const TOGGLE_ACTION := "toggle_code_editor"
 ## Spec 041 A1, G4 adds Emergency twelfth; G3 gives it three inspector properties, EmergencyCapacity, EmergencyBuildingCount
 ## and EmergencyStaffCount.
 ## Spec 043 B1, E3 adds Education thirteenth; E2 gives it seven inspector properties, EducationCapacity and the six counts.
+## Spec 045 B1, E2 adds Transport fourteenth, with no inspector property (B7).
 const MODULES: Array[String] = ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities",
-		"Telecom", "Offices", "Security", "Emergency", "Education"]
+		"Telecom", "Offices", "Security", "Emergency", "Education", "Transport"]
 const VARIABLES := {
 	"Population": ["count", "growth", "happiness", "employment_rate"],
 	"Economy": ["budget", "income", "expenses", "profit", "housing_tax_rate", "commercial_tax_rate", "industry_tax_rate",
@@ -66,6 +67,9 @@ const VARIABLES := {
 	# Spec 043 B1, B4: Education thirteenth.
 	"Education": ["education_level", "uneducated", "basic_educated", "middle_educated", "advanced_educated", "capacity",
 			"building_count", "staff_count", "graduates", "operational_cost"],
+	# Spec 045 B1, B4: Transport fourteenth.
+	"Transport": ["line_count", "stop_count", "bus_stop_cost", "metro_station_cost", "bus_stop_radius", "metro_station_radius",
+			"covered_houses", "coverage", "happiness_bonus"],
 }
 
 ## Spec 040 A2: the Security values that are not 0 when every value of %City is 0: the prison cost (build_cost is below).
@@ -73,6 +77,9 @@ const SECURITY_NOT_ZERO_TEXTS := {"prison_cost": "4000"}
 
 ## Spec 037 B2: the Telecom values that are not 0 in a city with no tower: the two constants.
 const TELECOM_NOT_ZERO_TEXTS := {"tower_cost": "800", "tower_radius": "5"}
+
+## Spec 045 B4: the Transport values that are not 0 in a city with no line: the four constants.
+const TRANSPORT_NOT_ZERO_TEXTS := {"bus_stop_cost": "200", "metro_station_cost": "2000", "bus_stop_radius": "3", "metro_station_radius": "6"}
 
 ## Spec 035 A2: the Utilities values that are not 0 when every property of %City is 0 and no month has passed.
 const UTILITIES_NOT_ZERO_TEXTS := {"plant_cost": "2000", "surplus_mode": "SurplusMode.WASTE", "self_supplied": "false"}
@@ -168,6 +175,8 @@ const SPEC006_AC1_TEXTS := {
 	"Emergency": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "2500"],
 	# Spec 043: no school, no month step yet: every Education value is a new city's.
 	"Education": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0"],
+	# Spec 045: no line: every Transport value is a new city's, the four constants 200, 2000, 3 and 6.
+	"Transport": ["0", "0", "200", "2000", "3", "6", "0", "0", "0"],
 }
 
 ## AC-12: a value too long for its row, and its print form.
@@ -367,8 +376,8 @@ func AC5_after_the_run_the_housing_box_and_the_modules_panel_show_5_at_their_nex
 
 ## Restated by spec 033 (D2): seven boxes. Restated by spec 035 (F3): eight boxes. Restated by spec 037 (E2): nine.
 ## Restated by spec 039 (G3): ten. Restated by spec 040 (G4): eleven. Restated by spec 041 (G4): twelve. Restated by
-## spec 043 (E3): thirteen.
-func AC7_ModuleBoxes_has_exactly_thirteen_direct_children_each_a_PanelContainer() -> void:
+## spec 043 (E3): thirteen. Restated by spec 045 (E2): fourteen.
+func AC7_ModuleBoxes_has_exactly_fourteen_direct_children_each_a_PanelContainer() -> void:
 	var holder := _in_sandbox(open_sandbox(), "ModuleBoxes")
 	if holder == null:
 		return
@@ -377,10 +386,10 @@ func AC7_ModuleBoxes_has_exactly_thirteen_direct_children_each_a_PanelContainer(
 		kinds.append("%s (%s)" % [child.name, child.get_class()])
 		if not child is PanelContainer:
 			problem("%%ModuleBoxes has the direct child %s, a %s: every direct child is a box, a PanelContainer." % [child.name, child.get_class()])
-	expect_eq(holder.get_child_count(), 13, "Number of direct children of %%ModuleBoxes (%s)" % [kinds])
+	expect_eq(holder.get_child_count(), 14, "Number of direct children of %%ModuleBoxes (%s)" % [kinds])
 
 
-func AC7_thirteen_boxes_titled_like_the_modules_in_order() -> void:
+func AC7_fourteen_boxes_titled_like_the_modules_in_order() -> void:
 	var sandbox := open_sandbox()
 	if _in_sandbox(sandbox, "ModuleBoxes") == null:
 		return
@@ -597,15 +606,16 @@ func AC14_values_are_jetbrains_mono_regular_13_secondary_and_right_aligned() -> 
 ## Restated by spec 041 (G4, AC-26): twelve boxes, Emergency at the right of the fourth row, so four full rows.
 ## Restated by spec 043 (E3, AC-26, D-167): thirteen boxes in five rows, Education alone at the left of the fifth; the rows
 ## share the height equally (a fifth of what the top band and the gaps leave).
-func AC15_B5_thirteen_equal_boxes_in_three_columns_and_five_rows_8px_apart_below_the_top_band() -> void:
+## Restated by spec 045 (E2, AC-29, D-167): fourteen boxes, Transport beside Education in the middle of the fifth row.
+func AC15_B5_fourteen_equal_boxes_in_three_columns_and_five_rows_8px_apart_below_the_top_band() -> void:
 	var sandbox := open_sandbox()
 	if sandbox == null or _in_sandbox(sandbox, "ModuleBoxes") == null:
 		return
 	if not _laid_out_at_default_size(sandbox):
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 13:
-		problem("Expected thirteen boxes under %%ModuleBoxes, found %d." % boxes.size())
+	if boxes.size() != 14:
+		problem("Expected fourteen boxes under %%ModuleBoxes, found %d." % boxes.size())
 		return
 	var area := sandbox.get_global_rect()
 	var rects: Array[Rect2] = []
@@ -617,7 +627,7 @@ func AC15_B5_thirteen_equal_boxes_in_three_columns_and_five_rows_8px_apart_below
 	_expect_near(size.x, (area.size.x - 4 * GAP) / 3.0, "Box 1's width (a third of what the 8 px edges and gaps leave)")
 	_expect_near(size.y, (area.size.y - TOP_BAND - 5 * GAP) / 5.0,
 			"Box 1's height (a fifth of what the top band, the gaps and the bottom edge leave)")
-	for index in 13:
+	for index in 14:
 		var rect := rects[index]
 		var what := "Box %d (%s)" % [index + 1, MODULES[index]]
 		_expect_near(rect.size.x, size.x, "%s, width (the same as the first box's)" % what)
@@ -1606,6 +1616,8 @@ func _text_at_zero(module: String, variable: String) -> String:
 		return UTILITIES_NOT_ZERO_TEXTS.get(variable, "0")
 	if module == "Telecom":
 		return TELECOM_NOT_ZERO_TEXTS.get(variable, "0")
+	if module == "Transport":
+		return TRANSPORT_NOT_ZERO_TEXTS.get(variable, "0")
 	if module == "Security" and SECURITY_NOT_ZERO_TEXTS.has(variable):
 		return SECURITY_NOT_ZERO_TEXTS[variable]
 	return BUILD_COST_TEXTS[module] if variable == "build_cost" else "0"

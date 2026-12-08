@@ -16,7 +16,7 @@ public class EducationCodeAssistTests
 {
     private const string ValueStart = "Keyword: true false null not; Function: print wait_month";
 
-    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel";
+    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode"; // restated by spec 045 (E3): and TransportMode
 
     /// <summary>AC-1's 19 members: 10 variables and 9 methods.</summary>
     private const string EducationMembers =
@@ -47,7 +47,7 @@ public class EducationCodeAssistTests
 
     [Fact]
     public void AC27_import_lines_offer_the_thirteen_modules_Education_last()
-        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education", "import |");
+        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport", "import |"); // restated by spec 045 (E3): and Transport
 
     [Fact]
     public void AC27_once_imported_Education_is_not_offered_again_on_an_import_line()
@@ -55,7 +55,7 @@ public class EducationCodeAssistTests
         // Only meaningful once Education exists: without its import it is offered.
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "Education" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency", "import Education\nimport |");
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Transport", "import Education\nimport |"); // restated by spec 045 (E3): and Transport
     }
 
     /// <summary>E4: EducationLevel is an enum, never offered on an import line, not even with a file of that name.</summary>

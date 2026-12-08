@@ -491,6 +491,10 @@ public class EducatedSecurityTests
 {
     // ---- AC-6 ----
 
+    /// <summary>
+    /// Restated by spec 045 (C2): these cities have no transport line, so happiness is 90 and raw = 0.5 x 95 + 0.3 x 10 + 1 =
+    /// 51.5: share 0.5 gives target 26 and crime 13 as before; share 1 gives target 52 and crime 26 (spec 040 AC-8 restated).
+    /// </summary>
     [Fact]
     public void AC6_education_lowers_crime()
     {
@@ -502,11 +506,11 @@ public class EducatedSecurityTests
         var allAdvanced = After(advanced: 100);
         var allMiddle = After(middle: 100);
 
-        new Expect044("City H (no Security building) with the levels set by the host, after one Step (raw 50)")
-            .Number("Security.Crime with Uneducated 50 and MiddleEducated 50 (share 0.5, target 25)", middleHalf.Security.Crime, 13)
+        new Expect044("City H (no Security building) with the levels set by the host, after one Step (raw 51.5)")
+            .Number("Security.Crime with Uneducated 50 and MiddleEducated 50 (share 0.5, target 26)", middleHalf.Security.Crime, 13)
             .Reads(middleHalf, "Security", "crime", "13")
-            .Number("Population.Happiness with Uneducated 50 and MiddleEducated 50", middleHalf.Population.Happiness, 95)
-            .Number("Security.Crime with Uneducated 50 and BasicEducated 50 (share 1, as spec 040 AC-8)", basicHalf.Security.Crime, 25)
+            .Number("Population.Happiness with Uneducated 50 and MiddleEducated 50", middleHalf.Population.Happiness, 90)
+            .Number("Security.Crime with Uneducated 50 and BasicEducated 50 (share 1, as spec 040 AC-8)", basicHalf.Security.Crime, 26)
             .Number("Security.Crime with AdvancedEducated 100", allAdvanced.Security.Crime, 0)
             .Number("Security.Crime with MiddleEducated 100", allMiddle.Security.Crime, 0)
             .Check();
@@ -544,6 +548,8 @@ public class EducatedSecurityTests
     /// 10 released prisoners leave at S and the count is 100. With 60 at NONE and 50 at MIDDLE the share is 60 / 100 = 0.6:
     /// target 30, crime 15 (60 / 110 would give 14). With 110 at NONE the plain ratio is 110 / 100; capped at 1 the target
     /// is 50 and crime 25 (not 28).
+    /// Restated by spec 045 (C2): no transport line, so happiness 90 and raw 51.5: share 0.6 gives target 31 and crime 16;
+    /// share 1 gives target 52 and crime 26.
     /// </summary>
     [Fact]
     public void AC6_B1_the_share_is_worked_out_after_released_prisoners_leave_and_is_at_most_1()
@@ -566,8 +572,8 @@ public class EducatedSecurityTests
         new Expect044("City H with 110 people, 1 prison and 10 prisoners released this month who find no house, after the Step")
             .Number("Population.Count (the 10 released leave)", mixed.Population.Count, 100)
             .Number("Security.Prisoners", mixed.Security.Prisoners, 0)
-            .Number("Security.Crime with 60 at NONE and 50 at MIDDLE (share 0.6)", mixed.Security.Crime, 15)
-            .Number("Security.Crime with 110 at NONE (share capped at 1)", allNone.Security.Crime, 25)
+            .Number("Security.Crime with 60 at NONE and 50 at MIDDLE (share 0.6)", mixed.Security.Crime, 16)
+            .Number("Security.Crime with 110 at NONE (share capped at 1)", allNone.Security.Crime, 26)
             .Check();
     }
 
@@ -577,6 +583,8 @@ public class EducatedSecurityTests
     /// B4: Population.count includes prisoners, and the share is (uneducated + basic_educated) / count. City H plus 1 prison
     /// with 20 prisoners (6 months left), 50 at NONE and 50 at MIDDLE: unemployed 100 − 20 − 5 = 75, raw 0.5 x 75 + 0.3 x 5 + 1
     /// = 40, share 50 / 100 = 0.5, target 20, crime 10 (not 13, as 50 / 80 residents would give).
+    /// Restated by spec 045 (C2): no transport line, so happiness 90 and raw 0.5 x 75 + 0.3 x 10 + 1 = 41.5; share 0.5 gives
+    /// target 21 and crime 11 (50 / 80 residents would give 13 or more).
     /// </summary>
     [Fact]
     public void AC6_B4_prisoners_count_in_the_share_at_their_level()
@@ -593,7 +601,7 @@ public class EducatedSecurityTests
         new Expect044("City H plus 1 prison with 20 prisoners, Uneducated 50 and MiddleEducated 50, after the Step")
             .Number("Security.Prisoners", city.Security.Prisoners, 20)
             .Number("Population.Count", city.Population.Count, 100)
-            .Number("Security.Crime", city.Security.Crime, 10)
+            .Number("Security.Crime", city.Security.Crime, 11)
             .Check();
     }
 }

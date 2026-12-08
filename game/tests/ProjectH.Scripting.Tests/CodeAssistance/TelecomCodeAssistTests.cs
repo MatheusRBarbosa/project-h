@@ -14,7 +14,7 @@ public class TelecomCodeAssistTests
 {
     private const string ValueStart = "Keyword: true false null not; Function: print wait_month";
 
-    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel";
+    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode"; // restated by spec 045 (E3): and TransportMode
 
     private const string TelecomMembers =
         "Attribute: tower_count tower_cost tower_radius covered_houses coverage happiness_bonus; Method: expand contract build_tower remove_tower";
@@ -38,14 +38,14 @@ public class TelecomCodeAssistTests
 
     [Fact]
     public void AC28_import_lines_offer_every_module_Telecom_ninth() // restated by spec 039: Offices tenth
-        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education", "import |"); // spec 040: Security eleventh; spec 041: Emergency twelfth
+        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport", "import |"); // spec 040: Security eleventh; spec 041: Emergency twelfth; restated by spec 045 (E3): and Transport
 
     [Fact]
     public void AC28_once_imported_Telecom_is_not_offered_again_on_an_import_line()
     {
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "Telecom" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Offices Security Emergency Education", "import Telecom\nimport |"); // spec 040: Security; spec 041: Emergency
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Offices Security Emergency Education Transport", "import Telecom\nimport |"); // spec 040: Security; spec 041: Emergency; restated by spec 045 (E3): and Transport
     }
 
     // ---- E3: where a name is typed ----

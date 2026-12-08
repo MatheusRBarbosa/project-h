@@ -13,23 +13,24 @@ extends "res://tests/godot/spec039_sandbox_boxes.gd"
 ##
 ## Restated by spec 041 (G4, AC-26): twelve boxes, Emergency twelfth in the third cell of the fourth row, which is no
 ## longer empty (spec041_sandbox_boxes.gd checks Emergency's place); Security keeps its place, in the middle of that row.
-## Restated by spec 043 (E3, AC-26): thirteen boxes in five rows; the fourth row no longer ends 8 units above the bottom
+## Restated by spec 043 (E3, AC-26): fourteen boxes in five rows; the fourth row no longer ends 8 units above the bottom
 ## edge, the fifth does (spec043_sandbox_boxes.gd checks Education's place).
 ##
 ## Like spec014_window_fit.gd, this script runs only its own checks (`_run_all` below).
 ##
 ##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec040_sandbox_boxes.gd
+## Restated by spec 045 (E2, AC-29, D-167): fourteen boxes; Transport is the fourteenth, in the middle of the fifth row.
 
 ## The last variable of Security (spec 040 A2), its 14th row.
 const SECURITY_LAST_ROW := "prison_cost"
 
 const SECURITY_BOX_CHECKS: Array[String] = [
-	"AC28_at_1920_by_1080_thirteen_boxes_in_tree_order_Security_eleventh_at_row_4_column_2",
-	"AC28_at_1920_by_1080_all_thirteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
+	"AC28_at_1920_by_1080_fourteen_boxes_in_tree_order_Security_eleventh_at_row_4_column_2",
+	"AC28_at_1920_by_1080_all_fourteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
 	"AC28_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC28_at_1920_by_1080_Security_shows_a_scroll_bar_and_scrolled_to_its_end_prison_cost_is_fully_inside_its_scroll_area",
-	"AC28_at_1152_by_648_thirteen_boxes_in_tree_order_Security_eleventh_at_row_4_column_2",
-	"AC28_at_1152_by_648_all_thirteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
+	"AC28_at_1152_by_648_fourteen_boxes_in_tree_order_Security_eleventh_at_row_4_column_2",
+	"AC28_at_1152_by_648_all_fourteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
 	"AC28_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC28_at_1152_by_648_Security_shows_a_scroll_bar_and_scrolled_to_its_end_prison_cost_is_fully_inside_its_scroll_area",
 ]
@@ -56,11 +57,11 @@ func _run_all() -> void:
 	quit(1 if _failed > 0 else 0)
 
 
-func AC28_at_1920_by_1080_thirteen_boxes_in_tree_order_Security_eleventh_at_row_4_column_2() -> void:
+func AC28_at_1920_by_1080_fourteen_boxes_in_tree_order_Security_eleventh_at_row_4_column_2() -> void:
 	await _expect_eleventh_box(BIG)
 
 
-func AC28_at_1920_by_1080_all_thirteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
+func AC28_at_1920_by_1080_all_fourteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
 	await _expect_eleven_then(BIG, "g3a")
 
 
@@ -72,11 +73,11 @@ func AC28_at_1920_by_1080_Security_shows_a_scroll_bar_and_scrolled_to_its_end_pr
 	await _expect_security_scrolls(BIG)
 
 
-func AC28_at_1152_by_648_thirteen_boxes_in_tree_order_Security_eleventh_at_row_4_column_2() -> void:
+func AC28_at_1152_by_648_fourteen_boxes_in_tree_order_Security_eleventh_at_row_4_column_2() -> void:
 	await _expect_eleventh_box(SMALL)
 
 
-func AC28_at_1152_by_648_all_thirteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
+func AC28_at_1152_by_648_all_fourteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
 	await _expect_eleven_then(SMALL, "g3a")
 
 
@@ -92,20 +93,20 @@ func AC28_at_1152_by_648_Security_shows_a_scroll_bar_and_scrolled_to_its_end_pri
 
 ## G4: Security is the eleventh box, after the ten of today in their order; in the second column of the fourth row, beside
 ## Offices and under Utilities. Restated by spec 041: twelve boxes, Emergency after Security, so the third cell of the fourth
-## row is no longer empty. Restated by spec 043: thirteen boxes, Education alone on a fifth row below Offices.
+## row is no longer empty. Restated by spec 043: fourteen boxes, Education alone on a fifth row below Offices.
 func _expect_eleventh_box(window: Vector2i) -> void:
 	var sandbox: Control = await _boxes_sandbox(window)
 	if sandbox == null:
 		return
 	var boxes := _boxes(sandbox)
-	expect_eq(boxes.size(), 13, "In a %d x %d window, the boxes under %%ModuleBoxes" % [window.x, window.y])
-	if boxes.size() != 13:
+	expect_eq(boxes.size(), 14, "In a %d x %d window, the boxes under %%ModuleBoxes" % [window.x, window.y])
+	if boxes.size() != 14:
 		return
 	var titles: Array[String] = []
 	for box in boxes:
 		titles.append(_title_of(box))
 	expect_eq(titles, ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities",
-			"Telecom", "Offices", "Security", "Emergency", "Education"] as Array[String], "In a %d x %d window, the titles of the boxes in tree order" % [window.x, window.y])
+			"Telecom", "Offices", "Security", "Emergency", "Education", "Transport"] as Array[String], "In a %d x %d window, the titles of the boxes in tree order" % [window.x, window.y])
 	var area := sandbox.get_global_rect()
 	var width := (area.size.x - 4 * GAP) / 3.0
 	var height := (area.size.y - TOP_BAND - 5 * GAP) / 5.0
@@ -128,7 +129,7 @@ func _expect_eleventh_box(window: Vector2i) -> void:
 ## Spec 039's checks of G3a and G3b, run on the boxes (they fail, and say so, when there are not twelve). Restated by spec
 ## 041: twelve.
 func _expect_eleven_then(window: Vector2i, which: String) -> void:
-	expect_eq(MODULES.size(), 13, "Setup: the modules the boxes follow (spec011's MODULES)")
+	expect_eq(MODULES.size(), 14, "Setup: the modules the boxes follow (spec011's MODULES)")
 	if which == "g3a":
 		await _expect_g3a(window)
 	else:

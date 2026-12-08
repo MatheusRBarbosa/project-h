@@ -106,7 +106,7 @@ public class AdministrationModuleAndEnumTests
     [Fact]
     public void AC1_CityModules_All_lists_the_six_modules_as_before_then_Administration()
         => Assert.Equal(
-            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education"],
+            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education", "Transport"], // restated by spec 045 (B1): Transport fourteenth
             CityModules.All.Select(module => module.Name).ToArray());
 
     [Fact]
@@ -133,7 +133,7 @@ public class AdministrationModuleAndEnumTests
         var all = BuiltinEnums.All;
 
         // Restated by spec 035 (B1): SurplusMode comes after ZoneType. Restated by spec 043 (A1): EducationLevel after SurplusMode.
-        Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode", "EducationLevel"], all.Select(info => info.Name).ToArray());
+        Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode", "EducationLevel", "TransportMode"], all.Select(info => info.Name).ToArray()); // restated by spec 045 (B2): TransportMode sixth
         // Restated by spec 039 (E2): OFFICE is the fourth member.
         Assert.Equal(["HOUSING", "COMMERCIAL", "INDUSTRY", "OFFICE"], all[2].Members.ToArray());
     }

@@ -36,6 +36,7 @@ public class DescriptionsTests
     /// Spec 041 (table G6): the Emergency module and its twenty members are added, and the texts of Population.happiness
     /// and Economy.expenses are replaced.
     /// Spec 043 (table E5): the Education module and its nineteen members are added.
+    /// Spec 045 (table E4): the Transport module and its eighteen members are added.
     /// </summary>
     public static readonly (string Module, string Member, string Text)[] TableD =
     [
@@ -208,6 +209,26 @@ public class DescriptionsTests
         ("Education", "students", "People studying for the given level right now."),
         ("Education", "teachers", "Teachers of the given level."),
         ("Education", "school_cost", "What one school of the given level costs to build."),
+        // Spec 045 (table E4).
+        ("Transport", "", "Bus and metro lines. Houses near a stop of a line with two or more stops are served, making people a little happier."),
+        ("Transport", "line_count", "Number of transport lines."),
+        ("Transport", "stop_count", "Number of stops of every line, bus stops and metro stations together."),
+        ("Transport", "bus_stop_cost", "What one bus stop costs to build."),
+        ("Transport", "metro_station_cost", "What one metro station costs to build."),
+        ("Transport", "bus_stop_radius", "How far a bus stop reaches, in grid cells, in every direction."),
+        ("Transport", "metro_station_radius", "How far a metro station reaches, in grid cells, in every direction."),
+        ("Transport", "covered_houses", "Houses near a stop of a line with at least two stops."),
+        ("Transport", "coverage", "Percentage of the city's houses served by transport, from 0 to 100."),
+        ("Transport", "happiness_bonus", "Happiness points transport added this month."),
+        ("Transport", "create_line", "Creates an empty line called name, for TransportMode.BUS or TransportMode.METRO. Returns false if the name is taken."),
+        ("Transport", "remove_line", "Removes the line called name and all its stops. Returns false if there is no such line."),
+        ("Transport", "add_stop", "Adds a stop on grid corner (x, z), from -20 to 21, at the line's end. Returns false if already there or money is short."),
+        ("Transport", "remove_stop", "Removes the line's stop on the grid corner (x, z). Returns false if there is none."),
+        ("Transport", "line_name", "The name of a line, by its place in creation order, starting at 0. Null if there is none."),
+        ("Transport", "line_mode", "Whether the line is a bus or a metro line. Null if there is no such line."),
+        ("Transport", "line_stop_count", "How many stops the line has."),
+        ("Transport", "stop_x", "The x of a line's stop, by its place in the route, starting at 0. Null if there is none."),
+        ("Transport", "stop_z", "The z of a line's stop, by its place in the route, starting at 0. Null if there is none."),
     ];
 
     public static TheoryData<string, string, string> TableDRows()

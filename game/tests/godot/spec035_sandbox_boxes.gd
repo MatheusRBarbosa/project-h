@@ -15,18 +15,19 @@ extends "res://tests/godot/spec033_sandbox_boxes.gd"
 ## which replaces "every row without scrolling" (spec033_sandbox_boxes.gd's _expect_rows_inside, restated).
 ## Restated by spec 040 (G4, AC-28): eleven boxes, still four rows, Security beside Offices.
 ## Restated by spec 041 (G4, AC-26): twelve boxes, Emergency at the right of the fourth row.
-## Restated by spec 043 (E3, AC-26): thirteen boxes in five rows, each a fifth of the height.
+## Restated by spec 043 (E3, AC-26): fourteen boxes in five rows, each a fifth of the height.
 ##
 ## Like spec014_window_fit.gd, this script runs only its own checks (`_run_all` below).
 ##
 ##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec035_sandbox_boxes.gd
+## Restated by spec 045 (E2, AC-29, D-167): fourteen boxes; Transport is the fourteenth, in the middle of the fifth row.
 
 const UTILITY_BOX_CHECKS: Array[String] = [
 	"AC22_at_1920_by_1080_Utilities_is_the_eighth_box_in_the_middle_of_the_third_row",
-	"AC22_at_1920_by_1080_all_thirteen_boxes_are_the_same_size",
+	"AC22_at_1920_by_1080_all_fourteen_boxes_are_the_same_size",
 	"AC22_at_1920_by_1080_every_box_shows_its_title_and_every_row_in_the_box_or_its_scroll_area",
 	"AC22_at_1152_by_648_Utilities_is_the_eighth_box_in_the_middle_of_the_third_row",
-	"AC22_at_1152_by_648_all_thirteen_boxes_are_the_same_size",
+	"AC22_at_1152_by_648_all_fourteen_boxes_are_the_same_size",
 	"AC22_at_1152_by_648_every_box_shows_its_title_and_every_row_in_the_box_or_its_scroll_area",
 ]
 
@@ -56,7 +57,7 @@ func AC22_at_1920_by_1080_Utilities_is_the_eighth_box_in_the_middle_of_the_third
 	await _expect_eighth_box(BIG)
 
 
-func AC22_at_1920_by_1080_all_thirteen_boxes_are_the_same_size() -> void:
+func AC22_at_1920_by_1080_all_fourteen_boxes_are_the_same_size() -> void:
 	await _expect_same_size(BIG)
 
 
@@ -68,7 +69,7 @@ func AC22_at_1152_by_648_Utilities_is_the_eighth_box_in_the_middle_of_the_third_
 	await _expect_eighth_box(SMALL)
 
 
-func AC22_at_1152_by_648_all_thirteen_boxes_are_the_same_size() -> void:
+func AC22_at_1152_by_648_all_fourteen_boxes_are_the_same_size() -> void:
 	await _expect_same_size(SMALL)
 
 
@@ -83,8 +84,8 @@ func _expect_eighth_box(window: Vector2i) -> void:
 	if sandbox == null:
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 13:
-		problem("In a %d x %d window: expected thirteen boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
+	if boxes.size() != 14:
+		problem("In a %d x %d window: expected fourteen boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
 		return
 	var labels := _labels_in(boxes[7])
 	expect_eq(labels[0].text if not labels.is_empty() else "(no visible label)", "Utilities", "The title of the eighth box")
@@ -108,8 +109,8 @@ func _expect_same_size(window: Vector2i) -> void:
 	if sandbox == null:
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 13:
-		problem("In a %d x %d window: expected thirteen boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
+	if boxes.size() != 14:
+		problem("In a %d x %d window: expected fourteen boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
 		return
 	var size := boxes[0].get_global_rect().size
 	for index in boxes.size():

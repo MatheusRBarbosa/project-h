@@ -676,6 +676,10 @@ public class BuiltinEnumsListTests
         ("EducationLevel", "BASIC", "Basic education, taught at schools."),
         ("EducationLevel", "MIDDLE", "Middle education, taught at high schools. Needs basic first."),
         ("EducationLevel", "ADVANCED", "Advanced education, taught at universities. Needs middle first."),
+        // Spec 045 E4: the sixth built-in enum, TransportMode (B2).
+        ("TransportMode", "", "The kinds of transport line. Use them with Transport.create_line."),
+        ("TransportMode", "BUS", "Buses: cheap stops that reach the houses close by."),
+        ("TransportMode", "METRO", "The metro: costly underground stations that reach much farther."),
     ];
 
     /// <summary>N7 "Changed" (CityModules.Describe). The same texts are in DescriptionsTests.TableD.</summary>
@@ -719,13 +723,14 @@ public class BuiltinEnumsListTests
 
         Assert.NotNull(all);
         // Restated by spec 035 (B1): SurplusMode comes fourth. Restated by spec 043 (A1): EducationLevel fifth.
-        Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode", "EducationLevel"], all.Select(info => info.Name).ToArray());
+        Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode", "EducationLevel", "TransportMode"], all.Select(info => info.Name).ToArray()); // restated by spec 045 (B2): TransportMode sixth
         // Restated by spec 039 (E1, E2): TaxType and ZoneType end with OFFICE.
         Assert.Equal(["HOUSING", "COMMERCIAL", "INDUSTRY", "OFFICE"], all[0].Members.ToArray());
         Assert.Equal(["HEALTH"], all[1].Members.ToArray());
         Assert.Equal(["HOUSING", "COMMERCIAL", "INDUSTRY", "OFFICE"], all[2].Members.ToArray());
         Assert.Equal(["WASTE", "SELL"], all[3].Members.ToArray());
         Assert.Equal(["NONE", "BASIC", "MIDDLE", "ADVANCED"], all[4].Members.ToArray());
+        Assert.Equal(["BUS", "METRO"], all[5].Members.ToArray()); // spec 045 (B2)
     }
 
     [Fact]
