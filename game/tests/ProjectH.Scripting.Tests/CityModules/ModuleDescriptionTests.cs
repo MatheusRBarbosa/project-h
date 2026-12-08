@@ -49,13 +49,15 @@ public class ModuleDescriptionTests
     /// Restated by spec 050 (AC-1, G3): Economy gains basic_export_price, intermediate_export_price and high_tech_export_price
     /// last; Industry's methods are expand(tier?), contract(tier?), buildings(tier), workers(tier), output(tier),
     /// exported(tier), tier_demand(tier), cost(tier); Commercial gains stock_of(tier) and sold(tier).
+    /// Restated by spec 068 (A5, AC-10): Economy gains debt_months and debt_limit last, after high_tech_export_price.
     /// </summary>
     private static readonly (string Name, string[] Variables, (string Name, string[] Parameters)[] Methods)[] M1 =
     [
         ("Population", ["count", "growth", "happiness", "employment_rate", "needs", "next_need_at"], []), // changed by spec 055 (AC-5)
         ("Economy",
             ["budget", "income", "expenses", "profit", "housing_tax_rate", "commercial_tax_rate", "industry_tax_rate", "office_tax_rate", "tax_revenue", "maintenance_cost",
-                "utility_import_price", "utility_export_price", "basic_export_price", "intermediate_export_price", "high_tech_export_price"],
+                "utility_import_price", "utility_export_price", "basic_export_price", "intermediate_export_price", "high_tech_export_price",
+                "debt_months", "debt_limit"], // restated by spec 068 (A5, AC-10)
             [("set_tax_rate", ["module", "rate"]), ("set_budget", ["module", "amount"])]),
         ("Housing", ["demand", "capacity", "building_count", "availability", "build_cost"], [("expand", []), ("contract", [])]),
         ("Commercial", ["demand", "capacity", "building_count", "jobs", "revenue", "stock", "build_cost"],
@@ -242,11 +244,11 @@ public class ModuleDescriptionTests
         // So the check cannot pass on a short list: spec 006 M1 has 33 variables, spec 016 adds 3, spec 017 adds 4, spec 018 adds 2,
         // spec 019 adds 1, spec 033 adds 1, spec 035 adds 16 (2 prices, 14 Utilities variables), spec 037 adds 6, spec 039
         // adds 7 (office_tax_rate and the 6 of Offices) spec 040 adds 14 (Security), spec 041 adds 12 (Emergency) and spec 043
-        // adds 10 (Education) (AC-1 checks which). Restated by spec 045: Transport adds 9. Restated by spec 046: Leisure adds 4. Restated by spec 047: Environment adds 10. Restated by spec 048: Tourism adds 16. Restated by spec 049: NaturalEvents adds 6. Restated by spec 050: Economy adds its 3 export prices. Restated by spec 051: ForeignEvents adds 5. Restated by spec 052: InternalEvents adds 8. Changed by spec 055: needs, next_need_at, five needed and three happiness_bonus add 10.
+        // adds 10 (Education) (AC-1 checks which). Restated by spec 045: Transport adds 9. Restated by spec 046: Leisure adds 4. Restated by spec 047: Environment adds 10. Restated by spec 048: Tourism adds 16. Restated by spec 049: NaturalEvents adds 6. Restated by spec 050: Economy adds its 3 export prices. Restated by spec 051: ForeignEvents adds 5. Restated by spec 052: InternalEvents adds 8. Changed by spec 055: needs, next_need_at, five needed and three happiness_bonus add 10. Restated by spec 068 (A5): Economy adds debt_months and debt_limit.
         var count = all.Sum(module => module.Variables.Count);
-        if (count != 180)
+        if (count != 182)
         {
-            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019, 033, 035, 037, 039, 040, 041, 043, 045, 046, 047, 048, 049, 050, 051, 052 and 055 have 180.");
+            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019, 033, 035, 037, 039, 040, 041, 043, 045, 046, 047, 048, 049, 050, 051, 052, 055 and 068 have 182.");
         }
 
         foreach (var module in all)

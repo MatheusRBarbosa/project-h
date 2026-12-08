@@ -77,7 +77,8 @@ public class IndustryTiersModuleTests
         Assert.Equal(
             ["budget", "income", "expenses", "profit", "housing_tax_rate", "commercial_tax_rate", "industry_tax_rate", "office_tax_rate",
                 "tax_revenue", "maintenance_cost", "utility_import_price", "utility_export_price",
-                "basic_export_price", "intermediate_export_price", "high_tech_export_price"],
+                "basic_export_price", "intermediate_export_price", "high_tech_export_price",
+                "debt_months", "debt_limit"], // restated by spec 068 (A5, AC-10): the two deep-debt variables last
             economy.Variables.ToArray());
         Assert.Equal(["set_tax_rate(module, rate)", "set_budget(module, amount)"], MethodsOf("Economy"));
     }

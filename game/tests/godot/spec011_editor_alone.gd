@@ -28,7 +28,7 @@ const VARIABLES := {
 	"Population": ["count", "growth", "happiness", "employment_rate", "needs", "next_need_at"], # spec 055 (AC-5, E3)
 	"Economy": ["budget", "income", "expenses", "profit", "housing_tax_rate", "commercial_tax_rate", "industry_tax_rate",
 			"office_tax_rate", "tax_revenue", "maintenance_cost", "utility_import_price", "utility_export_price",
-			"basic_export_price", "intermediate_export_price", "high_tech_export_price"], # spec 050 A5
+			"basic_export_price", "intermediate_export_price", "high_tech_export_price", "debt_months", "debt_limit"], # spec 050 A5; spec 068 A5
 	"Housing": ["demand", "capacity", "building_count", "availability", "build_cost"],
 	"Commercial": ["demand", "capacity", "building_count", "jobs", "revenue", "stock", "build_cost"],
 	"Industry": ["demand", "capacity", "building_count", "production", "jobs", "revenue", "build_cost"],
@@ -88,6 +88,8 @@ const NOT_ZERO_TEXTS := {"plant_cost": "2000", "surplus_mode": "SurplusMode.WAST
 		"earthquake": "false", "earthquake_forecast": "false",
 		# Spec 050 A5: every city, new CityState() included, starts its export prices at 50, 120 and 300.
 		"basic_export_price": "50", "intermediate_export_price": "120", "high_tech_export_price": "300",
+		# Spec 068 A5: debt_limit is the constant -5000.
+		"debt_limit": "-5000",
 		# Spec 051 A3: a new city's world economy is NORMAL, both factors 100, 5 newcomers.
 		"world_economy": "WorldEconomy.NORMAL", "forecast": "WorldEconomy.NORMAL", "price_factor": "100", "immigrants": "5",
 		"tourism_factor": "100",

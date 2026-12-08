@@ -213,6 +213,18 @@ public sealed class EconomyState
     };
 
     /// <summary>
+    /// Spec 068 A2: months in a row the budget has ended below Tuning.DebtLimit, counted at item B of the month step. 0 on a
+    /// new CityState. Contract written by the qa-agent at RED (a plain property that never throws).
+    /// </summary>
+    public int DebtMonths { get; set; }
+
+    /// <summary>
+    /// Spec 068 A2: whether the city has failed (DebtMonths reached Tuning.DebtFailMonths). False on a new CityState.
+    /// Contract written by the qa-agent at RED (a plain property that never throws).
+    /// </summary>
+    public bool Failed { get; set; }
+
+    /// <summary>
     /// Spec 035 C2: sets both utility prices to the starting prices of the game's city (Tuning.UtilityImportPrice and
     /// Tuning.UtilityExportPrice). A new City node calls it; new CityState() keeps 0.
     /// </summary>

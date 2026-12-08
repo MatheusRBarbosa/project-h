@@ -72,7 +72,7 @@ const VARIABLES := {
 	"Population": ["count", "growth", "happiness", "employment_rate", "needs", "next_need_at"], # spec 055
 	"Economy": ["budget", "income", "expenses", "profit", "housing_tax_rate", "commercial_tax_rate", "industry_tax_rate",
 			"office_tax_rate", "tax_revenue", "maintenance_cost", "utility_import_price", "utility_export_price",
-			"basic_export_price", "intermediate_export_price", "high_tech_export_price"], # spec 050 A5
+			"basic_export_price", "intermediate_export_price", "high_tech_export_price", "debt_months", "debt_limit"], # spec 050 A5; spec 068 A5
 	"Housing": ["demand", "capacity", "building_count", "availability", "build_cost"],
 	"Commercial": ["demand", "capacity", "building_count", "jobs", "revenue", "stock", "build_cost"],
 	"Industry": ["demand", "capacity", "building_count", "production", "jobs", "revenue", "build_cost"],
@@ -144,7 +144,9 @@ const FOREIGN_EVENTS_NOT_ZERO_TEXTS := {"world_economy": "WorldEconomy.NORMAL", 
 
 ## Spec 050 A5: the Economy values that are not 0 when every property of %City is 0: the three export prices, which no
 ## inspector property holds.
-const ECONOMY_NOT_ZERO_TEXTS := {"basic_export_price": "50", "intermediate_export_price": "120", "high_tech_export_price": "300"}
+## Spec 068 A5: debt_limit is the constant -5000.
+const ECONOMY_NOT_ZERO_TEXTS := {"basic_export_price": "50", "intermediate_export_price": "120", "high_tech_export_price": "300",
+		"debt_limit": "-5000"}
 
 ## Spec 035 A2: the Utilities values that are not 0 when every property of %City is 0 and no month has passed.
 const UTILITIES_NOT_ZERO_TEXTS := {"plant_cost": "2000", "surplus_mode": "SurplusMode.WASTE", "self_supplied": "false"}

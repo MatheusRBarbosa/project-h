@@ -370,7 +370,11 @@ public class EducationMonthStepTests
     [Fact]
     public void AC12_the_whole_path_from_NONE_to_ADVANCED_takes_21_months_after_the_first_enrolment()
     {
-        var city = CityE(basicSchools: 1, highSchools: 1, universities: 1, basicTeachers: 3, middleTeachers: 3, advancedTeachers: 3);
+        // Restated by spec 068 (A3, A4): City E starts at budget 0 and pays its schools and teachers, so after some months its
+        // budget ends below -5000 six months in a row and the city fails, standing still from then on. The budget plays no
+        // part in learning, so this city starts with enough money to stay above the line for the 22 steps.
+        var city = CityE(basicSchools: 1, highSchools: 1, universities: 1, basicTeachers: 3, middleTeachers: 3, advancedTeachers: 3,
+            more: city => city.Economy.Budget = 1000000);
 
         StepsE(city, 4, step =>
         {

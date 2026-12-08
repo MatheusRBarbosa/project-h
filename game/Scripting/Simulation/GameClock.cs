@@ -90,6 +90,18 @@ public sealed class GameClock
     /// <summary>The speed with a dot as decimal separator, followed by U+00D7 (T5).</summary>
     public string SpeedText => Speed.ToString(CultureInfo.InvariantCulture) + "×";
 
+    /// <summary>
+    /// Spec 068 B1: true once <see cref="Stop"/> was called; false on a new clock. Stub written by the qa-agent at RED.
+    /// </summary>
+    public bool IsStopped => throw new NotImplementedException();
+
+    /// <summary>
+    /// Spec 068 B1: stops the clock for good: Advance returns 0 and changes nothing, TogglePause, SlowDown and SpeedUp
+    /// change nothing, CanSlowDown and CanSpeedUp read false; the date, speed and MonthProgress keep their values. Stub
+    /// written by the qa-agent at RED.
+    /// </summary>
+    public void Stop() => throw new NotImplementedException();
+
     public void SlowDown()
     {
         if (CanSlowDown)

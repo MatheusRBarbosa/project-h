@@ -136,6 +136,8 @@ const SECTION_TEXTS := {
 			"utility_import_price", "0", "utility_export_price", "0",
 			# Spec 050 A5, G3: the three export prices, which no inspector property holds: a new city's.
 			"basic_export_price", "50", "intermediate_export_price", "120", "high_tech_export_price", "300",
+			# Spec 068 A5: no inspector property; a new city's count 0 and the constant -5000.
+			"debt_months", "0", "debt_limit", "-5000",
 			"set_tax_rate(module, rate)", "set_budget(module, amount)"],
 	"Housing": ["demand", "0", "capacity", "0", "building_count", "0", "availability", "0", "build_cost", "500", "expand()",
 			"contract()"],
@@ -222,7 +224,8 @@ const SECTION_TEXTS := {
 ## for Health from spec 018, plus availability for Housing from spec 019): the first 2 x that many labels of a section are name, value, name, value ...; the labels
 ## after them are methods.
 ## Changed by spec 055 (AC-5): Population 6, Health 13, Telecom 7, Security 16, Education 11, Transport 10, Leisure 5.
-const VARIABLE_COUNT := {"Population": 6, "Economy": 15, "Housing": 5, "Commercial": 7, "Industry": 7, "Health": 13, "Administration": 1,
+## Restated by spec 068 (A5): Economy 17 (debt_months and debt_limit).
+const VARIABLE_COUNT := {"Population": 6, "Economy": 17, "Housing": 5, "Commercial": 7, "Industry": 7, "Health": 13, "Administration": 1,
 		"Utilities": 14, "Telecom": 7, "Offices": 6, "Security": 16, "Emergency": 12, "Education": 11,
 		"Transport": 10, "Leisure": 5, "Environment": 10, "Tourism": 16, "NaturalEvents": 6, "ForeignEvents": 5,
 		"InternalEvents": 8}

@@ -72,6 +72,9 @@ public class DescriptionsTests
         ("Economy", "basic_export_price", "Money the city gets for each basic good sold to other cities."),
         ("Economy", "intermediate_export_price", "Money the city gets for each processed good sold to other cities."),
         ("Economy", "high_tech_export_price", "Money the city gets for each high-tech product sold to other cities."),
+        // Spec 068 A5: the two deep-debt variables, last.
+        ("Economy", "debt_months", "Months in a row the budget has ended below debt_limit. When it reaches 6, the city fails."),
+        ("Economy", "debt_limit", "The deep-debt line. A month that ends with the budget below it adds one to debt_months."),
         ("Economy", "set_tax_rate", "Sets a tax rate, 0 to 100, for one TaxType. Example: Economy.set_tax_rate(TaxType.HOUSING, 8)"),
         ("Economy", "set_budget", "Puts extra money, 0 or more, into a service. Example: Economy.set_budget(ServiceType.HEALTH, 250)"),
         ("Housing", "", "The houses where the people of the city live."),

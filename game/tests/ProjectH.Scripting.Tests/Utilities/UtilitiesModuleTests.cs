@@ -91,9 +91,10 @@ public class UtilitiesModuleAndEnumTests
     {
         var economy = CityModules.All.Single(module => module.Name == "Economy");
 
-        // Restated by spec 050 (AC-1): the three export prices follow the two utility prices.
-        Assert.Equal(["maintenance_cost", "utility_import_price", "utility_export_price"], economy.Variables.SkipLast(3).TakeLast(3).ToArray());
-        Assert.Equal(15, economy.Variables.Count); // restated by spec 039 (D1): office_tax_rate; restated by spec 050 (AC-1): 15
+        // Restated by spec 050 (AC-1): the three export prices follow the two utility prices. Restated by spec 068 (A5): and
+        // debt_months and debt_limit follow them.
+        Assert.Equal(["maintenance_cost", "utility_import_price", "utility_export_price"], economy.Variables.SkipLast(5).TakeLast(3).ToArray());
+        Assert.Equal(17, economy.Variables.Count); // restated by spec 039 (D1): office_tax_rate; restated by spec 050 (AC-1): 15; restated by spec 068 (A5): 17
     }
 
     // ---- AC-2 ----

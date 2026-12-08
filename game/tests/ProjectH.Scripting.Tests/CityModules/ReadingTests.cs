@@ -150,12 +150,15 @@ public class ReadingTests
         // Spec 050 (Contract) adds Economy's three export prices (A5), Commercial's IntermediateStock, HighTechStock, SoldBasic,
         // SoldIntermediate and SoldHighTech, and Industry's Exported and the five values of each upper tier.
         // Spec 055 (Contract) adds Health.HappinessBonus, a plain get/set property (0 in a new CityState).
+        // Spec 068 (A2, Contract) adds Economy.DebtMonths (0 in a new CityState) and Economy.Failed (false), plain get/set
+        // properties the host may set; neither is a script variable (Economy.debt_months is read-only).
         var expected = new[]
         {
             "Population.Count", "Population.Growth", "Population.Happiness", "Population.EmploymentRate",
             "Economy.Budget", "Economy.Income", "Economy.Expenses", "Economy.HousingTaxRate", "Economy.CommercialTaxRate",
             "Economy.IndustryTaxRate", "Economy.TaxRevenue", "Economy.MaintenanceCost",
             "Economy.UtilityImportPrice", "Economy.UtilityExportPrice", "Economy.OfficeTaxRate",
+            "Economy.DebtMonths", "Economy.Failed",
             "Housing.Demand", "Housing.Capacity", "Housing.BuildingCount",
             "Commercial.Demand", "Commercial.Capacity", "Commercial.BuildingCount", "Commercial.Jobs", "Commercial.Revenue", "Commercial.Stock",
             "Industry.Demand", "Industry.Capacity", "Industry.BuildingCount", "Industry.Production", "Industry.Jobs", "Industry.Revenue",

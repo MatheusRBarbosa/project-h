@@ -117,12 +117,13 @@ public class UtilitiesCodeAssistTests
         }
     }
 
-    /// <summary>Restated by spec 039 (D1): office_tax_rate comes right after industry_tax_rate. Restated by spec 050 (AC-1): the three export prices last.</summary>
+    /// <summary>Restated by spec 039 (D1): office_tax_rate comes right after industry_tax_rate. Restated by spec 050 (AC-1): the three export prices last.
+    /// Restated by spec 068 (A5, AC-10): debt_months and debt_limit last (the test was named ..._its_15_variables_...).</summary>
     [Fact]
-    public void AC23_after_Economy_dot_the_offers_are_exactly_its_15_variables_and_2_methods()
+    public void AC23_after_Economy_dot_the_offers_are_exactly_its_17_variables_and_2_methods()
         => Suggests(
             "Attribute: budget income expenses profit housing_tax_rate commercial_tax_rate industry_tax_rate office_tax_rate tax_revenue maintenance_cost " +
-            "utility_import_price utility_export_price basic_export_price intermediate_export_price high_tech_export_price; Method: set_tax_rate set_budget",
+            "utility_import_price utility_export_price basic_export_price intermediate_export_price high_tech_export_price debt_months debt_limit; Method: set_tax_rate set_budget",
             "import Economy\nEconomy.|");
 
     // ---- AC-23: after SurplusMode. ----
