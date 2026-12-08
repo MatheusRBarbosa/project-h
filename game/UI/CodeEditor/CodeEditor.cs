@@ -44,6 +44,13 @@ public partial class CodeEditor : PanelContainer
     private const string FinishedLine = "Finished.";
     private const string StoppedLine = "Stopped.";
 
+    // Spec 068 E1, E2: the console's lines once the city has failed.
+    private const string FailedLine = "The city failed. The program stopped.";
+    private const string SavedWhileFailedLine = "Saved. main.ai runs when a new city starts.";
+
+    // Spec 068 E2: the city has failed; nothing starts until the stage starts over (a new editor).
+    private bool _cityFailed;
+
     /// <summary>Theme variations of the dialog's preview line (UI/Theme/ProjectTheme.tres).</summary>
     private static readonly StringName FileNameLook = "FileNamePreview";
     private static readonly StringName ProblemLook = "FileNameProblem";
@@ -367,6 +374,21 @@ public partial class CodeEditor : PanelContainer
     }
 
     /// <summary>
+    /// Spec 068 E1, E2: the city failed. The program stops as if Stop were pressed (what is saved stays), the console
+    /// adds the failure line instead of Stop's own, and Run is off until the stage starts over. The Modules panel shows
+    /// the month step's result.
+    /// </summary>
+    public void CityFailed()
+    {
+        _cityFailed = true;
+        Runner.Stop();
+        AddConsoleLine(FailedLine, isError: false);
+        ShowConsole();
+        ShowMode();
+        _modulesPanel.Refresh();
+    }
+
+    /// <summary>
     /// Reads the save folder (spec 010 S2): every file directly in it, as bytes. <see cref="SavedProject.Load"/>
     /// decides what they become. The folder is not created here; the first save does that.
     /// </summary>
@@ -416,6 +438,11 @@ public partial class CodeEditor : PanelContainer
     /// </summary>
     private void Run()
     {
+        if (_cityFailed)
+        {
+            return;
+        }
+
         _files[_openFile] = _codeInput.Text;
         var result = Runner.Run(_files);
         ReplaceConsole(result.Error is { } error ? new ConsoleLine(ErrorLine(error), IsError: true) : new ConsoleLine(RunningLine, IsError: false));
@@ -440,7 +467,13 @@ public partial class CodeEditor : PanelContainer
             return;
         }
 
-        ReplaceConsole(new ConsoleLine(AppliedLine, IsError: false));
+        if (_cityFailed)
+        {
+            // Spec 068 E2: the check passed, but nothing starts on a failed city; the files are still saved.
+            Runner.Stop();
+        }
+
+        ReplaceConsole(new ConsoleLine(_cityFailed ? SavedWhileFailedLine : AppliedLine, IsError: false));
         ShowMode();
         foreach (var failure in Save())
         {
@@ -467,6 +500,7 @@ public partial class CodeEditor : PanelContainer
     {
         _runButton.Text = Runner.Mode == ProgramMode.Once ? StopWord : RunWord;
         _applyButton.Text = Runner.Mode == ProgramMode.Always ? StopWord : ApplyWord;
+        _runButton.Disabled = _cityFailed;
         ShowRunLine();
     }
 

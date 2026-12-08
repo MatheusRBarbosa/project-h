@@ -124,6 +124,7 @@ public partial class CityStage : Node3D
     private Camera3D _camera = null!;
     private EditorWindow _window = null!;
     private ChartsWindow _charts = null!;
+    private FailureWindow _failure = null!;
     private ClockBar _clockBar = null!;
     private CellLabel _cellLabel = null!;
 
@@ -176,6 +177,7 @@ public partial class CityStage : Node3D
         _camera = GetNode<Camera3D>("%Camera");
         _window = GetNode<EditorWindow>("%CodeEditorWindow");
         _charts = GetNode<ChartsWindow>("%ChartsWindow");
+        _failure = GetNode<FailureWindow>("%FailureWindow");
         _clockBar = GetNode<ClockBar>("%ClockBar");
         _cellLabel = GetNode<CellLabel>("%CellLabel");
 
@@ -215,13 +217,36 @@ public partial class CityStage : Node3D
         _clockBar.MonthBegan += _ =>
         {
             _simulation.Step(_city.State);
+            // Spec 068 B2: the step that makes the city fail stops the clock before anything else follows it.
+            var failed = _city.State.Economy.Failed;
+            if (failed)
+            {
+                _clockBar.Stop();
+            }
+
             // Spec 054 B2: the month that began is recorded right after its step, before the runner is told.
             _city.State.History.Record(_city.State, _clockBar.Year, _clockBar.Month);
-            _window.Editor.MonthBegan();
+            if (failed)
+            {
+                // Spec 068 E1: the program stops.
+                _window.Editor.CityFailed();
+            }
+            else
+            {
+                _window.Editor.MonthBegan();
+            }
+
             UpdateBuildings();
             if (_city.State.NaturalEvents.Earthquake)
             {
                 StartShake();
+            }
+
+            // Spec 068 C1, D1: the warning follows every month step; the failure window shows why the city failed.
+            _clockBar.ShowDebtWarning(DeepDebt.WarningText(_city.State.Economy));
+            if (failed)
+            {
+                _failure.ShowFailure(DeepDebt.FailureText(_city.State.Economy, _clockBar.Year, _clockBar.Month));
             }
         };
         // The console shows what the program printed once per clock step, however many months it crossed.
@@ -232,8 +257,43 @@ public partial class CityStage : Node3D
 
         // Spec 054 B2, C2: the starting city is recorded for the clock's first month; the Charts window shows the history.
         _city.State.History.Record(_city.State, _clockBar.Year, _clockBar.Month);
-        _charts.Use(_city.State.History, _window);
+        _charts.Use(_city.State.History);
         _clockBar.ChartsPressed += _charts.Toggle;
+        _failure.NewCityPressed += StartNewCity;
+    }
+
+    /// <summary>
+    /// Spec 068 G1, G2: starts the City stage over exactly as a launch does, by putting a new copy of this scene in this
+    /// one's place, its code editor reading the same save folder. The game window keeps its size and place: only the
+    /// copy the game launched with sets the opening size (spec 029 R4). Done at the end of the frame, after the press.
+    /// </summary>
+    public void StartNewCity() => Callable.From(ReplaceWithNewCopy).CallDeferred();
+
+    private void ReplaceWithNewCopy()
+    {
+        var parent = GetParent();
+        if (parent == null || IsQueuedForDeletion())
+        {
+            return;
+        }
+
+        var next = GD.Load<PackedScene>(SceneFilePath).Instantiate<CityStage>();
+        next.GetNode("%CodeEditorWindow").GetNode<CodeEditor>("%CodeEditor").SaveFolder = _window.Editor.SaveFolder;
+
+        var tree = GetTree();
+        var wasCurrent = tree.CurrentScene == this;
+        var index = GetIndex();
+        // This copy leaves first, so the window's minimum size it set is given back before the new copy sets it again.
+        parent.RemoveChild(this);
+        parent.AddChild(next);
+        parent.MoveChild(next, index);
+        if (wasCurrent)
+        {
+            // Set after the new copy is ready, so it does not take itself for the copy the game launched with.
+            tree.CurrentScene = next;
+        }
+
+        QueueFree();
     }
 
     /// <summary>
@@ -263,7 +323,8 @@ public partial class CityStage : Node3D
     public override void _Process(double delta)
     {
         // Spec 064 B3, B4: sites count real time, whatever the speed, and wait while the clock is paused.
-        if (!_clockBar.IsPaused)
+        // Spec 068 B3: and while it is stopped.
+        if (!_clockBar.IsPaused && !_clockBar.IsStopped)
         {
             _sites.Advance(delta);
         }
@@ -346,6 +407,7 @@ public partial class CityStage : Node3D
             && GetViewport().GetVisibleRect().HasPoint(mouse)
             && !Covers(_window, mouse)
             && !Covers(_charts, mouse)
+            && !Covers(_failure, mouse)
             && !Covers(_clockBar, mouse)
             && !CoveredByPopup(mouse)
             && GroundUnder(mouse) is { } ground
@@ -476,7 +538,8 @@ public partial class CityStage : Node3D
     /// <summary>K3: the city is wherever the editor window and the clock bar do not cover, with no menu or dialog open.</summary>
     private bool OverCity(Vector2 screenPoint)
     {
-        return !MenuOrDialogOpen() && !Covers(_window, screenPoint) && !Covers(_charts, screenPoint) && !Covers(_clockBar, screenPoint);
+        return !MenuOrDialogOpen() && !Covers(_window, screenPoint) && !Covers(_charts, screenPoint) && !Covers(_failure, screenPoint)
+            && !Covers(_clockBar, screenPoint);
     }
 
     private static bool Covers(Control part, Vector2 screenPoint)

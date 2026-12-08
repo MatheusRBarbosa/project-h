@@ -228,6 +228,8 @@ public static class CityModules
                 ("basic_export_price", "Money the city gets for each basic good sold to other cities.", city => city.Economy.BasicExportPrice),
                 ("intermediate_export_price", "Money the city gets for each processed good sold to other cities.", city => city.Economy.IntermediateExportPrice),
                 ("high_tech_export_price", "Money the city gets for each high-tech product sold to other cities.", city => city.Economy.HighTechExportPrice),
+                ("debt_months", "Months in a row the budget has ended below debt_limit. When it reaches 6, the city fails.", city => city.Economy.DebtMonths),
+                ("debt_limit", "The deep-debt line. A month that ends with the budget below it adds one to debt_months.", _ => Tuning.DebtLimit),
             ],
             [
                 ("set_tax_rate", "Sets a tax rate, 0 to 100, for one TaxType. Example: Economy.set_tax_rate(TaxType.HOUSING, 8)", new CityMethod(["module", "rate"], SetTaxRate, BuiltinEnums.TaxType)),

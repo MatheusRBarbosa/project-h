@@ -37,6 +37,16 @@ public partial class EditorWindow : PanelContainer
         _dots = [GetNode<Control>("%CloseDot"), GetNode<Control>("%MinimizeDot"), GetNode<Control>("%ZoomDot")];
         _titleBar.GuiInput += OnTitleBarInput;
 
+        // Spec 054 C3, spec 068 D2: the editor shown (Ctrl+Tab) or pressed comes in front of the other windows.
+        AddToGroup(MacWindow.WindowGroup);
+        VisibilityChanged += () =>
+        {
+            if (Visible)
+            {
+                MacWindow.BringToFront(this);
+            }
+        };
+
         _screen = GetParentControl();
         if (_screen != null)
         {
@@ -81,11 +91,21 @@ public partial class EditorWindow : PanelContainer
 
     /// <summary>
     /// M1: while a drag is in progress, every motion places the window and the left button's release ends the drag.
-    /// Read here rather than on the title bar so the drag follows the mouse anywhere, even outside the game window.
+    /// Read here rather than on the title bar so the drag follows the mouse anywhere, even outside the game window. A
+    /// left press on the window first brings it in front of the other windows (spec 054 C3).
     /// The events are left unhandled so the GUI still sees the release.
     /// </summary>
     public override void _Input(InputEvent @event)
     {
+        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } && IsVisibleInTree())
+        {
+            var hovered = GetViewport().GuiGetHoveredControl();
+            if (hovered != null && (hovered == this || IsAncestorOf(hovered)))
+            {
+                MacWindow.BringToFront(this);
+            }
+        }
+
         if (_dragStart is not { } start)
         {
             return;

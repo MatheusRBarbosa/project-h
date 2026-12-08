@@ -1,0 +1,84 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/FailureWindow/FailureWindow.cs" id="1_script"]
+
+[node name="FailureWindow" type="PanelContainer"]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -260.0
+offset_right = 260.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"EditorWindow"
+script = ExtResource("1_script")
+
+[node name="WindowLayout" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="TitleBar" type="PanelContainer" parent="WindowLayout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+theme_type_variation = &"TitleBar"
+
+[node name="Dots" type="HBoxContainer" parent="WindowLayout/TitleBar"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="CloseDot" type="Panel" parent="WindowLayout/TitleBar/Dots"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(12, 12)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"CloseDot"
+
+[node name="MinimizeDot" type="Panel" parent="WindowLayout/TitleBar/Dots"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(12, 12)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"MinimizeDot"
+
+[node name="ZoomDot" type="Panel" parent="WindowLayout/TitleBar/Dots"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(12, 12)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"ZoomDot"
+
+[node name="Title" type="Label" parent="WindowLayout/TitleBar"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ChartsTitle"
+text = "City failed"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Body" type="PanelContainer" parent="WindowLayout"]
+layout_mode = 2
+theme_type_variation = &"FailureBody"
+
+[node name="Stack" type="VBoxContainer" parent="WindowLayout/Body"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="FailureText" type="Label" parent="WindowLayout/Body/Stack"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(478, 0)
+layout_mode = 2
+theme_type_variation = &"FailureText"
+autowrap_mode = 3
+
+[node name="NewCityButton" type="Button" parent="WindowLayout/Body/Stack"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 8
+text = "Start a new city"

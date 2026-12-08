@@ -642,4 +642,10 @@ public static class Tuning
 
     /// <summary>Happiness points per point of education_level (spec 055 B6).</summary>
     public const double EducationHappinessPerPoint = 0.1;
+
+    /// <summary>The deep-debt line, money: a month that ends with the budget below it counts toward failure (spec 068 A1).</summary>
+    public const double DebtLimit = -5000;
+
+    /// <summary>Month steps in a row ending below DebtLimit that make the city fail (spec 068 A1).</summary>
+    public const int DebtFailMonths = 6;
 }

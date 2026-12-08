@@ -408,7 +408,8 @@ public sealed class CitySimulation
     public void Advance(CityState city, double clockSeconds)
     {
         ArgumentNullException.ThrowIfNull(city);
-        if (!double.IsFinite(clockSeconds) || clockSeconds <= 0)
+        // Spec 068 A4: a failed city stands still.
+        if (city.Economy.Failed || !double.IsFinite(clockSeconds) || clockSeconds <= 0)
         {
             return;
         }
@@ -527,6 +528,11 @@ public sealed class CitySimulation
     public void Step(CityState city)
     {
         ArgumentNullException.ThrowIfNull(city);
+        if (city.Economy.Failed)
+        {
+            // Spec 068 A4: a failed city stands still.
+            return;
+        }
 
         // Spec 042 A2: the ticks the month still lacks come first, their draws before the health draws.
         while (city.Emergency.MonthTicks < TicksPerMonth)
@@ -724,6 +730,22 @@ public sealed class CitySimulation
 
         // I2 (spec 052 B4): the crisis, outbreak and festival draws, after W2.
         InternalDraws(city);
+
+        // B (spec 068 A3): the last item, the deep-debt count. Draws nothing.
+        Debt(city.Economy);
+    }
+
+    /// <summary>
+    /// Spec 068 A3: a month that ends with the budget strictly below Tuning.DebtLimit adds one to DebtMonths, any other
+    /// resets it; at Tuning.DebtFailMonths or more the city fails.
+    /// </summary>
+    private static void Debt(EconomyState economy)
+    {
+        economy.DebtMonths = economy.Budget < Tuning.DebtLimit ? economy.DebtMonths + 1 : 0;
+        if (economy.DebtMonths >= Tuning.DebtFailMonths)
+        {
+            economy.Failed = true;
+        }
     }
 
     /// <summary>Spec 050: the three industry tiers, lowest first; each upper tier makes its goods from the tier below.</summary>

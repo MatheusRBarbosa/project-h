@@ -55,9 +55,9 @@ public sealed class GameClock
     /// </summary>
     public double MonthProgress => _monthProgress / SecondsPerMonth;
 
-    public bool CanSlowDown => _speedIndex > 0;
+    public bool CanSlowDown => !IsStopped && _speedIndex > 0;
 
-    public bool CanSpeedUp => _speedIndex < SpeedList.Count - 1;
+    public bool CanSpeedUp => !IsStopped && _speedIndex < SpeedList.Count - 1;
 
     /// <summary>The full English month name and the year in plain digits (T4).</summary>
     public string DateText => DateTextMonthsAgo(0);
@@ -91,16 +91,15 @@ public sealed class GameClock
     public string SpeedText => Speed.ToString(CultureInfo.InvariantCulture) + "×";
 
     /// <summary>
-    /// Spec 068 B1: true once <see cref="Stop"/> was called; false on a new clock. Stub written by the qa-agent at RED.
+    /// Spec 068 B1: true once <see cref="Stop"/> was called; false on a new clock.
     /// </summary>
-    public bool IsStopped => throw new NotImplementedException();
+    public bool IsStopped { get; private set; }
 
     /// <summary>
     /// Spec 068 B1: stops the clock for good: Advance returns 0 and changes nothing, TogglePause, SlowDown and SpeedUp
-    /// change nothing, CanSlowDown and CanSpeedUp read false; the date, speed and MonthProgress keep their values. Stub
-    /// written by the qa-agent at RED.
+    /// change nothing, CanSlowDown and CanSpeedUp read false; the date, speed and MonthProgress keep their values.
     /// </summary>
-    public void Stop() => throw new NotImplementedException();
+    public void Stop() => IsStopped = true;
 
     public void SlowDown()
     {
@@ -118,7 +117,13 @@ public sealed class GameClock
         }
     }
 
-    public void TogglePause() => IsPaused = !IsPaused;
+    public void TogglePause()
+    {
+        if (!IsStopped)
+        {
+            IsPaused = !IsPaused;
+        }
+    }
 
     /// <summary>
     /// Moves the clock on by <paramref name="realSeconds"/> of real time at the current speed and returns how many
@@ -132,7 +137,7 @@ public sealed class GameClock
             throw new ArgumentOutOfRangeException(nameof(realSeconds), realSeconds, "Real seconds must be a finite number, zero or more.");
         }
 
-        if (IsPaused || realSeconds == 0)
+        if (IsPaused || IsStopped || realSeconds == 0)
         {
             return 0;
         }

@@ -25,6 +25,8 @@ public partial class ClockBar : PanelContainer
     private Button _pause = null!;
     private Button _speedUp = null!;
     private ProgressBar _monthProgress = null!;
+    private Control _debtWarning = null!;
+    private Label _debtWarningLabel = null!;
     private Texture2D? _pauseIcon;
 
     public override void _Ready()
@@ -36,6 +38,8 @@ public partial class ClockBar : PanelContainer
         _speedUp = GetNode<Button>("%SpeedUpButton");
         _monthProgress = GetNode<ProgressBar>("%MonthProgress");
         _pauseIcon = _pause.Icon;
+        _debtWarning = GetNode<Control>("%DebtWarning");
+        _debtWarningLabel = GetNode<Label>("%DebtWarningLabel");
 
         GetNode<Button>("%ChartsButton").Pressed += () => ChartsPressed?.Invoke();
         _slowDown.Pressed += SlowDown;
@@ -50,7 +54,11 @@ public partial class ClockBar : PanelContainer
         ShowMonthProgress();
     }
 
-    public override void _Process(double delta) => Advance(delta);
+    public override void _Process(double delta)
+    {
+        Advance(delta);
+        PlaceDebtWarning();
+    }
 
     /// <summary>
     /// Spec 054 B2: the year of the clock's current month, or, while <see cref="MonthBegan"/> is raised, of the month
@@ -66,6 +74,50 @@ public partial class ClockBar : PanelContainer
 
     /// <summary>Whether the clock is paused (spec 064 B4: construction sites wait while it is).</summary>
     public bool IsPaused => _clock.IsPaused;
+
+    /// <summary>Spec 068 B2: whether the clock was stopped for good (the city failed).</summary>
+    public bool IsStopped => _clock.IsStopped;
+
+    /// <summary>
+    /// Spec 068 B2: stops the clock for good, during the <see cref="MonthBegan"/> of the month that failed: the bar keeps
+    /// showing that month with an empty progress bar, raises no <see cref="Ticked"/> or <see cref="MonthBegan"/> again
+    /// (also for the rest of the update that crossed it), and its three clock buttons are disabled. Charts still works.
+    /// </summary>
+    public void Stop()
+    {
+        _clock.Stop();
+        _date.Text = GameClock.MonthText(Year, Month);
+        _monthProgress.Value = 0;
+        _slowDown.Disabled = true;
+        _pause.Disabled = true;
+        _speedUp.Disabled = true;
+    }
+
+    /// <summary>
+    /// Spec 068 C1, C2: shows <paramref name="text"/> on the small card under the bar, or hides the card for null.
+    /// </summary>
+    public void ShowDebtWarning(string? text)
+    {
+        _debtWarningLabel.Text = text ?? "";
+        _debtWarning.Visible = text != null;
+        PlaceDebtWarning();
+    }
+
+    // C2: the warning card, as small as its text, centred under the bar's card with a gap of DebtWarningGap.
+    private const float DebtWarningGap = 4;
+
+    private void PlaceDebtWarning()
+    {
+        if (!_debtWarning.Visible)
+        {
+            return;
+        }
+
+        _debtWarning.ResetSize();
+        var bar = GetGlobalRect();
+        _debtWarning.GlobalPosition = new Vector2(
+            bar.GetCenter().X - _debtWarning.Size.X / 2, bar.End.Y + DebtWarningGap);
+    }
 
     /// <summary>
     /// Moves the clock on by <paramref name="realSeconds"/> of real time and shows the date and the month's progress
@@ -95,6 +147,12 @@ public partial class ClockBar : PanelContainer
 
     private void MoveClockOn(double realSeconds)
     {
+        if (_clock.IsStopped)
+        {
+            // Spec 068 B2: a stopped clock shows what it showed and raises nothing.
+            return;
+        }
+
         var wasPaused = _clock.IsPaused;
         var clockSeconds = realSeconds * _clock.Speed;
         var intoMonthBefore = _clock.MonthProgress * GameClock.SecondsPerMonth;
@@ -129,6 +187,12 @@ public partial class ClockBar : PanelContainer
             Year = yearBefore + monthIndex / 12;
             Month = monthIndex % 12 + 1;
             EmitSignal(SignalName.MonthBegan, _clock.DateTextMonthsAgo(monthsAgo));
+            if (_clock.IsStopped)
+            {
+                // Spec 068 B2: that month's step stopped the clock; the months after it are never raised.
+                return;
+            }
+
             EmitTicked(monthsAgo > 0 ? GameClock.SecondsPerMonth : _clock.MonthProgress * GameClock.SecondsPerMonth);
         }
     }

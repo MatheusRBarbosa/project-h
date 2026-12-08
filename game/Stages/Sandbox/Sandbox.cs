@@ -68,7 +68,7 @@ public partial class Sandbox : Control
         // Spec 054 B2, C2, C10: the starting city is recorded for the clock's first month; the Charts window shows it.
         _charts = GetNode<ChartsWindow>("%ChartsWindow");
         city.State.History.Record(city.State, clockBar.Year, clockBar.Month);
-        _charts.Use(city.State.History, _window);
+        _charts.Use(city.State.History);
         clockBar.ChartsPressed += _charts.Toggle;
     }
 
