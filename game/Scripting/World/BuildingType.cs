@@ -34,4 +34,13 @@ public enum BuildingType
 
     /// <summary>Spec 043 E1: a university (teaches ADVANCED), after high schools. Contract written by the qa-agent at RED.</summary>
     University,
+
+    /// <summary>Spec 046 A1: a park, on the cell the code or Leisure.expand chose. Contract written by the qa-agent at RED.</summary>
+    Park,
+
+    /// <summary>Spec 046 A1: a sports court, on its chosen cell. Contract written by the qa-agent at RED.</summary>
+    SportsCourt,
+
+    /// <summary>Spec 046 A1: a plaza, on its chosen cell. Contract written by the qa-agent at RED.</summary>
+    Plaza,
 }

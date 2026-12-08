@@ -16,7 +16,7 @@ public class SecurityCodeAssistTests
 {
     private const string ValueStart = "Keyword: true false null not; Function: print wait_month";
 
-    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode"; // restated by spec 045 (E3): and TransportMode
+    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType"; // restated by spec 045 (E3): and TransportMode; restated by spec 046 (E3): and LeisureType
 
     /// <summary>AC-1's 20 members: 14 variables and 6 methods.</summary>
     private const string SecurityMembers =
@@ -42,7 +42,7 @@ public class SecurityCodeAssistTests
 
     [Fact]
     public void AC29_import_lines_offer_the_eleven_modules_Security_last()
-        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport", "import |"); // restated by spec 041: Emergency twelfth; restated by spec 045 (E3): and Transport
+        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure", "import |"); // restated by spec 041: Emergency twelfth; restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure
 
     [Fact]
     public void AC29_once_imported_Security_is_not_offered_again_on_an_import_line()
@@ -50,7 +50,7 @@ public class SecurityCodeAssistTests
         // Only meaningful once Security exists: without its import it is offered.
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "Security" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Emergency Education Transport", "import Security\nimport |"); // restated by spec 041: Emergency; restated by spec 045 (E3): and Transport
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Emergency Education Transport Leisure", "import Security\nimport |"); // restated by spec 041: Emergency; restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure
     }
 
     [Fact]

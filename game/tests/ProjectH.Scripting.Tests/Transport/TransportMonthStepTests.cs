@@ -10,6 +10,10 @@ namespace ProjectH.Scripting.Tests.Transport;
 /// with a scripted random source (here always the lower limit: health demand 1 %, every patient needs 1 care point). Lines
 /// are built by script (<see cref="TransportScript.Line"/>) before the Step; every value not named is 0. Money and
 /// percentages are compared within 0.001.
+/// Restated by spec 046 (C2, D-097, its note for the qa-agent): happiness also subtracts LeisureMaxBonus (10) and adds
+/// Leisure.happiness_bonus; these cities have no leisure place, so every happiness here is 10 lower (93.5 → 83.5,
+/// 91.75 → 81.75, 90 → 80, 95 → 85, 100 → 90, 79.75 → 69.75) unless clamped at 0, and the growth that follows from it in the C3
+/// test is worked out again (it still shows transit nudging growth). The tests named after a happiness are renamed.
 /// </summary>
 public class TransportMonthStepTests
 {
@@ -150,7 +154,7 @@ public class TransportMonthStepTests
             .Number("Utilities.Supply (setup)", city.Utilities.Supply, 100)
             .Number("Transport.Coverage (setup)", () => city.Transport.Coverage, 70)
             .Number("Transport.HappinessBonus (5 x 70 / 100 x 100 / 100)", () => city.Transport.HappinessBonus, 3.5)
-            .Number("Population.Happiness (100 - 5 - 5 + 3.5, no telecom tower)", city.Population.Happiness, 93.5)
+            .Number("Population.Happiness (100 - 5 - 5 + 3.5 - 10, no telecom tower, no leisure)", city.Population.Happiness, 83.5)
             .Text("ReadText(\"Transport\", \"happiness_bonus\")", TransportScript.Reads(city, "happiness_bonus"), "3.5")
             .Check();
     }
@@ -170,14 +174,14 @@ public class TransportMonthStepTests
             .Number("Utilities.Consumption (setup)", city.Utilities.Consumption, 32)
             .Number("Utilities.Supply (setup)", city.Utilities.Supply, 50)
             .Number("Transport.HappinessBonus (5 x 70 / 100 x 50 / 100)", () => city.Transport.HappinessBonus, 1.75)
-            .Number("Population.Happiness (100 - 5 - 5 + 1.75)", city.Population.Happiness, 91.75)
+            .Number("Population.Happiness (100 - 5 - 5 + 1.75 - 10)", city.Population.Happiness, 81.75)
             .Check();
     }
 
     // ---- AC-23 ----
 
     [Fact]
-    public void AC23_with_no_line_the_bonus_is_0_and_happiness_90()
+    public void AC23_with_no_line_the_bonus_is_0_and_happiness_80_restated_by_046()
     {
         var city = TransportScript.City(houses: 20);
         city.Utilities.Ordered = 20;
@@ -186,12 +190,12 @@ public class TransportMonthStepTests
 
         new Expect("0 people, 20 houses, no line, ordered 20, after the Step")
             .Number("Transport.HappinessBonus", () => city.Transport.HappinessBonus, 0)
-            .Number("Population.Happiness (100 - 5 - 5)", city.Population.Happiness, 90)
+            .Number("Population.Happiness (100 - 5 - 5 - 10)", city.Population.Happiness, 80)
             .Check();
     }
 
     [Fact]
-    public void AC23_with_a_bus_line_on_0_0_and_1_0_coverage_100_bonus_5_and_happiness_95()
+    public void AC23_with_a_bus_line_on_0_0_and_1_0_coverage_100_bonus_5_and_happiness_85_restated_by_046()
     {
         var city = TransportScript.City(houses: 20, budget: 400);
         TransportScript.Line(city, "Azul", "BUS", (0, 0), (1, 0));
@@ -202,13 +206,16 @@ public class TransportMonthStepTests
         new Expect("0 people, 20 houses, a bus line on (0, 0) and (1, 0), ordered 22, after the Step")
             .Number("Transport.Coverage", () => city.Transport.Coverage, 100)
             .Number("Transport.HappinessBonus", () => city.Transport.HappinessBonus, 5)
-            .Number("Population.Happiness (100 - 5 - 5 + 5)", city.Population.Happiness, 95)
+            .Number("Population.Happiness (100 - 5 - 5 + 5 - 10)", city.Population.Happiness, 85)
             .Check();
     }
 
-    /// <summary>C2 with spec 037: the telecom and transport bonuses add up; full signal and full transit give 100.</summary>
+    /// <summary>
+    /// C2 with spec 037: the telecom and transport bonuses add up; full signal and full transit give 100. Restated by spec 046
+    /// (C2): with no leisure place, 90.
+    /// </summary>
     [Fact]
-    public void AC23_C2_full_signal_and_full_transit_give_happiness_100()
+    public void AC23_C2_full_signal_and_full_transit_give_happiness_90_restated_by_046()
     {
         var city = TransportScript.City(houses: 20, budget: 10000);
         TransportScript.Line(city, "Azul", "BUS", (0, 0), (1, 0));
@@ -220,7 +227,7 @@ public class TransportMonthStepTests
         new Expect("0 people, 20 houses, a bus line on (0, 0) and (1, 0), a tower on (1, 2), ordered 24, after the Step")
             .Number("Telecom.HappinessBonus (setup)", city.Telecom.HappinessBonus, 5)
             .Number("Transport.HappinessBonus", () => city.Transport.HappinessBonus, 5)
-            .Number("Population.Happiness (100 - 5 + 5 - 5 + 5)", city.Population.Happiness, 100)
+            .Number("Population.Happiness (100 - 5 + 5 - 5 + 5 - 10)", city.Population.Happiness, 90)
             .Check();
     }
 
@@ -247,7 +254,7 @@ public class TransportMonthStepTests
     public void AC23_C2_C6_the_bonus_and_the_health_penalties_add_up_in_the_same_month()
     {
         // 100 people, no hospital: one new patient (1 %), waiting 1 month, queue share 1 %; coverage 35 with supply 100:
-        // 100 - 5 - 5 + 1.75 - 10 - 2 = 79.75.
+        // 100 - 5 - 5 + 1.75 - 10 - 2 = 79.75. Restated by spec 046 (C2): no leisure place, so 10 lower: 69.75.
         var city = TransportScript.City(houses: 20, budget: 10000);
         TransportScript.Line(city, "Azul", "BUS", (4, 0), (10, 0));
         city.Population.Count = 100;
@@ -258,7 +265,7 @@ public class TransportMonthStepTests
         new Expect("100 people, 20 houses, line Azul of AC-16, ordered 22, no hospital, after the Step")
             .Number("Health.WaitingTime (setup)", city.Health.WaitingTime, 1)
             .Number("Transport.HappinessBonus (5 x 35 / 100)", () => city.Transport.HappinessBonus, 1.75)
-            .Number("Population.Happiness (100 - 5 - 5 + 1.75 - 10 - 2)", city.Population.Happiness, 79.75)
+            .Number("Population.Happiness (100 - 5 - 5 + 1.75 - 10 - 10 - 2)", city.Population.Happiness, 69.75)
             .Check();
     }
 
@@ -266,6 +273,8 @@ public class TransportMonthStepTests
     /// C3 and C6: growth (M10) reads this month's happiness, so transit nudges growth. 100 people in 20 houses, 1 hospital
     /// with 5 staff (the one new patient is cured), employment 5 %. Without a line: happiness 90, growth = 5 + round(100 x
     /// 0.1 x (40 - 45) / 100) = 5 + round(-0.5) = 4. With full coverage: happiness 95, growth = 5 + round(0) = 5.
+    /// Restated by spec 046 (C2): no leisure place, so without a line happiness 80, growth = 5 + round(100 x 0.1 x (30 - 45)
+    /// / 100) = 5 + round(-1.5) = 3; with full coverage happiness 85, growth = 5 + round(-1) = 4.
     /// </summary>
     [Fact]
     public void AC23_C3_transit_nudges_growth()
@@ -289,11 +298,11 @@ public class TransportMonthStepTests
         var with = Make(line: true);
 
         new Expect("100 people, 20 houses, 1 hospital, 5 staff, after the Step")
-            .Number("Population.Happiness without a line", without.Population.Happiness, 90)
-            .Number("Population.Happiness with full coverage", with.Population.Happiness, 95)
+            .Number("Population.Happiness without a line", without.Population.Happiness, 80)
+            .Number("Population.Happiness with full coverage", with.Population.Happiness, 85)
             .Number("Population.EmploymentRate (setup)", with.Population.EmploymentRate, 5)
-            .Number("Population.Growth without a line", without.Population.Growth, 4)
-            .Number("Population.Growth with full coverage", with.Population.Growth, 5)
+            .Number("Population.Growth without a line", without.Population.Growth, 3)
+            .Number("Population.Growth with full coverage", with.Population.Growth, 4)
             .Check();
     }
 
@@ -380,7 +389,7 @@ public class TransportMonthStepTests
             .Number("Utilities.Supply (setup)", city.Utilities.Supply, 0)
             .Number("Transport.Coverage", () => city.Transport.Coverage, 100)
             .Number("Transport.HappinessBonus", () => city.Transport.HappinessBonus, 0)
-            .Number("Population.Happiness (100 - 5 - 5 + 0)", city.Population.Happiness, 90)
+            .Number("Population.Happiness (100 - 5 - 5 + 0 - 10)", city.Population.Happiness, 80)
             .Check();
     }
 

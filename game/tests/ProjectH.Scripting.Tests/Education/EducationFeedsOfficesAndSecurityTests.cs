@@ -494,6 +494,8 @@ public class EducatedSecurityTests
     /// <summary>
     /// Restated by spec 045 (C2): these cities have no transport line, so happiness is 90 and raw = 0.5 x 95 + 0.3 x 10 + 1 =
     /// 51.5: share 0.5 gives target 26 and crime 13 as before; share 1 gives target 52 and crime 26 (spec 040 AC-8 restated).
+    /// Restated by spec 046 (C2): no leisure place either, so happiness is 80 and raw = 0.5 x 95 + 0.3 x 20 + 1 = 54.5: share
+    /// 0.5 gives target 27 and crime 14 (13.5 away from zero); share 1 gives target 55 and crime 28.
     /// </summary>
     [Fact]
     public void AC6_education_lowers_crime()
@@ -506,11 +508,11 @@ public class EducatedSecurityTests
         var allAdvanced = After(advanced: 100);
         var allMiddle = After(middle: 100);
 
-        new Expect044("City H (no Security building) with the levels set by the host, after one Step (raw 51.5)")
-            .Number("Security.Crime with Uneducated 50 and MiddleEducated 50 (share 0.5, target 26)", middleHalf.Security.Crime, 13)
-            .Reads(middleHalf, "Security", "crime", "13")
-            .Number("Population.Happiness with Uneducated 50 and MiddleEducated 50", middleHalf.Population.Happiness, 90)
-            .Number("Security.Crime with Uneducated 50 and BasicEducated 50 (share 1, as spec 040 AC-8)", basicHalf.Security.Crime, 26)
+        new Expect044("City H (no Security building) with the levels set by the host, after one Step (raw 54.5)")
+            .Number("Security.Crime with Uneducated 50 and MiddleEducated 50 (share 0.5, target 27)", middleHalf.Security.Crime, 14)
+            .Reads(middleHalf, "Security", "crime", "14")
+            .Number("Population.Happiness with Uneducated 50 and MiddleEducated 50", middleHalf.Population.Happiness, 80)
+            .Number("Security.Crime with Uneducated 50 and BasicEducated 50 (share 1, as spec 040 AC-8)", basicHalf.Security.Crime, 28)
             .Number("Security.Crime with AdvancedEducated 100", allAdvanced.Security.Crime, 0)
             .Number("Security.Crime with MiddleEducated 100", allMiddle.Security.Crime, 0)
             .Check();
@@ -550,6 +552,8 @@ public class EducatedSecurityTests
     /// is 50 and crime 25 (not 28).
     /// Restated by spec 045 (C2): no transport line, so happiness 90 and raw 51.5: share 0.6 gives target 31 and crime 16;
     /// share 1 gives target 52 and crime 26.
+    /// Restated by spec 046 (C2): no leisure place either, so happiness 80 and raw 54.5: share 0.6 gives target 33 and crime
+    /// 17; share 1 gives target 55 and crime 28.
     /// </summary>
     [Fact]
     public void AC6_B1_the_share_is_worked_out_after_released_prisoners_leave_and_is_at_most_1()
@@ -572,8 +576,8 @@ public class EducatedSecurityTests
         new Expect044("City H with 110 people, 1 prison and 10 prisoners released this month who find no house, after the Step")
             .Number("Population.Count (the 10 released leave)", mixed.Population.Count, 100)
             .Number("Security.Prisoners", mixed.Security.Prisoners, 0)
-            .Number("Security.Crime with 60 at NONE and 50 at MIDDLE (share 0.6)", mixed.Security.Crime, 16)
-            .Number("Security.Crime with 110 at NONE (share capped at 1)", allNone.Security.Crime, 26)
+            .Number("Security.Crime with 60 at NONE and 50 at MIDDLE (share 0.6)", mixed.Security.Crime, 17)
+            .Number("Security.Crime with 110 at NONE (share capped at 1)", allNone.Security.Crime, 28)
             .Check();
     }
 
@@ -585,6 +589,8 @@ public class EducatedSecurityTests
     /// = 40, share 50 / 100 = 0.5, target 20, crime 10 (not 13, as 50 / 80 residents would give).
     /// Restated by spec 045 (C2): no transport line, so happiness 90 and raw 0.5 x 75 + 0.3 x 10 + 1 = 41.5; share 0.5 gives
     /// target 21 and crime 11 (50 / 80 residents would give 13 or more).
+    /// Restated by spec 046 (C2): no leisure place either, so happiness 80 and raw 0.5 x 75 + 0.3 x 20 + 1 = 44.5; share 0.5
+    /// gives target 22 and crime 11, unchanged (50 / 80 residents would give 14).
     /// </summary>
     [Fact]
     public void AC6_B4_prisoners_count_in_the_share_at_their_level()

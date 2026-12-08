@@ -169,7 +169,7 @@ public class TransportModuleTests
     [Fact]
     public void AC1_CityModules_All_lists_the_thirteen_modules_as_before_then_Transport()
         => Assert.Equal(
-            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education", "Transport"],
+            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure"], // restated by spec 046 (B1): Leisure fifteenth
             CityModules.All.Select(module => module.Name).ToArray());
 
     [Fact]
@@ -210,7 +210,7 @@ public class TransportModuleTests
     {
         var all = BuiltinEnums.All;
 
-        Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode", "EducationLevel", "TransportMode"], all.Select(info => info.Name).ToArray());
+        Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode", "EducationLevel", "TransportMode", "LeisureType"], all.Select(info => info.Name).ToArray()); // restated by spec 046 (B2): LeisureType seventh
         Assert.Equal(["BUS", "METRO"], all[5].Members.ToArray());
     }
 

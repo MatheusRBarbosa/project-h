@@ -43,8 +43,9 @@ const TOGGLE_ACTION := "toggle_code_editor"
 ## and EmergencyStaffCount.
 ## Spec 043 B1, E3 adds Education thirteenth; E2 gives it seven inspector properties, EducationCapacity and the six counts.
 ## Spec 045 B1, E2 adds Transport fourteenth, with no inspector property (B7).
+## Spec 046 B1, E2 adds Leisure fifteenth, with no inspector property (B6).
 const MODULES: Array[String] = ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities",
-		"Telecom", "Offices", "Security", "Emergency", "Education", "Transport"]
+		"Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure"]
 const VARIABLES := {
 	"Population": ["count", "growth", "happiness", "employment_rate"],
 	"Economy": ["budget", "income", "expenses", "profit", "housing_tax_rate", "commercial_tax_rate", "industry_tax_rate",
@@ -70,6 +71,8 @@ const VARIABLES := {
 	# Spec 045 B1, B4: Transport fourteenth.
 	"Transport": ["line_count", "stop_count", "bus_stop_cost", "metro_station_cost", "bus_stop_radius", "metro_station_radius",
 			"covered_houses", "coverage", "happiness_bonus"],
+	# Spec 046 B1, B3: Leisure fifteenth.
+	"Leisure": ["building_count", "covered_houses", "coverage", "happiness_bonus"],
 }
 
 ## Spec 040 A2: the Security values that are not 0 when every value of %City is 0: the prison cost (build_cost is below).
@@ -177,6 +180,8 @@ const SPEC006_AC1_TEXTS := {
 	"Education": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0"],
 	# Spec 045: no line: every Transport value is a new city's, the four constants 200, 2000, 3 and 6.
 	"Transport": ["0", "0", "200", "2000", "3", "6", "0", "0", "0"],
+	# Spec 046: no leisure place: every Leisure value is 0.
+	"Leisure": ["0", "0", "0", "0"],
 }
 
 ## AC-12: a value too long for its row, and its print form.
@@ -376,8 +381,8 @@ func AC5_after_the_run_the_housing_box_and_the_modules_panel_show_5_at_their_nex
 
 ## Restated by spec 033 (D2): seven boxes. Restated by spec 035 (F3): eight boxes. Restated by spec 037 (E2): nine.
 ## Restated by spec 039 (G3): ten. Restated by spec 040 (G4): eleven. Restated by spec 041 (G4): twelve. Restated by
-## spec 043 (E3): thirteen. Restated by spec 045 (E2): fourteen.
-func AC7_ModuleBoxes_has_exactly_fourteen_direct_children_each_a_PanelContainer() -> void:
+## spec 043 (E3): thirteen. Restated by spec 045 (E2): fourteen. Restated by spec 046 (E2): fifteen.
+func AC7_ModuleBoxes_has_exactly_fifteen_direct_children_each_a_PanelContainer() -> void:
 	var holder := _in_sandbox(open_sandbox(), "ModuleBoxes")
 	if holder == null:
 		return
@@ -386,10 +391,10 @@ func AC7_ModuleBoxes_has_exactly_fourteen_direct_children_each_a_PanelContainer(
 		kinds.append("%s (%s)" % [child.name, child.get_class()])
 		if not child is PanelContainer:
 			problem("%%ModuleBoxes has the direct child %s, a %s: every direct child is a box, a PanelContainer." % [child.name, child.get_class()])
-	expect_eq(holder.get_child_count(), 14, "Number of direct children of %%ModuleBoxes (%s)" % [kinds])
+	expect_eq(holder.get_child_count(), 15, "Number of direct children of %%ModuleBoxes (%s)" % [kinds])
 
 
-func AC7_fourteen_boxes_titled_like_the_modules_in_order() -> void:
+func AC7_fifteen_boxes_titled_like_the_modules_in_order() -> void:
 	var sandbox := open_sandbox()
 	if _in_sandbox(sandbox, "ModuleBoxes") == null:
 		return
@@ -607,15 +612,16 @@ func AC14_values_are_jetbrains_mono_regular_13_secondary_and_right_aligned() -> 
 ## Restated by spec 043 (E3, AC-26, D-167): thirteen boxes in five rows, Education alone at the left of the fifth; the rows
 ## share the height equally (a fifth of what the top band and the gaps leave).
 ## Restated by spec 045 (E2, AC-29, D-167): fourteen boxes, Transport beside Education in the middle of the fifth row.
-func AC15_B5_fourteen_equal_boxes_in_three_columns_and_five_rows_8px_apart_below_the_top_band() -> void:
+## Restated by spec 046 (E2, AC-29, D-167): fifteen boxes, Leisure at the right of the fifth row, so five full rows.
+func AC15_B5_fifteen_equal_boxes_in_three_columns_and_five_rows_8px_apart_below_the_top_band() -> void:
 	var sandbox := open_sandbox()
 	if sandbox == null or _in_sandbox(sandbox, "ModuleBoxes") == null:
 		return
 	if not _laid_out_at_default_size(sandbox):
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 14:
-		problem("Expected fourteen boxes under %%ModuleBoxes, found %d." % boxes.size())
+	if boxes.size() != 15:
+		problem("Expected fifteen boxes under %%ModuleBoxes, found %d." % boxes.size())
 		return
 	var area := sandbox.get_global_rect()
 	var rects: Array[Rect2] = []
@@ -627,7 +633,7 @@ func AC15_B5_fourteen_equal_boxes_in_three_columns_and_five_rows_8px_apart_below
 	_expect_near(size.x, (area.size.x - 4 * GAP) / 3.0, "Box 1's width (a third of what the 8 px edges and gaps leave)")
 	_expect_near(size.y, (area.size.y - TOP_BAND - 5 * GAP) / 5.0,
 			"Box 1's height (a fifth of what the top band, the gaps and the bottom edge leave)")
-	for index in 14:
+	for index in 15:
 		var rect := rects[index]
 		var what := "Box %d (%s)" % [index + 1, MODULES[index]]
 		_expect_near(rect.size.x, size.x, "%s, width (the same as the first box's)" % what)

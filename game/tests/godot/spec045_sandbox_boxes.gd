@@ -8,6 +8,8 @@ extends "res://tests/godot/spec043_sandbox_boxes.gd"
 ## holds for all fourteen boxes: where a vertical scroll bar is visible, every value ends at least 4 units left of it, at
 ## the top and scrolled to its end; where none is, every value ends within 1 unit of the scroll area's right edge; every
 ## value of the starting city shows in full. At 1152 x 648 and at 1920 x 1080.
+## Restated by spec 046 (E2, AC-29, D-167): fifteen boxes; Leisure is the fifteenth, at the right of the fifth row, so the
+## five rows are full. The checks named after fourteen boxes are renamed after fifteen.
 ##
 ## Built on spec 039's, 040's, 041's and 043's box checks (_boxes_sandbox, _the_boxes, _expect_g3a,
 ## _expect_title_and_scroll_area, _expect_row_separation, _scroll_of, _rows_container_of, _name_label, _encloses,
@@ -23,22 +25,22 @@ extends "res://tests/godot/spec043_sandbox_boxes.gd"
 const TRANSPORT_LAST_ROW := "happiness_bonus"
 
 const TRANSPORT_BOX_CHECKS: Array[String] = [
-	"AC29_at_1920_by_1080_fourteen_boxes_in_tree_order_the_thirteen_of_today_then_Transport_at_row_5_column_2",
-	"AC29_at_1920_by_1080_all_fourteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window",
+	"AC29_at_1920_by_1080_fifteen_boxes_in_tree_order_the_thirteen_of_today_then_Transport_at_row_5_column_2",
+	"AC29_at_1920_by_1080_all_fifteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window",
 	"AC29_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC29_at_1920_by_1080_the_rows_of_every_box_are_4_units_apart",
 	"AC29_at_1920_by_1080_scrolled_to_its_end_Transport_shows_happiness_bonus_fully_inside_its_scroll_area_and_the_title_at_the_top",
-	"AC29_at_1152_by_648_fourteen_boxes_in_tree_order_the_thirteen_of_today_then_Transport_at_row_5_column_2",
-	"AC29_at_1152_by_648_all_fourteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window",
+	"AC29_at_1152_by_648_fifteen_boxes_in_tree_order_the_thirteen_of_today_then_Transport_at_row_5_column_2",
+	"AC29_at_1152_by_648_all_fifteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window",
 	"AC29_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC29_at_1152_by_648_the_rows_of_every_box_are_4_units_apart",
 	"AC29_at_1152_by_648_scrolled_to_its_end_Transport_shows_happiness_bonus_fully_inside_its_scroll_area_and_the_title_at_the_top",
-	"AC29_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_fourteen_boxes_ends_4_units_left_of_it",
-	"AC29_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_fourteen_boxes_ends_within_1_unit_of_the_edge",
-	"AC29_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_fourteen_boxes",
-	"AC29_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_fourteen_boxes_ends_4_units_left_of_it",
-	"AC29_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_fourteen_boxes_ends_within_1_unit_of_the_edge",
-	"AC29_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_fourteen_boxes",
+	"AC29_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_fifteen_boxes_ends_4_units_left_of_it",
+	"AC29_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_fifteen_boxes_ends_within_1_unit_of_the_edge",
+	"AC29_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_fifteen_boxes",
+	"AC29_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_fifteen_boxes_ends_4_units_left_of_it",
+	"AC29_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_fifteen_boxes_ends_within_1_unit_of_the_edge",
+	"AC29_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_fifteen_boxes",
 ]
 
 
@@ -63,11 +65,11 @@ func _run_all() -> void:
 	quit(1 if _failed > 0 else 0)
 
 
-func AC29_at_1920_by_1080_fourteen_boxes_in_tree_order_the_thirteen_of_today_then_Transport_at_row_5_column_2() -> void:
+func AC29_at_1920_by_1080_fifteen_boxes_in_tree_order_the_thirteen_of_today_then_Transport_at_row_5_column_2() -> void:
 	await _expect_fourteenth_box(BIG)
 
 
-func AC29_at_1920_by_1080_all_fourteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window() -> void:
+func AC29_at_1920_by_1080_all_fifteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window() -> void:
 	await _expect_thirteen_then(BIG, "g3a")
 
 
@@ -83,11 +85,11 @@ func AC29_at_1920_by_1080_scrolled_to_its_end_Transport_shows_happiness_bonus_fu
 	await _expect_transport_scrolled_to_its_end(BIG)
 
 
-func AC29_at_1152_by_648_fourteen_boxes_in_tree_order_the_thirteen_of_today_then_Transport_at_row_5_column_2() -> void:
+func AC29_at_1152_by_648_fifteen_boxes_in_tree_order_the_thirteen_of_today_then_Transport_at_row_5_column_2() -> void:
 	await _expect_fourteenth_box(SMALL)
 
 
-func AC29_at_1152_by_648_all_fourteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window() -> void:
+func AC29_at_1152_by_648_all_fifteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window() -> void:
 	await _expect_thirteen_then(SMALL, "g3a")
 
 
@@ -103,33 +105,33 @@ func AC29_at_1152_by_648_scrolled_to_its_end_Transport_shows_happiness_bonus_ful
 	await _expect_transport_scrolled_to_its_end(SMALL)
 
 
-func AC29_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_fourteen_boxes_ends_4_units_left_of_it() -> void:
-	if await _fourteen_starting_boxes(BIG):
+func AC29_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_fifteen_boxes_ends_4_units_left_of_it() -> void:
+	if await _fifteen_starting_boxes(BIG):
 		await _expect_values_clear_of_the_bar(BIG)
 
 
-func AC29_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_fourteen_boxes_ends_within_1_unit_of_the_edge() -> void:
-	if await _fourteen_starting_boxes(BIG):
+func AC29_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_fifteen_boxes_ends_within_1_unit_of_the_edge() -> void:
+	if await _fifteen_starting_boxes(BIG):
 		await _expect_values_at_the_edge(BIG)
 
 
-func AC29_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_fourteen_boxes() -> void:
-	if await _fourteen_starting_boxes(BIG):
+func AC29_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_fifteen_boxes() -> void:
+	if await _fifteen_starting_boxes(BIG):
 		await _expect_values_in_full(BIG)
 
 
-func AC29_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_fourteen_boxes_ends_4_units_left_of_it() -> void:
-	if await _fourteen_starting_boxes(SMALL):
+func AC29_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_fifteen_boxes_ends_4_units_left_of_it() -> void:
+	if await _fifteen_starting_boxes(SMALL):
 		await _expect_values_clear_of_the_bar(SMALL)
 
 
-func AC29_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_fourteen_boxes_ends_within_1_unit_of_the_edge() -> void:
-	if await _fourteen_starting_boxes(SMALL):
+func AC29_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_fifteen_boxes_ends_within_1_unit_of_the_edge() -> void:
+	if await _fifteen_starting_boxes(SMALL):
 		await _expect_values_at_the_edge(SMALL)
 
 
-func AC29_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_fourteen_boxes() -> void:
-	if await _fourteen_starting_boxes(SMALL):
+func AC29_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_fifteen_boxes() -> void:
+	if await _fifteen_starting_boxes(SMALL):
 		await _expect_values_in_full(SMALL)
 
 
@@ -137,20 +139,20 @@ func AC29_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_
 
 ## E2: fourteen boxes, the thirteen of today in their order then Transport; Transport in the second column of the fifth
 ## row, beside Education and under Security, 8 units above the sandbox's bottom edge; the third cell of the fifth row is
-## empty.
+## empty. Restated by spec 046 (E2): fifteen boxes, Leisure in that third cell.
 func _expect_fourteenth_box(window: Vector2i) -> void:
 	var sandbox: Control = await _boxes_sandbox(window)
 	if sandbox == null:
 		return
 	var boxes := _boxes(sandbox)
-	expect_eq(boxes.size(), 14, "In a %d x %d window, the boxes under %%ModuleBoxes" % [window.x, window.y])
-	if boxes.size() != 14:
+	expect_eq(boxes.size(), 15, "In a %d x %d window, the boxes under %%ModuleBoxes" % [window.x, window.y])
+	if boxes.size() != 15:
 		return
 	var titles: Array[String] = []
 	for box in boxes:
 		titles.append(_title_of(box))
 	expect_eq(titles, ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities",
-			"Telecom", "Offices", "Security", "Emergency", "Education", "Transport"] as Array[String],
+			"Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure"] as Array[String],
 			"In a %d x %d window, the titles of the boxes in tree order" % [window.x, window.y])
 	var area := sandbox.get_global_rect()
 	var width := (area.size.x - 4 * GAP) / 3.0
@@ -168,11 +170,14 @@ func _expect_fourteenth_box(window: Vector2i) -> void:
 	_expect_near(area.end.y - transport.end.y, GAP, "%s, bottom edge (8 units above the sandbox's bottom edge)" % what)
 	_expect_near(transport.size.x, width, "%s, width" % what)
 	_expect_near(transport.size.y, height, "%s, height" % what)
+	# Restated by spec 046 (E2): the third cell of the fifth row is Leisure's, no other box's.
 	var cell := Rect2(area.position + Vector2(GAP + 2 * (width + GAP), TOP_BAND + 4 * (height + GAP)), Vector2(width, height))
 	for index in boxes.size():
+		if index == 14:
+			continue
 		var rect := boxes[index].get_global_rect()
 		expect(not rect.grow(-1.0).intersects(cell),
-				"In a %d x %d window, box %d (%s, %s) lies in the third cell of the fifth row (%s), which stays empty." % [window.x, window.y, index + 1, titles[index], rect, cell])
+				"In a %d x %d window, box %d (%s, %s) lies in the third cell of the fifth row (%s), which is Leisure's (spec 046)." % [window.x, window.y, index + 1, titles[index], rect, cell])
 
 
 ## E2: with Transport's scroll area scrolled to its end, happiness_bonus (its 9th row) with its value lies fully inside
@@ -207,7 +212,7 @@ func _expect_transport_scrolled_to_its_end(window: Vector2i) -> void:
 
 ## AC-29's last bullet is about all fourteen boxes: true when the starting sandbox has them, the Transport box among them
 ## with a value label for each of its nine variables; false, with the problem reported, otherwise.
-func _fourteen_starting_boxes(window: Vector2i) -> bool:
+func _fifteen_starting_boxes(window: Vector2i) -> bool:
 	var sandbox: Control = await _starting_sandbox(window)
 	if sandbox == null:
 		return false

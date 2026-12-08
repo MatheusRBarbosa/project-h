@@ -102,12 +102,12 @@ public class EmergencySandboxBoxesTests
 
     private static void Check([CallerMemberName] string check = "") => GodotChecks.Of(CheckScript).ShouldPass(check);
 
-    [Fact] public void AC26_at_1920_by_1080_fourteen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3() => Check();
-    [Fact] public void AC26_at_1920_by_1080_all_fourteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() => Check();
+    [Fact] public void AC26_at_1920_by_1080_fifteen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3() => Check();
+    [Fact] public void AC26_at_1920_by_1080_all_fifteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() => Check();
     [Fact] public void AC26_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling() => Check();
     [Fact] public void AC26_at_1920_by_1080_scrolled_to_its_end_Emergency_shows_build_cost_fully_inside_its_scroll_area_and_the_title_at_the_top() => Check();
-    [Fact] public void AC26_at_1152_by_648_fourteen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3() => Check();
-    [Fact] public void AC26_at_1152_by_648_all_fourteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() => Check();
+    [Fact] public void AC26_at_1152_by_648_fifteen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3() => Check();
+    [Fact] public void AC26_at_1152_by_648_all_fifteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() => Check();
     [Fact] public void AC26_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling() => Check();
     [Fact] public void AC26_at_1152_by_648_scrolled_to_its_end_Emergency_shows_build_cost_fully_inside_its_scroll_area_and_the_title_at_the_top() => Check();
     [Fact] public void AC33_at_1920_by_1080_Economy_and_Emergency_show_their_vertical_scroll_bars() => Check();

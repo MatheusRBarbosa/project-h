@@ -23,6 +23,9 @@ namespace ProjectH.Scripting.Tests.Simulation;
 /// these cities have no transport line, so every happiness here is 5 lower again (90 where it was 95) unless clamped at 0;
 /// the growth that follows is worked out again from it (it stays the same in AC-1, AC-6 and AC-7; the "Rule037_" tests get
 /// new numbers that still end on a half).
+/// Restated by spec 046 (C2, D-097): happiness also subtracts LeisureMaxBonus (10) and adds Leisure.happiness_bonus, and these
+/// cities have no leisure place, so every happiness here is 10 lower again (80 where it was 90) unless clamped at 0; the
+/// growth that follows is worked out again from it (AC-1 and AC-6 grow one less; the positive half takes 9 staff).
 /// </summary>
 public class PopulationGrowthTests
 {
@@ -89,9 +92,9 @@ public class PopulationGrowthTests
             .Whole("Population.Count", city.Population.Count, 40)
             .Whole("Housing.Availability", city.Housing.Availability, 2)
             .Number("Housing.Capacity", city.Housing.Capacity, 80)
-            .Number("Population.Happiness (spec 045: 100 - 5 - 5, no tower, no line)", city.Population.Happiness, 90)
+            .Number("Population.Happiness (spec 046: 100 - 5 - 5 - 10, no tower, no line, no leisure)", city.Population.Happiness, 80)
             .Number("Population.EmploymentRate", city.Population.EmploymentRate, 0)
-            .Whole("Population.Growth (spec 045: 5 + round(40 x 0.1 x (40 - 50) / 100) = 5 + round(-0.4))", city.Population.Growth, 5)
+            .Whole("Population.Growth (spec 046: 5 + round(40 x 0.1 x (30 - 50) / 100) = 5 + round(-0.8))", city.Population.Growth, 4)
             .Number("Housing.Demand (spec 023: all 10 newcomers housed, target 0)", city.Housing.Demand, 0)
             .Number("Economy.Budget (upkeep of 10 houses)", city.Economy.Budget, -50)
             .Verify();
@@ -203,8 +206,8 @@ public class PopulationGrowthTests
         new Expectations("AC-6: Count 40, Growth 0, Housing 10, Industry 2 buildings, after one step")
             .Whole("Industry.Jobs", city.Industry.Jobs, 20)
             .Number("Population.EmploymentRate", city.Population.EmploymentRate, 50)
-            .Number("Population.Happiness (spec 045: 100 - 5 - 5, no tower, no line)", city.Population.Happiness, 90)
-            .Whole("Population.Growth (spec 045: 5 + round(40 x 0.1 x (40 + 0) / 100) = 5 + round(1.6))", city.Population.Growth, 7)
+            .Number("Population.Happiness (spec 046: 100 - 5 - 5 - 10, no tower, no line, no leisure)", city.Population.Happiness, 80)
+            .Whole("Population.Growth (spec 046: 5 + round(40 x 0.1 x (30 + 0) / 100) = 5 + round(1.2))", city.Population.Growth, 6)
             .Number("Housing.Demand (spec 023: growth was 0, target 0)", city.Housing.Demand, 0)
             .Whole("Housing.Availability", city.Housing.Availability, 2)
             .Number("Housing.Capacity", city.Housing.Capacity, 80)
@@ -218,6 +221,7 @@ public class PopulationGrowthTests
     /// 5 + round(0.45) = 5. The half this criterion was written for is kept by
     /// <see cref="Rule037_a_positive_half_is_still_rounded_away_from_zero"/>.
     /// Restated by spec 045 (C2): happiness 90, so growth = 5 + round(10 x 0.1 x (40 + 0) / 100) = 5 + round(0.4) = 5.
+    /// Restated by spec 046 (C2): happiness 80, so growth = 5 + round(10 x 0.1 x (30 + 0) / 100) = 5 + round(0.3) = 5.
     /// </summary>
     [Fact]
     public void AC7_restated_happiness_95_and_employment_50_give_growth_5()
@@ -232,8 +236,8 @@ public class PopulationGrowthTests
 
         new Expectations("AC-7: Count 10, Growth 0, Housing 10, Health 1 building and 5 staff, after one step")
             .Number("Population.EmploymentRate", city.Population.EmploymentRate, 50)
-            .Number("Population.Happiness (spec 045: 100 - 5 - 5, no tower, no line)", city.Population.Happiness, 90)
-            .Whole("Population.Growth (spec 045: 5 + round(0.4))", city.Population.Growth, 5)
+            .Number("Population.Happiness (spec 046: 100 - 5 - 5 - 10, no tower, no line, no leisure)", city.Population.Happiness, 80)
+            .Whole("Population.Growth (spec 046: 5 + round(0.3))", city.Population.Growth, 5)
             .Number("Housing.Demand (spec 023: growth was 0, target 0)", city.Housing.Demand, 0)
             .Whole("Housing.Availability", city.Housing.Availability, 8)
             .Verify();
@@ -249,6 +253,8 @@ public class PopulationGrowthTests
     /// 5 + round(−2.75) = 2. The negative half is kept by <see cref="Rule037_a_negative_half_is_still_rounded_away_from_zero"/>.
     /// Restated by spec 045 (C2): happiness 90 − 10 − 40 = 40, so growth = 5 + round(50 × 0.1 × (−10 − 50) / 100) =
     /// 5 + round(−3) = 2.
+    /// Restated by spec 046 (C2): happiness 80 − 10 − 40 = 30, so growth = 5 + round(50 × 0.1 × (−20 − 50) / 100) =
+    /// 5 + round(−3.5) = 1, a negative half again.
     /// </summary>
     [Fact]
     public void AC7_rule_a_negative_change_is_rounded_too()
@@ -259,9 +265,9 @@ public class PopulationGrowthTests
 
         new Expectations("M10: Count 50, Growth 0, Housing 20, queue nine 1/0, after one step")
             .Whole("Health.UnattendedPatients (setup)", city.Health.UnattendedPatients, 10)
-            .Number("Population.Happiness (setup; spec 045: 90 - 10 - 40)", city.Population.Happiness, 40)
+            .Number("Population.Happiness (setup; spec 046: 80 - 10 - 40)", city.Population.Happiness, 30)
             .Number("Population.EmploymentRate (setup)", city.Population.EmploymentRate, 0)
-            .Whole("Population.Growth (spec 045: 5 + round(-3) = 5 - 3)", city.Population.Growth, 2)
+            .Whole("Population.Growth (spec 046: 5 + round(-3.5) = 5 - 4)", city.Population.Growth, 1)
             .Number("Housing.Demand (spec 023: growth was 0, target 0)", city.Housing.Demand, 0)
             .Verify();
     }
@@ -272,6 +278,8 @@ public class PopulationGrowthTests
     /// growth = 5 + round(20 × 0.1 × ((95 − 50) + (30 − 50)) / 100) = 5 + round(0.5) = 6.
     /// Restated by spec 045 (C2): with no line happiness is 90, so 6 staff no longer give a half; 7 staff do: employment 35 %,
     /// growth = 5 + round(20 × 0.1 × ((90 − 50) + (35 − 50)) / 100) = 5 + round(0.5) = 6.
+    /// Restated by spec 046 (C2): with no leisure happiness is 80, so 9 staff give the half: employment 45 %,
+    /// growth = 5 + round(20 × 0.1 × ((80 − 50) + (45 − 50)) / 100) = 5 + round(0.5) = 6.
     /// </summary>
     [Fact]
     public void Rule037_a_positive_half_is_still_rounded_away_from_zero()
@@ -279,14 +287,14 @@ public class PopulationGrowthTests
         var city = CityOf(count: 20, growth: 0, houses: 10, city =>
         {
             city.Health.BuildingCount = 2;
-            city.Health.StaffCount = 7;
+            city.Health.StaffCount = 9;
         });
 
         Step(city);
 
-        new Expectations("Spec 037 / M10, restated by spec 045: Count 20, Growth 0, Housing 10, 2 hospitals and 7 staff, after one step")
-            .Number("Population.Happiness (setup)", city.Population.Happiness, 90)
-            .Number("Population.EmploymentRate (setup)", city.Population.EmploymentRate, 35)
+        new Expectations("Spec 037 / M10, restated by spec 046: Count 20, Growth 0, Housing 10, 2 hospitals and 9 staff, after one step")
+            .Number("Population.Happiness (setup)", city.Population.Happiness, 80)
+            .Number("Population.EmploymentRate (setup)", city.Population.EmploymentRate, 45)
             .Whole("Population.Growth (5 + round(0.5))", city.Population.Growth, 6)
             .Verify();
     }
@@ -297,6 +305,8 @@ public class PopulationGrowthTests
     /// growth = 5 + round(200 × 0.1 × ((95 − 50) + (2.5 − 50)) / 100) = 5 + round(−0.5) = 4.
     /// Restated by spec 045 (C2): happiness 90, so growth = 5 + round(200 × 0.1 × ((90 − 50) + (2.5 − 50)) / 100) =
     /// 5 + round(−1.5) = 3, still a negative half.
+    /// Restated by spec 046 (C2): happiness 80, so growth = 5 + round(200 × 0.1 × ((80 − 50) + (2.5 − 50)) / 100) =
+    /// 5 + round(−3.5) = 1, still a negative half.
     /// </summary>
     [Fact]
     public void Rule037_a_negative_half_is_still_rounded_away_from_zero()
@@ -311,9 +321,9 @@ public class PopulationGrowthTests
 
         new Expectations("Spec 037 / M10: Count 200, Growth 0, Housing 50, 1 hospital and 5 staff, after one step")
             .Whole("Health.UnattendedPatients (setup)", city.Health.UnattendedPatients, 0)
-            .Number("Population.Happiness (setup)", city.Population.Happiness, 90)
+            .Number("Population.Happiness (setup)", city.Population.Happiness, 80)
             .Number("Population.EmploymentRate (setup)", city.Population.EmploymentRate, 2.5)
-            .Whole("Population.Growth (spec 045: 5 + round(-1.5) = 5 - 2)", city.Population.Growth, 3)
+            .Whole("Population.Growth (spec 046: 5 + round(-3.5) = 5 - 4)", city.Population.Growth, 1)
             .Verify();
     }
 

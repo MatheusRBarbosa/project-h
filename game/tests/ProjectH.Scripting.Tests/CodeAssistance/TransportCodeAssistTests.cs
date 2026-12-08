@@ -16,7 +16,7 @@ public class TransportCodeAssistTests
 {
     private const string ValueStart = "Keyword: true false null not; Function: print wait_month";
 
-    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode";
+    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType"; // restated by spec 046 (E3): and LeisureType
 
     /// <summary>AC-1's 18 members: 9 variables and 9 methods.</summary>
     private const string TransportMembers =
@@ -44,7 +44,7 @@ public class TransportCodeAssistTests
 
     [Fact]
     public void AC30_import_lines_offer_the_fourteen_modules_Transport_last()
-        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport", "import |");
+        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure", "import |"); // restated by spec 046 (E3): and Leisure
 
     [Fact]
     public void AC30_once_imported_Transport_is_not_offered_again_on_an_import_line()
@@ -52,7 +52,7 @@ public class TransportCodeAssistTests
         // Only meaningful once Transport exists: without its import it is offered.
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "Transport" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education", "import Transport\nimport |");
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Leisure", "import Transport\nimport |"); // restated by spec 046 (E3): and Leisure
     }
 
     /// <summary>E3: TransportMode is an enum, never offered on an import line, not even with a file of that name.</summary>

@@ -18,6 +18,8 @@ extends "res://tests/godot/spec040_sandbox_boxes.gd"
 ## _expect_title_and_scroll_area, _scroll_of, _rows_container_of, _name_label, _encloses, _scroll_to_end, _box, _title_of
 ## and _labels_in are read exactly as there. The variables each box lists are spec011's VARIABLES (restated with the twelve
 ## of Emergency).
+## Restated by spec 046 (E2, AC-29, D-167): fifteen boxes; Leisure is the fifteenth, at the right of the fifth row, so the
+## five rows are full. The checks named after fourteen boxes are renamed after fifteen.
 ##
 ## Like spec014_window_fit.gd, this script runs only its own checks (`_run_all` below).
 ##
@@ -37,12 +39,12 @@ const SCROLLING_AT_BIG: Array[String] = ["Economy", "Emergency"]
 const STARTING_VALUES := {"Economy": {"budget": "10000"}, "Emergency": {"build_cost": "2500"}}
 
 const EMERGENCY_BOX_CHECKS: Array[String] = [
-	"AC26_at_1920_by_1080_fourteen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3",
-	"AC26_at_1920_by_1080_all_fourteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
+	"AC26_at_1920_by_1080_fifteen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3",
+	"AC26_at_1920_by_1080_all_fifteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
 	"AC26_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC26_at_1920_by_1080_scrolled_to_its_end_Emergency_shows_build_cost_fully_inside_its_scroll_area_and_the_title_at_the_top",
-	"AC26_at_1152_by_648_fourteen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3",
-	"AC26_at_1152_by_648_all_fourteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
+	"AC26_at_1152_by_648_fifteen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3",
+	"AC26_at_1152_by_648_all_fifteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
 	"AC26_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC26_at_1152_by_648_scrolled_to_its_end_Emergency_shows_build_cost_fully_inside_its_scroll_area_and_the_title_at_the_top",
 	"AC33_at_1920_by_1080_Economy_and_Emergency_show_their_vertical_scroll_bars",
@@ -76,11 +78,11 @@ func _run_all() -> void:
 	quit(1 if _failed > 0 else 0)
 
 
-func AC26_at_1920_by_1080_fourteen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3() -> void:
+func AC26_at_1920_by_1080_fifteen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3() -> void:
 	await _expect_twelfth_box(BIG)
 
 
-func AC26_at_1920_by_1080_all_fourteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
+func AC26_at_1920_by_1080_all_fifteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
 	await _expect_eleven_then(BIG, "g3a")
 
 
@@ -92,11 +94,11 @@ func AC26_at_1920_by_1080_scrolled_to_its_end_Emergency_shows_build_cost_fully_i
 	await _expect_emergency_scrolled_to_its_end(BIG)
 
 
-func AC26_at_1152_by_648_fourteen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3() -> void:
+func AC26_at_1152_by_648_fifteen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3() -> void:
 	await _expect_twelfth_box(SMALL)
 
 
-func AC26_at_1152_by_648_all_fourteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
+func AC26_at_1152_by_648_all_fifteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
 	await _expect_eleven_then(SMALL, "g3a")
 
 
@@ -156,14 +158,14 @@ func _expect_twelfth_box(window: Vector2i) -> void:
 	if sandbox == null:
 		return
 	var boxes := _boxes(sandbox)
-	expect_eq(boxes.size(), 14, "In a %d x %d window, the boxes under %%ModuleBoxes" % [window.x, window.y])
-	if boxes.size() != 14:
+	expect_eq(boxes.size(), 15, "In a %d x %d window, the boxes under %%ModuleBoxes" % [window.x, window.y])
+	if boxes.size() != 15:
 		return
 	var titles: Array[String] = []
 	for box in boxes:
 		titles.append(_title_of(box))
 	expect_eq(titles, ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities",
-			"Telecom", "Offices", "Security", "Emergency", "Education", "Transport"] as Array[String], "In a %d x %d window, the titles of the boxes in tree order" % [window.x, window.y])
+			"Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure"] as Array[String], "In a %d x %d window, the titles of the boxes in tree order" % [window.x, window.y])
 	var area := sandbox.get_global_rect()
 	var width := (area.size.x - 4 * GAP) / 3.0
 	var height := (area.size.y - TOP_BAND - 5 * GAP) / 5.0

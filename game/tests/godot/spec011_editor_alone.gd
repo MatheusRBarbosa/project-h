@@ -49,6 +49,8 @@ const VARIABLES := {
 	# Spec 045 B1, E1: the fourteenth section, as a new CityState has it (B4: 0 but the four constants).
 	"Transport": ["line_count", "stop_count", "bus_stop_cost", "metro_station_cost", "bus_stop_radius", "metro_station_radius",
 			"covered_houses", "coverage", "happiness_bonus"],
+	# Spec 046 B1, E1: the fifteenth section, as a new CityState has it (B3: every value 0).
+	"Leisure": ["building_count", "covered_houses", "coverage", "happiness_bonus"],
 }
 
 ## Spec 035 A2: the Utilities values of a new CityState that are not 0 (plant_cost is the constant UtilityPlantCost).

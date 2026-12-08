@@ -16,7 +16,7 @@ public class EmergencyCodeAssistTests
 {
     private const string ValueStart = "Keyword: true false null not; Function: print wait_month";
 
-    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode"; // restated by spec 045 (E3): and TransportMode
+    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType"; // restated by spec 045 (E3): and TransportMode; restated by spec 046 (E3): and LeisureType
 
     /// <summary>AC-1's 20 members: 12 variables and 8 methods.</summary>
     private const string EmergencyMembers =
@@ -42,7 +42,7 @@ public class EmergencyCodeAssistTests
 
     [Fact]
     public void AC27_import_lines_offer_the_twelve_modules_Emergency_last()
-        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport", "import |"); // restated by spec 045 (E3): and Transport
+        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure", "import |"); // restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure
 
     [Fact]
     public void AC27_once_imported_Emergency_is_not_offered_again_on_an_import_line()
@@ -50,7 +50,7 @@ public class EmergencyCodeAssistTests
         // Only meaningful once Emergency exists: without its import it is offered.
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "Emergency" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Education Transport", "import Emergency\nimport |"); // restated by spec 045 (E3): and Transport
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Education Transport Leisure", "import Emergency\nimport |"); // restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure
     }
 
     [Fact]

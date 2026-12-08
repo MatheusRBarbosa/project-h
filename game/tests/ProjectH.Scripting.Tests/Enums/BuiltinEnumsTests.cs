@@ -680,6 +680,11 @@ public class BuiltinEnumsListTests
         ("TransportMode", "", "The kinds of transport line. Use them with Transport.create_line."),
         ("TransportMode", "BUS", "Buses: cheap stops that reach the houses close by."),
         ("TransportMode", "METRO", "The metro: costly underground stations that reach much farther."),
+        // Spec 046 E4: the seventh built-in enum, LeisureType (B2).
+        ("LeisureType", "", "The kinds of leisure place. Use them with the Leisure methods."),
+        ("LeisureType", "PARK", "A green park. Every kind of place costs, reaches and gives the same; only its look differs."),
+        ("LeisureType", "SPORTS_COURT", "An open sports court. Every kind of place costs, reaches and gives the same; only its look differs."),
+        ("LeisureType", "PLAZA", "A small paved plaza. Every kind of place costs, reaches and gives the same; only its look differs."),
     ];
 
     /// <summary>N7 "Changed" (CityModules.Describe). The same texts are in DescriptionsTests.TableD.</summary>
@@ -723,7 +728,7 @@ public class BuiltinEnumsListTests
 
         Assert.NotNull(all);
         // Restated by spec 035 (B1): SurplusMode comes fourth. Restated by spec 043 (A1): EducationLevel fifth.
-        Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode", "EducationLevel", "TransportMode"], all.Select(info => info.Name).ToArray()); // restated by spec 045 (B2): TransportMode sixth
+        Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode", "EducationLevel", "TransportMode", "LeisureType"], all.Select(info => info.Name).ToArray()); // restated by spec 045 (B2): TransportMode sixth; restated by spec 046 (B2): LeisureType seventh
         // Restated by spec 039 (E1, E2): TaxType and ZoneType end with OFFICE.
         Assert.Equal(["HOUSING", "COMMERCIAL", "INDUSTRY", "OFFICE"], all[0].Members.ToArray());
         Assert.Equal(["HEALTH"], all[1].Members.ToArray());
@@ -731,6 +736,7 @@ public class BuiltinEnumsListTests
         Assert.Equal(["WASTE", "SELL"], all[3].Members.ToArray());
         Assert.Equal(["NONE", "BASIC", "MIDDLE", "ADVANCED"], all[4].Members.ToArray());
         Assert.Equal(["BUS", "METRO"], all[5].Members.ToArray()); // spec 045 (B2)
+        Assert.Equal(["PARK", "SPORTS_COURT", "PLAZA"], all[6].Members.ToArray()); // spec 046 (B2)
     }
 
     [Fact]

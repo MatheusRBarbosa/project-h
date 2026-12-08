@@ -24,6 +24,8 @@ extends "res://tests/godot/spec014_window_fit.gd"
 ##
 ##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec033_sandbox_boxes.gd
 ## Restated by spec 045 (E2, AC-29, D-167): fourteen boxes; Transport is the fourteenth, in the middle of the fifth row.
+## Restated by spec 046 (E2, AC-29, D-167): fifteen boxes; Leisure is the fifteenth, at the right of the fifth row, so the
+## five rows are full. The checks named after fourteen boxes are renamed after fifteen.
 
 const BOX_CHECKS: Array[String] = [
 	"AC23_at_1920_by_1080_Administration_is_the_seventh_box_at_the_left_of_the_third_row",
@@ -100,8 +102,8 @@ func _expect_seventh_box(window: Vector2i) -> void:
 	if sandbox == null:
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 14:
-		problem("In a %d x %d window: expected fourteen boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
+	if boxes.size() != 15:
+		problem("In a %d x %d window: expected fifteen boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
 		return
 	var labels := _labels_in(boxes[6])
 	expect_eq(labels[0].text if not labels.is_empty() else "(no visible label)", "Administration", "The title of the seventh box")
@@ -132,8 +134,8 @@ func _expect_rows_inside(window: Vector2i) -> void:
 	if sandbox == null:
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 14:
-		problem("In a %d x %d window: expected fourteen boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
+	if boxes.size() != 15:
+		problem("In a %d x %d window: expected fifteen boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
 	for box in boxes:
 		var rect := box.get_global_rect()
 		var labels := _labels_in(box)

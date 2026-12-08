@@ -37,6 +37,7 @@ public class DescriptionsTests
     /// and Economy.expenses are replaced.
     /// Spec 043 (table E5): the Education module and its nineteen members are added.
     /// Spec 045 (table E4): the Transport module and its eighteen members are added.
+    /// Spec 046 (table E4): the Leisure module and its eleven members are added.
     /// </summary>
     public static readonly (string Module, string Member, string Text)[] TableD =
     [
@@ -229,6 +230,19 @@ public class DescriptionsTests
         ("Transport", "line_stop_count", "How many stops the line has."),
         ("Transport", "stop_x", "The x of a line's stop, by its place in the route, starting at 0. Null if there is none."),
         ("Transport", "stop_z", "The z of a line's stop, by its place in the route, starting at 0. Null if there is none."),
+        // Spec 046 (table E4).
+        ("Leisure", "", "The city's leisure: parks, sports courts and plazas. People in houses near one are happier."),
+        ("Leisure", "building_count", "Number of parks, sports courts and plazas together."),
+        ("Leisure", "covered_houses", "Houses within reach of at least one park, sports court or plaza."),
+        ("Leisure", "coverage", "Percentage of the city's houses near a leisure place, from 0 to 100."),
+        ("Leisure", "happiness_bonus", "Happiness points leisure added this month."),
+        ("Leisure", "build", "Builds a place of the type on grid cell (x, z), from -20 to 20. Returns false if the cell is taken or money is short."),
+        ("Leisure", "remove", "Removes the park, sports court or plaza on the grid cell (x, z). Returns false if there is none there."),
+        ("Leisure", "expand", "Builds a place of the type where it reaches the most houses with no leisure. Returns false if none or money is short."),
+        ("Leisure", "contract", "Removes the most recently built place of the given type. Returns false if there is none."),
+        ("Leisure", "count", "How many places of the given type the city has."),
+        ("Leisure", "cost", "What one place of the given type costs to build."),
+        ("Leisure", "radius", "How far a place of the given type reaches, in grid cells, in every direction."),
     ];
 
     public static TheoryData<string, string, string> TableDRows()

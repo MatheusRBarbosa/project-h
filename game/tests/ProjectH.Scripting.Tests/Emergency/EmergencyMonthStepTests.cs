@@ -27,6 +27,10 @@ namespace ProjectH.Scripting.Tests.Emergency;
 /// Restated by spec 045 (C2, D-096, its note for the qa-agent): happiness also subtracts TransportMaxBonus (5) and adds
 /// Transport.happiness_bonus; these cities have no transport line, so every happiness here is 5 lower than spec 041 states
 /// (City H's is 90 with no fire), unless clamped at 0. The tests named after a happiness are renamed with the new value.
+///
+/// Restated by spec 046 (C2, D-097, its note for the qa-agent): happiness also subtracts LeisureMaxBonus (10) and adds
+/// Leisure.happiness_bonus; these cities have no leisure place, so every happiness here is 10 lower again (City H's is 80
+/// with no fire), unless clamped at 0. The tests named after a happiness are renamed with the new value.
 /// </summary>
 public class EmergencyMonthStepTests
 {
@@ -111,20 +115,20 @@ public class EmergencyMonthStepTests
     // ---- AC-16: fires lower happiness ----
 
     [Fact]
-    public void AC16_city_H_with_no_fire_has_happiness_90_restated_by_045()
+    public void AC16_city_H_with_no_fire_has_happiness_80_restated_by_046()
     {
         var city = CityH();
 
         StepWithEnoughUtility(city);
 
         new Expect("City H, no fire, no transport line, after one Step")
-            .Number("Population.Happiness", city.Population.Happiness, 90)
+            .Number("Population.Happiness (spec 046: no leisure place)", city.Population.Happiness, 80)
             .Reads(city, "Emergency", "fires", "0")
             .Check();
     }
 
     [Fact]
-    public void AC16_city_H_with_two_fires_has_happiness_86_restated_by_045()
+    public void AC16_city_H_with_two_fires_has_happiness_76_restated_by_046()
     {
         var city = CityH();
         Assert.Equal(1, EmergencyScript.Fire(city, 0, 0));
@@ -132,14 +136,14 @@ public class EmergencyMonthStepTests
 
         StepWithoutSpreading(city);
 
-        new Expect("City H with fires on (0, 0) and (0, -1), after one Step (90 − 2 x 2)")
-            .Number("Population.Happiness", city.Population.Happiness, 86)
+        new Expect("City H with fires on (0, 0) and (0, -1), after one Step (80 − 2 x 2)")
+            .Number("Population.Happiness", city.Population.Happiness, 76)
             .Reads(city, "Emergency", "fires", "2")
             .Check();
     }
 
     [Fact]
-    public void AC16_city_H_with_twelve_fires_has_happiness_70_the_penalty_capped_at_20_restated_by_045()
+    public void AC16_city_H_with_twelve_fires_has_happiness_60_the_penalty_capped_at_20_restated_by_046()
     {
         var city = CityH();
         var cells = CityGrid.FillOrder(CityGrid.DefaultSize).Take(12).ToArray();
@@ -148,21 +152,21 @@ public class EmergencyMonthStepTests
 
         StepWithoutSpreading(city);
 
-        new Expect("City H with fires on its first 12 houses, after one Step (90 − min(20, 2 x 12))")
-            .Number("Population.Happiness", city.Population.Happiness, 70)
+        new Expect("City H with fires on its first 12 houses, after one Step (80 − min(20, 2 x 12))")
+            .Number("Population.Happiness", city.Population.Happiness, 60)
             .Reads(city, "Emergency", "fires", "12")
             .Check();
     }
 
     /// <summary>
     /// E1: fire_penalty = min(FirePenaltyMax, FireBurningPenalty x fires): 10 fires reach the cap exactly, 11 add nothing more.
-    /// Restated by spec 045 (C2): from 90, not 95.
+    /// Restated by spec 045 (C2): from 90, not 95. Restated by spec 046 (C2): from 80, not 90.
     /// </summary>
     [Theory]
-    [InlineData(1, 88)]
-    [InlineData(5, 80)]
-    [InlineData(10, 70)]
-    [InlineData(11, 70)]
+    [InlineData(1, 78)]
+    [InlineData(5, 70)]
+    [InlineData(10, 60)]
+    [InlineData(11, 60)]
     public void AC16_E1_each_burning_fire_costs_2_points_up_to_20(int fires, double happiness)
     {
         var city = CityH();
@@ -197,7 +201,7 @@ public class EmergencyMonthStepTests
         StepWithoutSpreading(city);
 
         new Expect("City H with a crewed fire station and a fire on (0, 0), after one Step")
-            .Number("Population.Happiness", city.Population.Happiness, 90)
+            .Number("Population.Happiness (spec 046: 80, no leisure place)", city.Population.Happiness, 80)
             .Reads(city, "Emergency", "incidents", "0")
             .Reads(city, "Emergency", "fires_put_out", "0")
             .Check();
@@ -217,7 +221,7 @@ public class EmergencyMonthStepTests
         Step(city, new HighestRandom());
 
         new Expect("0 people, 20 houses, fires on (0, 0) and (-1, 2), Housing.BuildingCount 19 before the Step")
-            .Number("Population.Happiness (spec 045: 90 − 2, only the fire on (0, 0) counts)", city.Population.Happiness, 88)
+            .Number("Population.Happiness (spec 046: 80 − 2, only the fire on (0, 0) counts)", city.Population.Happiness, 78)
             .Reads(city, "Emergency", "incidents", "1")
             .Text("ActiveIncidents", EmergencyScript.Order(city), "1")
             .Text("stage of incident 1 (spec 042: it grows during the Step's ticks)", EmergencyScript.Safe(() => city.Emergency.ActiveIncidents.Single().Stage), "3")
@@ -239,7 +243,7 @@ public class EmergencyMonthStepTests
         Step(city, new HighestRandom());
         Step(city, new HighestRandom());
 
-        Assert.Equal(90, city.Population.Happiness, 3);
+        Assert.Equal(80, city.Population.Happiness, 3); // restated by spec 046 (C2): no leisure place, 10 lower
         Assert.Equal("0", EmergencyScript.Reads(city, "incidents"));
     }
 
@@ -365,7 +369,7 @@ public class EmergencyMonthStepTests
                 .Text("ActiveIncidents", EmergencyScript.Order(city), "");
             if (month == 1)
             {
-                expect.Number("Population.Happiness (spec 045: 90, no fire penalty, no transport line)", city.Population.Happiness, 90);
+                expect.Number("Population.Happiness (spec 046: 80, no fire penalty, no transport line, no leisure place)", city.Population.Happiness, 80);
             }
 
             expect.Check();

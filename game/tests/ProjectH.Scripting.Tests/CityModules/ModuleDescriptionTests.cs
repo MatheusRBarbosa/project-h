@@ -29,6 +29,8 @@ public class ModuleDescriptionTests
     /// Spec 043 AC-1 adds Education thirteenth: its 10 variables; nine methods, each with one parameter, level.
     /// Spec 045 AC-1 adds Transport fourteenth: its 9 variables; create_line(name, mode), remove_line(name), add_stop(name, x, z),
     /// remove_stop(name, x, z), line_name(index), line_mode(name), line_stop_count(name), stop_x(name, index), stop_z(name, index).
+    /// Spec 046 AC-1 adds Leisure fifteenth: building_count, covered_houses, coverage, happiness_bonus; build(type, x, z),
+    /// remove(x, z), expand(type), contract(type), count(type), cost(type), radius(type).
     /// </summary>
     private static readonly (string Name, string[] Variables, (string Name, string[] Parameters)[] Methods)[] M1 =
     [
@@ -74,6 +76,10 @@ public class ModuleDescriptionTests
             [("create_line", ["name", "mode"]), ("remove_line", ["name"]), ("add_stop", ["name", "x", "z"]), ("remove_stop", ["name", "x", "z"]),
                 ("line_name", ["index"]), ("line_mode", ["name"]), ("line_stop_count", ["name"]), ("stop_x", ["name", "index"]),
                 ("stop_z", ["name", "index"])]),
+        ("Leisure",
+            ["building_count", "covered_houses", "coverage", "happiness_bonus"],
+            [("build", ["type", "x", "z"]), ("remove", ["x", "z"]), ("expand", ["type"]), ("contract", ["type"]), ("count", ["type"]),
+                ("cost", ["type"]), ("radius", ["type"])]),
     ];
 
     /// <summary>The city of spec 006 AC-1.</summary>
@@ -122,7 +128,7 @@ public class ModuleDescriptionTests
     // ---- AC-1 ----
 
     [Fact]
-    public void AC1_All_lists_the_modules_in_order() // restated by spec 039: ten modules; by spec 040: eleven; by spec 041: twelve; by spec 043: thirteen; by spec 045: fourteen
+    public void AC1_All_lists_the_modules_in_order() // restated by spec 039: ten modules; by spec 040: eleven; by spec 041: twelve; by spec 043: thirteen; by spec 045: fourteen; by spec 046: fifteen
     {
         var names = CityModules.All.Select(module => module.Name).ToArray();
 
@@ -199,11 +205,11 @@ public class ModuleDescriptionTests
         // So the check cannot pass on a short list: spec 006 M1 has 33 variables, spec 016 adds 3, spec 017 adds 4, spec 018 adds 2,
         // spec 019 adds 1, spec 033 adds 1, spec 035 adds 16 (2 prices, 14 Utilities variables), spec 037 adds 6, spec 039
         // adds 7 (office_tax_rate and the 6 of Offices) spec 040 adds 14 (Security), spec 041 adds 12 (Emergency) and spec 043
-        // adds 10 (Education) (AC-1 checks which). Restated by spec 045: Transport adds 9.
+        // adds 10 (Education) (AC-1 checks which). Restated by spec 045: Transport adds 9. Restated by spec 046: Leisure adds 4.
         var count = all.Sum(module => module.Variables.Count);
-        if (count != 118)
+        if (count != 122)
         {
-            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019, 033, 035, 037, 039, 040, 041, 043 and 045 have 118.");
+            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019, 033, 035, 037, 039, 040, 041, 043, 045 and 046 have 122.");
         }
 
         foreach (var module in all)
@@ -233,11 +239,11 @@ public class ModuleDescriptionTests
 
         // Spec 006 M1 has 12 methods; spec 033 adds create_district and set_zones, spec 035 the four of Utilities, spec 037
         // the four of Telecom, spec 039 the two of Offices, spec 040 the six of Security, spec 041 the eight of Emergency and spec
-        // 043 the nine of Education (AC-1 checks which). Restated by spec 045: Transport adds nine.
+        // 043 the nine of Education (AC-1 checks which). Restated by spec 045: Transport adds nine. Restated by spec 046: Leisure adds seven.
         var count = all.Sum(module => module.Methods.Count);
-        if (count != 56)
+        if (count != 63)
         {
-            problems.Add($"CityModules.All lists {count} methods in all; spec 006 M1, spec 033, spec 035, spec 037, spec 039, spec 040, spec 041, spec 043 and spec 045 have 56.");
+            problems.Add($"CityModules.All lists {count} methods in all; spec 006 M1, spec 033, spec 035, spec 037, spec 039, spec 040, spec 041, spec 043, spec 045 and spec 046 have 63.");
         }
 
         foreach (var module in all)
@@ -260,6 +266,10 @@ public class ModuleDescriptionTests
                     "prioritize" or "incident_id" or "incident_stage" or "incident_has_truck" => "1",
                     // Spec 043: a taught level (false when the budget is short or nobody is free is a success).
                     _ when module.Name == "Education" => "EducationLevel.BASIC",
+                    // Spec 046: a LeisureType, and for build and remove a grid cell (false when taken, empty or short of money is a success).
+                    "build" when module.Name == "Leisure" => "LeisureType.PARK, 0, 0",
+                    "remove" when module.Name == "Leisure" => "0, 0",
+                    _ when module.Name == "Leisure" => "LeisureType.PARK",
                     // Spec 045: a line name, a mode, a grid corner or an index (false or null for no such line is a success).
                     "create_line" => "\"A\", TransportMode.BUS",
                     "remove_line" or "line_mode" or "line_stop_count" => "\"A\"",

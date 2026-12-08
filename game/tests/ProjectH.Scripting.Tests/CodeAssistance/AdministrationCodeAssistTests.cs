@@ -18,7 +18,7 @@ public class AdministrationCodeAssistTests
     // Restated by spec 039 (E2, G4): ZoneType gains OFFICE, fourth.
     private const string ZoneMembers = "EnumMember: HOUSING COMMERCIAL INDUSTRY OFFICE";
     // Restated by spec 035 (F4): SurplusMode too.
-    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode"; // restated by spec 045 (E3): and TransportMode
+    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType"; // restated by spec 045 (E3): and TransportMode; restated by spec 046 (E3): and LeisureType
 
     // ---- AC-24: import lines ----
 
@@ -41,7 +41,7 @@ public class AdministrationCodeAssistTests
     {
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "Administration" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Utilities Telecom Offices Security Emergency Education Transport", "import Administration\nimport |"); // Utilities: spec 035; Telecom: spec 037; Offices: spec 039; Security: spec 040; Emergency: spec 041; restated by spec 045 (E3): and Transport
+        Suggests("Module: Population Economy Housing Commercial Industry Health Utilities Telecom Offices Security Emergency Education Transport Leisure", "import Administration\nimport |"); // Utilities: spec 035; Telecom: spec 037; Offices: spec 039; Security: spec 040; Emergency: spec 041; restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure
     }
 
     [Fact]

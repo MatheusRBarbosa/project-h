@@ -29,6 +29,11 @@ namespace ProjectH.Scripting.Tests.Security;
 /// Transport.happiness_bonus, and these cities have no transport line, so City H's happiness is 90 − 0.2 × crime before
 /// the Step, 5 lower than spec 040 states, and the crime that follows from the larger unhappiness term (0.3 × (100 −
 /// happiness)) is worked out again: AC-8, AC-9, AC-10, AC-12's last row, AC-13, AC-14 and AC-23 below.
+///
+/// Restated by spec 046 (C2, D-097, its note for the qa-agent): happiness also subtracts LeisureMaxBonus (10) and adds
+/// Leisure.happiness_bonus, and these cities have no leisure place, so City H's happiness is 80 − 0.2 × crime before the
+/// Step, 10 lower again, and the crime that follows is worked out again: AC-8, AC-9 (both), AC-10, AC-12's first and last
+/// rows, AC-13, AC-14, AC-15, AC-16 and AC-23 below. Tests named after a value are renamed with the new one.
 /// </summary>
 public class SecurityMonthStepTests
 {
@@ -138,26 +143,29 @@ public class SecurityMonthStepTests
     /// Restated by spec 045 (C2): with no line City H's happiness is 90 after the first Step, so raw = 0.5 x 95 + 0.3 x 10 + 1
     /// = 51.5, target 52, crime 26; after the second, happiness 90 − 0.2 x 26 = 84.8, raw = 47.5 + 0.3 x 15.2 + 1 = 53.06,
     /// target 53, crime 26 + 13.5 = 39.5, rounded to 40.
+    /// Restated by spec 046 (C2): with no leisure place either, happiness is 80 after the first Step, so raw = 0.5 x 95 + 0.3 x
+    /// 20 + 1 = 54.5, target 55, crime 27.5 rounded to 28; after the second, happiness 80 − 0.2 x 28 = 74.4, raw = 47.5 + 0.3 x
+    /// 25.6 + 1 = 56.18, target 56, crime 28 + 14 = 42.
     /// </summary>
     [Fact]
-    public void AC8_city_H_without_police_crime_26_after_one_Step_then_happiness_84_8_and_crime_40_restated_by_045()
+    public void AC8_city_H_without_police_crime_28_after_one_Step_then_happiness_74_4_and_crime_42_restated_by_046()
     {
         var city = CityH();
 
         StepWithEnoughUtility(city);
 
-        new Expect("City H, no Security buildings, no transport line, after one Step (raw = 0.5 x 95 + 0.3 x 10 + 1 = 51.5)")
-            .Number("Security.Crime", city.Security.Crime, 26)
-            .Number("Population.Happiness (crime was 0 before the Step; spec 045: 100 - 5 - 5)", city.Population.Happiness, 90)
+        new Expect("City H, no Security buildings, no transport line, no leisure, after one Step (raw = 0.5 x 95 + 0.3 x 20 + 1 = 54.5)")
+            .Number("Security.Crime", city.Security.Crime, 28)
+            .Number("Population.Happiness (crime was 0 before the Step; spec 046: 100 - 5 - 5 - 10)", city.Population.Happiness, 80)
             .Number("Population.Count", city.Population.Count, 100)
-            .Reads(city, "Security", "crime", "26")
+            .Reads(city, "Security", "crime", "28")
             .Check();
 
         StepWithEnoughUtility(city);
 
-        new Expect("City H after a second Step (raw 53.06, target 53)")
-            .Number("Population.Happiness (90 − 0.2 x 26)", city.Population.Happiness, 84.8)
-            .Number("Security.Crime", city.Security.Crime, 40)
+        new Expect("City H after a second Step (raw 56.18, target 56)")
+            .Number("Population.Happiness (80 − 0.2 x 28)", city.Population.Happiness, 74.4)
+            .Number("Security.Crime", city.Security.Crime, 42)
             .Number("Population.Count", city.Population.Count, 100)
             .Check();
     }
@@ -165,7 +173,7 @@ public class SecurityMonthStepTests
     // ---- AC-9: city size ----
 
     [Fact]
-    public void AC9_200_people_give_crime_27_after_one_Step_restated_by_045()
+    public void AC9_200_people_give_crime_29_after_one_Step_restated_by_046()
     {
         var city = SecurityScript.City(people: 200, houses: 40, more: city =>
         {
@@ -176,10 +184,11 @@ public class SecurityMonthStepTests
         StepWithEnoughUtility(city);
 
         // Restated by spec 045 (C2): happiness 90, so raw = 0.5 x 97.5 + 0.3 x 10 + 2 = 53.75, target 54, crime 27.
-        new Expect("200 people, 40 houses, 1 hospital with 5 staff, after one Step (raw = 0.5 x 97.5 + 0.3 x 10 + 2 = 53.75)")
+        // Restated by spec 046 (C2): happiness 80, so raw = 0.5 x 97.5 + 0.3 x 20 + 2 = 56.75, target 57, crime 28.5 rounded to 29.
+        new Expect("200 people, 40 houses, 1 hospital with 5 staff, after one Step (raw = 0.5 x 97.5 + 0.3 x 20 + 2 = 56.75)")
             .Number("Utilities.Consumption (40 + 10)", city.Utilities.Consumption, 50)
-            .Number("Population.Happiness", city.Population.Happiness, 90)
-            .Number("Security.Crime", city.Security.Crime, 27)
+            .Number("Population.Happiness", city.Population.Happiness, 80)
+            .Number("Security.Crime", city.Security.Crime, 29)
             .Check();
     }
 
@@ -196,18 +205,20 @@ public class SecurityMonthStepTests
         // raw = clamp(0.5 x 100 + 0.3 x 17 + min(20, 50), 0, 100) = 75.1, target 75, half from 0: 38 (37.5 away from zero).
         // Restated by spec 045 (C2): no line, so happiness 90 − 10 − 2 = 78; raw = 50 + 0.3 x 22 + 20 = 76.6, target 77,
         // half from 0: 39 (38.5 away from zero).
+        // Restated by spec 046 (C2): no leisure either, so happiness 80 − 10 − 2 = 68; raw = 50 + 0.3 x 32 + 20 = 79.6, target
+        // 80, half from 0: 40.
         new Expect("5000 people, 1000 houses, no jobs, no hospital, after one Step")
-            .Number("Population.Happiness", city.Population.Happiness, 78)
-            .Number("Security.Crime", city.Security.Crime, 39)
+            .Number("Population.Happiness", city.Population.Happiness, 68)
+            .Number("Security.Crime", city.Security.Crime, 40)
             .Check();
     }
 
     // ---- AC-10: crime lowers happiness ----
 
-    /// <summary>Restated by spec 045 (C2): no line, so happiness is 90 − 0.2 x crime.</summary>
+    /// <summary>Restated by spec 045 (C2): no line, so happiness is 90 − 0.2 x crime. Restated by spec 046 (C2): no leisure either, 80 − 0.2 x crime.</summary>
     [Theory]
-    [InlineData(50, 80, 25)]
-    [InlineData(100, 70, 50)]
+    [InlineData(50, 70, 25)]
+    [InlineData(100, 60, 50)]
     public void AC10_crime_set_by_the_host_lowers_happiness_and_eases_toward_0_with_no_people(double crime, double happiness, double crimeAfter)
     {
         var city = SecurityScript.City(houses: 20, more: city => city.Security.Crime = crime);
@@ -216,7 +227,7 @@ public class SecurityMonthStepTests
 
         new Expect($"0 people, 20 houses, Security.Crime {crime} set by the host, after a Step")
             .Number("Utilities.Consumption", city.Utilities.Consumption, 20)
-            .Number("Population.Happiness (spec 045: 90 − 0.2 x crime)", city.Population.Happiness, happiness)
+            .Number("Population.Happiness (spec 046: 80 − 0.2 x crime)", city.Population.Happiness, happiness)
             .Number("Security.Crime (no people: target 0)", city.Security.Crime, crimeAfter)
             .Check();
     }
@@ -273,11 +284,13 @@ public class SecurityMonthStepTests
     // ---- AC-12: capacity follows the essential supply ----
 
     [Theory]
-    [InlineData(7.5, 50, 0, 50, 10)]
+    // Restated by spec 046 (C2): happiness 80 makes raw 0.5 x 89 + 0.3 x 20 + 1 = 51.5; at half capacity police is 0.6, target
+    // 20.6 rounded to 21, crime 10.5 rounded to 11 (it was 10); at full capacity target 10.3, crime 5 as before.
+    [InlineData(7.5, 50, 0, 50, 11)]
     [InlineData(17.5, 100, 12.5, 100, 5)]
     // Restated by spec 045 (C2): with no police at work, happiness 90 makes raw 0.5 x 89 + 0.3 x 10 + 1 = 48.5, target 49,
-    // crime 25 (it was 24).
-    [InlineData(0, 0, 0, 0, 25)]
+    // crime 25 (it was 24). Restated by spec 046 (C2): raw 51.5, target 52, crime 26.
+    [InlineData(0, 0, 0, 0, 26)]
     public void AC12_on_a_self_supplied_city_capacity_follows_the_essential_supply(
         double ordered, double essentialSupply, double supply, double capacity, double crime)
     {
@@ -301,9 +314,11 @@ public class SecurityMonthStepTests
     /// <summary>
     /// Restated by spec 045 (C2): with no line, happiness is 90 − 0.2 x crime, so the loop settles higher: raw = 47.5 +
     /// 0.3 x (10 + 0.2 x crime) + 1 reaches 55 once crime is 53 or more, and crime settles at 55, happiness 90 − 11 = 79.
+    /// Restated by spec 046 (C2): with no leisure place either, happiness is 80 − 0.2 x crime, so raw = 47.5 + 0.3 x (20 + 0.2 x
+    /// crime) + 1 rounds to 58 once crime is 50 or more, and crime settles at 58, happiness 80 − 11.6 = 68.4.
     /// </summary>
     [Fact]
-    public void AC13_city_H_without_police_settles_at_crime_55_and_happiness_79_restated_by_045()
+    public void AC13_city_H_without_police_settles_at_crime_58_and_happiness_68_4_restated_by_046()
     {
         var city = CityH();
         var crimes = new List<double>();
@@ -314,9 +329,9 @@ public class SecurityMonthStepTests
             crimes.Add(city.Security.Crime);
         }
 
-        Assert.Equal([26, 40, 47, 51, 53, 54, 55, 55, 55, 55, 55, 55], crimes.ToArray());
+        Assert.Equal([28, 42, 50, 54, 56, 57, 58, 58, 58, 58, 58, 58], crimes.ToArray());
         new Expect("City H after 12 Steps")
-            .Number("Population.Happiness (90 − 0.2 x 55)", city.Population.Happiness, 79)
+            .Number("Population.Happiness (80 − 0.2 x 58)", city.Population.Happiness, 68.4)
             .Number("Population.Count", city.Population.Count, 100)
             .Check();
     }
@@ -332,7 +347,7 @@ public class SecurityMonthStepTests
 
         new Expect("City H plus 1 station with 6 officers and 1 prison, crime 50, after the Step (raw 48.5, target 9.7)")
             .Number("Utilities.Consumption (20 + 10 + 5 + 8)", city.Utilities.Consumption, 43)
-            .Number("Population.Happiness (spec 045: 90 − 0.2 x 50)", city.Population.Happiness, 80)
+            .Number("Population.Happiness (spec 046: 80 − 0.2 x 50)", city.Population.Happiness, 70)
             .Number("Security.Arrests", city.Security.Arrests, 3)
             .Number("Security.Prisoners", () => city.Security.Prisoners, 3)
             .Number("Security.Inmates.Count", city.Security.Inmates.Count, 3)
@@ -353,12 +368,14 @@ public class SecurityMonthStepTests
 
         StepWithEnoughUtility(city);
 
-        new Expect("City H plus 1 station with 6 officers, no prison, crime 50, after the Step (raw 50, police 0.4, target 30)")
+        // Restated by spec 046 (C2): happiness 80 − 0.2 x 50 = 70, raw 0.5 x 89 + 0.3 x 30 + 1 = 54.5, target 32.7 rounded to 33,
+        // crime 50 − 8.5 rounded away from zero = 41 (it was 40).
+        new Expect("City H plus 1 station with 6 officers, no prison, crime 50, after the Step (raw 54.5, police 0.4, target 33)")
             .Number("Utilities.Consumption", city.Utilities.Consumption, 35)
             .Number("Security.Arrests", city.Security.Arrests, 3)
             .Number("Security.Inmates.Count", city.Security.Inmates.Count, 0)
             .Number("Security.LetGo", city.Security.LetGo, 3)
-            .Number("Security.Crime", city.Security.Crime, 40)
+            .Number("Security.Crime", city.Security.Crime, 41)
             .Number("Population.EmploymentRate (the let-go stay unemployed)", city.Population.EmploymentRate, 11)
             .Reads(city, "Security", "let_go", "3")
             .Check();
@@ -375,11 +392,13 @@ public class SecurityMonthStepTests
 
         StepWithEnoughUtility(city);
 
-        new Expect("The city of AC-14 with 19 prisoners (6 months left), after the Step (unemployed 69 after the arrest, raw 40, jail share 1/3, target 18.67)")
+        // Restated by spec 046 (C2): happiness 70, raw 0.5 x 69 + 0.3 x 30 + 1 = 44.5, police 0.8 x (0.5 + 0.5 / 3), target 20.77
+        // rounded to 21, crime 50 − 14.5 rounded away from zero = 35 (it was 34).
+        new Expect("The city of AC-14 with 19 prisoners (6 months left), after the Step (unemployed 69 after the arrest, raw 44.5, jail share 1/3, target 21)")
             .Number("Security.Arrests", city.Security.Arrests, 3)
             .Number("Security.Inmates.Count", city.Security.Inmates.Count, 20)
             .Number("Security.LetGo", city.Security.LetGo, 2)
-            .Number("Security.Crime", city.Security.Crime, 34)
+            .Number("Security.Crime", city.Security.Crime, 35)
             .Number("Population.Count", city.Population.Count, 100)
             .Text("months left, in admission order (19 served one month, then the one jailed)", Months(city), "[" + string.Join(", ", Enumerable.Repeat(5, 19).Append(6)) + "]")
             .Check();
@@ -616,7 +635,7 @@ public class SecurityMonthStepTests
 
     /// <summary>
     /// "With no station, no prison and no people": nothing of Security moves, and happiness stays as before (95). Restated by
-    /// spec 045 (C2): no transport line either, so happiness is 90.
+    /// spec 045 (C2): no transport line either, so happiness is 90. Restated by spec 046 (C2): no leisure place either, 80.
     /// </summary>
     [Fact]
     public void AC23_with_no_station_no_prison_and_no_people_nothing_of_Security_moves()
@@ -636,7 +655,7 @@ public class SecurityMonthStepTests
             .Number("Security.LetGo", city.Security.LetGo, 0)
             .Number("Security.Inmates.Count", city.Security.Inmates.Count, 0)
             .Number("Security.StaffCount", city.Security.StaffCount, 0)
-            .Number("Population.Happiness", city.Population.Happiness, 90)
+            .Number("Population.Happiness", city.Population.Happiness, 80)
             .Number("Economy.Expenses (4 houses x 5)", city.Economy.Expenses, 20)
             .Check();
     }
