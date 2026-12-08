@@ -499,7 +499,164 @@ public static class CityModules
                 ("stop_z", "The z of a line's stop, by its place in the route, starting at 0. Null if there is none.",
                     CityMethod.Returning(["name", "index"], (city, arguments) => StopCoordinate(city, arguments, corner => corner.Z))),
             ]),
+        new CityModule(
+            "Leisure",
+            "The city's leisure: parks, sports courts and plazas. People in houses near one are happier.",
+            [
+                ("building_count", "Number of parks, sports courts and plazas together.", city => city.Leisure.BuildingCount),
+                ("covered_houses", "Houses within reach of at least one park, sports court or plaza.", city => city.Leisure.CoveredHouses),
+                ("coverage", "Percentage of the city's houses near a leisure place, from 0 to 100.", city => city.Leisure.Coverage),
+                ("happiness_bonus", "Happiness points leisure added this month.", city => city.Leisure.HappinessBonus),
+            ],
+            [
+                ("build", "Builds a place of the type on grid cell (x, z), from -20 to 20. Returns false if the cell is taken or money is short.",
+                    new CityMethod(["type", "x", "z"], BuildLeisure)),
+                ("remove", "Removes the park, sports court or plaza on the grid cell (x, z). Returns false if there is none there.",
+                    new CityMethod(["x", "z"], RemoveLeisure)),
+                ("expand", "Builds a place of the type where it reaches the most houses with no leisure. Returns false if none or money is short.",
+                    new CityMethod(["type"], ExpandLeisure)),
+                ("contract", "Removes the most recently built place of the given type. Returns false if there is none.",
+                    new CityMethod(["type"], ContractLeisure)),
+                ("count", "How many places of the given type the city has.",
+                    LeisureQuery((city, type) => (double)city.Leisure.Count(type))),
+                ("cost", "What one place of the given type costs to build.",
+                    LeisureQuery((_, type) => LeisureState.Cost(type))),
+                ("radius", "How far a place of the given type reaches, in grid cells, in every direction.",
+                    LeisureQuery((_, type) => (double)LeisureState.Radius(type))),
+            ]),
     ];
+
+    /// <summary>
+    /// Spec 046 B5: the LeisureType a Leisure method was given; anything else is an error listing the three members. Not a
+    /// FirstArgumentEnum, so the editor's list does not open by itself at the argument (E3).
+    /// </summary>
+    private static LeisureType LeisureTypeOf(object? argument) => argument switch
+    {
+        EnumValue { Enum: BuiltinEnums.LeisureType, Member: "PARK" } => LeisureType.Park,
+        EnumValue { Enum: BuiltinEnums.LeisureType, Member: "SPORTS_COURT" } => LeisureType.SportsCourt,
+        EnumValue { Enum: BuiltinEnums.LeisureType, Member: "PLAZA" } => LeisureType.Plaza,
+        _ => throw new BuiltinException(
+            $"A leisure place's type is {BuiltinEnums.Options(BuiltinEnums.LeisureType)}, but it was given {Given(argument)}."),
+    };
+
+    /// <summary>Leisure.count, cost and radius (spec 046 B5, B7): the type is checked, the grid synced, nothing else changes.</summary>
+    private static CityMethod LeisureQuery(Func<CityState, LeisureType, object?> read) => CityMethod.Returning(["type"], (city, arguments) =>
+    {
+        var type = LeisureTypeOf(arguments[0]);
+        city.Grid.Sync(city);
+        return read(city, type);
+    });
+
+    /// <summary>
+    /// Leisure.build(type, x, z) (spec 046 B5): arguments left to right, then the grid is synced (A4); a cell holding a
+    /// building, a tower or a place, or a budget below the type's cost, gives false and changes nothing.
+    /// </summary>
+    private static bool BuildLeisure(CityState city, IReadOnlyList<object?> arguments)
+    {
+        var type = LeisureTypeOf(arguments[0]);
+        var cell = new GridCell(GridCoordinate(arguments[1]), GridCoordinate(arguments[2]));
+        city.Grid.Sync(city);
+        return city.Grid.IsFree(city.Grid.IndexOf(cell)) && PutLeisure(city, type, cell);
+    }
+
+    /// <summary>Leisure.remove(x, z) (spec 046 B5): the place on that cell, of any type, goes; no money back; false when there is none.</summary>
+    private static bool RemoveLeisure(CityState city, IReadOnlyList<object?> arguments)
+    {
+        var cell = new GridCell(GridCoordinate(arguments[0]), GridCoordinate(arguments[1]));
+        city.Grid.Sync(city);
+        if (!city.Leisure.HasPlaceOn(cell))
+        {
+            return false;
+        }
+
+        city.Leisure.Remove(cell);
+        LeisureChanged(city);
+        return true;
+    }
+
+    /// <summary>Leisure.contract(type) (spec 046 B5): removes the most recently built place of that type; false when there is none.</summary>
+    private static bool ContractLeisure(CityState city, IReadOnlyList<object?> arguments)
+    {
+        var type = LeisureTypeOf(arguments[0]);
+        city.Grid.Sync(city);
+        if (!city.Leisure.RemoveLast(type))
+        {
+            return false;
+        }
+
+        LeisureChanged(city);
+        return true;
+    }
+
+    /// <summary>
+    /// Leisure.expand(type) (spec 046 B5): a place on the free cell that reaches the most houses still without leisure, the
+    /// first in fill order between equals. False and nothing changes without the money, without a free cell or when no
+    /// such cell reaches any house without leisure.
+    /// </summary>
+    private static bool ExpandLeisure(CityState city, IReadOnlyList<object?> arguments)
+    {
+        var type = LeisureTypeOf(arguments[0]);
+        var grid = city.Grid;
+        grid.Sync(city);
+        if (!(city.Economy.Budget >= LeisureState.Cost(type)))
+        {
+            return false;
+        }
+
+        // Each house without leisure adds 1 to the gain of every cell a place of this type would reach it from.
+        var gain = new int[grid.CellCount];
+        var radius = LeisureState.Radius(type);
+        foreach (var building in grid.Buildings)
+        {
+            var house = building.Cell;
+            if (building.Type != BuildingType.Housing || city.Leisure.Covers(house.X, house.Z)) continue;
+            for (var dz = -radius; dz <= radius; dz++)
+            {
+                for (var dx = -radius; dx <= radius; dx++)
+                {
+                    if (dx * dx + dz * dz > radius * radius) continue;
+                    var index = grid.IndexOf(new GridCell(house.X + dx, house.Z + dz));
+                    if (index >= 0) gain[index]++;
+                }
+            }
+        }
+
+        var best = -1;
+        for (var index = 0; index < gain.Length; index++)
+        {
+            if (gain[index] > 0 && grid.IsFree(index) && (best < 0 || gain[index] > gain[best]))
+            {
+                best = index;
+            }
+        }
+
+        return best >= 0 && PutLeisure(city, type, grid.CellAt(best));
+    }
+
+    /// <summary>A place on a free cell, paid from the budget; false and nothing changes when the budget is below the cost.</summary>
+    private static bool PutLeisure(CityState city, LeisureType type, GridCell cell)
+    {
+        var cost = LeisureState.Cost(type);
+        if (!(city.Economy.Budget >= cost))
+        {
+            return false;
+        }
+
+        city.Economy.Budget -= cost;
+        city.Leisure.Add(type, cell);
+        LeisureChanged(city);
+        return true;
+    }
+
+    /// <summary>
+    /// After a place is built or removed (B7): the grid follows (a freed cell may go to a waiting building) and
+    /// covered_houses and coverage are worked out again from the grid as it now stands.
+    /// </summary>
+    private static void LeisureChanged(CityState city)
+    {
+        city.Grid.Sync(city);
+        city.Leisure.Recount(city.Grid, city.Housing.BuildingCount);
+    }
 
     /// <summary>
     /// Spec 043 B5: an Education method taking one taught level (EducationLevel.BASIC, MIDDLE or ADVANCED); anything else is

@@ -44,6 +44,9 @@ public partial class CityStage : Node3D
         [BuildingType.School] = "res://assets/models/buildings/building_school.glb",
         [BuildingType.HighSchool] = "res://assets/models/buildings/building_high_school.glb",
         [BuildingType.University] = "res://assets/models/buildings/building_university.glb",
+        [BuildingType.Park] = "res://assets/models/buildings/leisure_park.glb",
+        [BuildingType.SportsCourt] = "res://assets/models/buildings/leisure_sports_court.glb",
+        [BuildingType.Plaza] = "res://assets/models/buildings/leisure_plaza.glb",
     };
 
     // Spec 041 G2: a flame marker on the roof of the house of every active fire, under %Fires; spec 042 F2 scales it by stage. Look only.
@@ -90,6 +93,7 @@ public partial class CityStage : Node3D
     private DistrictOverlay _districtOverlay = null!;
     private TelecomOverlay _telecomOverlay = null!;
     private TransportOverlay _transportOverlay = null!;
+    private LeisureOverlay _leisureOverlay = null!;
     private Camera3D _camera = null!;
     private EditorWindow _window = null!;
     private ClockBar _clockBar = null!;
@@ -127,6 +131,7 @@ public partial class CityStage : Node3D
         _districtOverlay = GetNode<DistrictOverlay>("%DistrictOverlay");
         _telecomOverlay = GetNode<TelecomOverlay>("%TelecomOverlay");
         _transportOverlay = GetNode<TransportOverlay>("%TransportOverlay");
+        _leisureOverlay = GetNode<LeisureOverlay>("%LeisureOverlay");
         _segmentModel = GD.Load<PackedScene>(SegmentModelPath);
         _crossingModel = GD.Load<PackedScene>(CrossingModelPath);
         _camera = GetNode<Camera3D>("%Camera");
@@ -419,7 +424,7 @@ public partial class CityStage : Node3D
     /// building that stays keeps its node; only new buildings get one, only removed ones lose theirs, and a site is
     /// swapped for the model in the frame its time is up. The buildings of launch (<paramref name="built"/>) stand
     /// built (A2). Spec 037 D4: the telecom circles and markers follow the grid at the same moments, without waiting
-    /// for sites. Spec 045 D3: so do the transport lines and stops.
+    /// for sites. Spec 045 D3: so do the transport lines and stops. Spec 046 D3: and the leisure circles.
     /// </summary>
     private void UpdateBuildings(bool built = false)
     {
@@ -438,6 +443,7 @@ public partial class CityStage : Node3D
         {
             _sites.Track(grid.Buildings, built);
             _telecomOverlay.Update(_city.State);
+            _leisureOverlay.Update(_city.State);
         }
         else if (!_shownAsSite.Any(building => !_sites.IsUnderConstruction(building)))
         {

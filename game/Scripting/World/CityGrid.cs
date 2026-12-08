@@ -34,7 +34,7 @@ public sealed class CityGrid
     private readonly int[] _indexAt;              // by (z + half) * size + x + half: the fill-order index of that cell
     private readonly int[][] _near;               // by fill-order index: the cells closer than PlantHouseDistance
     private readonly bool[] _occupied;            // by fill-order index
-    private readonly bool[] _tower;               // by fill-order index: a tower stands there (spec 037)
+    private readonly BuildingType?[] _chosen;     // by fill-order index: a tower (spec 037) or leisure place (spec 046) there
     private readonly int[] _housesNear;           // by fill-order index: houses on the cells of _near
     private readonly int[] _plantsNear;           // by fill-order index: plants on the cells of _near
     private readonly int[][] _around;             // by fill-order index: the 8 cells around it (spec 040, D-116)
@@ -50,7 +50,7 @@ public sealed class CityGrid
     {
         _order = CachedFillOrder(size);
         _occupied = new bool[_order.Count];
-        _tower = new bool[_order.Count];
+        _chosen = new BuildingType?[_order.Count];
         _housesNear = new int[_order.Count];
         _plantsNear = new int[_order.Count];
         _indexAt = IndexAt(_order, size);
@@ -92,7 +92,8 @@ public sealed class CityGrid
         targets[(int)BuildingType.HighSchool] = Math.Max(0, state.Education.MiddleSchools);
         targets[(int)BuildingType.University] = Math.Max(0, state.Education.AdvancedSchools);
 
-        var changed = RemoveTowers(state.Telecom);
+        var wanted = ChosenCells(state);
+        var changed = RemoveChosen(wanted);
 
         // Pass 1: removals, unplaced first, then the most recently placed of that type.
         foreach (var type in ModuleOrder)
@@ -133,8 +134,8 @@ public sealed class CityGrid
             changed = true;
         }
 
-        // Spec 037 A4: towers stand on their cells before any fill-order building is placed.
-        changed |= PlaceTowers(state.Telecom);
+        // Spec 037 A4, spec 046 A2: towers and leisure places stand on their cells before any fill-order building is placed.
+        changed |= PlaceChosen(wanted);
 
         // Pass 3: placing, in module order, each on the first free cell it may take (spec 033 C1, C2; spec 035 D-116).
         var zoning = Zoning(state.Administration.Districts);
@@ -255,20 +256,41 @@ public sealed class CityGrid
     /// <summary>Whether nothing (no building, no tower) stands on the cell at that fill-order index.</summary>
     internal bool IsFree(int index) => !_occupied[index];
 
-    /// <summary>Spec 037 A4: towers that are no longer the city's leave their cells. True when one did.</summary>
-    private bool RemoveTowers(TelecomState telecom)
+    /// <summary>The building types that stand on a cell the code chose (spec 037 A4, spec 046 A1), not by fill order.</summary>
+    private static readonly BuildingType[] ChosenTypes =
+        [BuildingType.TelecomTower, BuildingType.Park, BuildingType.SportsCourt, BuildingType.Plaza];
+
+    /// <summary>Spec 046 A1: the building type a leisure place stands as.</summary>
+    internal static BuildingType TypeOf(LeisureType type) => type switch
     {
-        const int t = (int)BuildingType.TelecomTower;
+        LeisureType.Park => BuildingType.Park,
+        LeisureType.SportsCourt => BuildingType.SportsCourt,
+        _ => BuildingType.Plaza,
+    };
+
+    /// <summary>The towers, then the leisure places, of the city, each with the cell it was given, oldest first.</summary>
+    private static List<(BuildingType Type, GridCell Cell)> ChosenCells(CityState state)
+    {
+        var wanted = new List<(BuildingType, GridCell)>(state.Telecom.Towers.Count + state.Leisure.Items.Count);
+        foreach (var tower in state.Telecom.Towers) wanted.Add((BuildingType.TelecomTower, tower));
+        foreach (var item in state.Leisure.Items) wanted.Add((TypeOf(item.Type), item.Cell));
+        return wanted;
+    }
+
+    /// <summary>Spec 037 A4, spec 046 A2: towers and leisure places that are no longer the city's leave their cells. True when one did.</summary>
+    private bool RemoveChosen(List<(BuildingType Type, GridCell Cell)> wanted)
+    {
+        var keep = wanted.ToHashSet();
         var changed = false;
         for (var i = _placed.Count - 1; i >= 0; i--)
         {
-            if (_placed[i].Type != BuildingType.TelecomTower || telecom.HasTowerOn(_order[_placed[i].Index])) continue;
-            var index = _placed[i].Index;
+            var (type, index) = _placed[i];
+            if (_chosen[index] != type || keep.Contains((type, _order[index]))) continue;
             _occupied[index] = false;
-            _tower[index] = false;
+            _chosen[index] = null;
             if (index < _searchFrom) _searchFrom = index;
             _placed.RemoveAt(i);
-            _placedCount[t]--;
+            _placedCount[(int)type]--;
             changed = true;
         }
 
@@ -276,40 +298,41 @@ public sealed class CityGrid
     }
 
     /// <summary>
-    /// Spec 037 A4: every tower of the city not yet on the grid takes its own cell. A tower whose cell is outside the grid
-    /// or already taken stays unplaced, counted in UnplacedCount, and is tried again at the next sync. True when one moved in.
+    /// Spec 037 A4, spec 046 A2: every tower and leisure place of the city not yet on the grid takes its own cell. One whose
+    /// cell is outside the grid or already taken stays unplaced, counted in UnplacedCount, and is tried again at the next
+    /// sync. True when one moved in.
     /// </summary>
-    private bool PlaceTowers(TelecomState telecom)
+    private bool PlaceChosen(List<(BuildingType Type, GridCell Cell)> wanted)
     {
-        const int t = (int)BuildingType.TelecomTower;
         var changed = false;
-        var unplaced = 0;
-        foreach (var cell in telecom.Towers)
+        var unplaced = new int[TypeCount];
+        foreach (var (type, cell) in wanted)
         {
             var index = IndexOf(cell);
-            if (index >= 0 && _tower[index]) continue;
+            if (index >= 0 && _chosen[index] == type) continue;
             if (index < 0 || _occupied[index])
             {
-                unplaced++;
+                unplaced[(int)type]++;
                 continue;
             }
 
             _occupied[index] = true;
-            _tower[index] = true;
-            _placed.Add((BuildingType.TelecomTower, index));
-            _placedCount[t]++;
+            _chosen[index] = type;
+            _placed.Add((type, index));
+            _placedCount[(int)type]++;
             changed = true;
         }
 
-        if (_unplacedCount[t] != unplaced)
+        foreach (var type in ChosenTypes)
         {
-            _unplacedCount[t] = unplaced;
+            var t = (int)type;
+            if (_unplacedCount[t] == unplaced[t]) continue;
+            _unplacedCount[t] = unplaced[t];
             changed = true;
         }
 
         return changed;
     }
-
 
     /// <summary>Counts a house, a plant or a police station on <paramref name="index"/> in the cells around it (+1 placed, -1 removed).</summary>
     private void Mark(BuildingType type, int index, int change)

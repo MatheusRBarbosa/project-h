@@ -147,7 +147,7 @@ public partial class TelecomOverlay : Node3D
         }
     }
 
-    private static MeshInstance3D Flat(Mesh mesh, Material material, float height) => new()
+    internal static MeshInstance3D Flat(Mesh mesh, Material material, float height) => new()
     {
         Mesh = mesh,
         MaterialOverride = material,
@@ -156,7 +156,7 @@ public partial class TelecomOverlay : Node3D
     };
 
     /// <summary>A flat ring on the XZ plane between two radii, facing up; a disc when <paramref name="inner"/> is 0.</summary>
-    private static ArrayMesh Ring(float inner, float outer)
+    internal static ArrayMesh Ring(float inner, float outer)
     {
         var tool = new SurfaceTool();
         tool.Begin(Mesh.PrimitiveType.Triangles);

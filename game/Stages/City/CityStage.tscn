@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://UI/CellLabel/CellLabel.tscn" id="6_cell_label"]
 [ext_resource type="Script" path="res://Entities/City/TelecomOverlay.cs" id="7_telecom"]
 [ext_resource type="Script" path="res://Entities/City/TransportOverlay.cs" id="8_transport"]
+[ext_resource type="Script" path="res://Entities/City/LeisureOverlay.cs" id="9_leisure"]
 
 [sub_resource type="Shader" id="Shader_ground"]
 code = "// W4, spec 063 B1: a Lime ground with faint, slightly darker lines along every cell border of the grid.
@@ -133,6 +134,10 @@ script = ExtResource("7_telecom")
 [node name="TransportOverlay" type="Node3D" parent="."]
 unique_name_in_owner = true
 script = ExtResource("8_transport")
+
+[node name="LeisureOverlay" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("9_leisure")
 
 [node name="Camera" type="Camera3D" parent="."]
 unique_name_in_owner = true

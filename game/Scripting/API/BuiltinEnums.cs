@@ -6,7 +6,7 @@ namespace ProjectH.Scripting.API;
 public sealed record EnumInfo(string Name, IReadOnlyList<string> Members);
 
 /// <summary>
-/// The language's built-in enums, TaxType and ServiceType (spec 020), ZoneType (spec 033), SurplusMode (spec 035), EducationLevel (spec 043) and TransportMode (spec 045). Usable in every file without an import; their
+/// The language's built-in enums, TaxType and ServiceType (spec 020), ZoneType (spec 033), SurplusMode (spec 035), EducationLevel (spec 043), TransportMode (spec 045) and LeisureType (spec 046). Usable in every file without an import; their
 /// names are reserved. This is the one place their members and descriptions are written.
 /// </summary>
 public static class BuiltinEnums
@@ -17,6 +17,7 @@ public static class BuiltinEnums
     internal const string SurplusMode = "SurplusMode";
     internal const string EducationLevel = "EducationLevel";
     internal const string TransportMode = "TransportMode";
+    internal const string LeisureType = "LeisureType";
 
     // Each enum and member carries its description: spec 020 N7, drafted under D-042 / D-064.
     private static readonly BuiltinEnum[] Ordered =
@@ -68,11 +69,19 @@ public static class BuiltinEnums
                 ("BUS", "Buses: cheap stops that reach the houses close by."),
                 ("METRO", "The metro: costly underground stations that reach much farther."),
             ]),
+        new(
+            LeisureType,
+            "The kinds of leisure place. Use them with the Leisure methods.",
+            [
+                ("PARK", "A green park. Every kind of place costs, reaches and gives the same; only its look differs."),
+                ("SPORTS_COURT", "An open sports court. Every kind of place costs, reaches and gives the same; only its look differs."),
+                ("PLAZA", "A small paved plaza. Every kind of place costs, reaches and gives the same; only its look differs."),
+            ]),
     ];
 
     private static readonly Dictionary<string, BuiltinEnum> ByName = Ordered.ToDictionary(item => item.Info.Name, StringComparer.Ordinal);
 
-    /// <summary>TaxType, ServiceType, ZoneType, SurplusMode, EducationLevel, then TransportMode, members in N1 order. Read-only.</summary>
+    /// <summary>TaxType, ServiceType, ZoneType, SurplusMode, EducationLevel, TransportMode, then LeisureType, members in N1 order. Read-only.</summary>
     public static IReadOnlyList<EnumInfo> All { get; } = Array.AsReadOnly(Ordered.Select(item => item.Info).ToArray());
 
     /// <summary>N7. Case-sensitive. ArgumentNullException for null; ArgumentException for an unknown enum.</summary>

@@ -355,4 +355,43 @@ public static class Tuning
 
     /// <summary>Happiness points full transit coverage gives at full utility supply; a city with no transit loses them.</summary>
     public const double TransportMaxBonus = 5;
+
+    /// <summary>What one park costs to build (spec 046). D-112: every leisure type has the park's values.</summary>
+    public const double ParkCost = 1500;
+
+    /// <summary>Monthly upkeep of one park.</summary>
+    public const double ParkUpkeep = 20;
+
+    /// <summary>What one sports court costs to build.</summary>
+    public const double SportsCourtCost = 1500;
+
+    /// <summary>Monthly upkeep of one sports court.</summary>
+    public const double SportsCourtUpkeep = 20;
+
+    /// <summary>What one plaza costs to build.</summary>
+    public const double PlazaCost = 1500;
+
+    /// <summary>Monthly upkeep of one plaza.</summary>
+    public const double PlazaUpkeep = 20;
+
+    /// <summary>How far a park reaches, in grid cells, from its cell's centre.</summary>
+    public const int ParkRadius = 5;
+
+    /// <summary>How far a sports court reaches, in grid cells.</summary>
+    public const int SportsCourtRadius = 5;
+
+    /// <summary>How far a plaza reaches, in grid cells.</summary>
+    public const int PlazaRadius = 5;
+
+    /// <summary>Utility one park uses a month.</summary>
+    public const double UtilityPerPark = 3;
+
+    /// <summary>Utility one sports court uses a month.</summary>
+    public const double UtilityPerSportsCourt = 3;
+
+    /// <summary>Utility one plaza uses a month.</summary>
+    public const double UtilityPerPlaza = 3;
+
+    /// <summary>Happiness points full leisure coverage gives at full utility supply; a city with no leisure loses them.</summary>
+    public const double LeisureMaxBonus = 10;
 }
