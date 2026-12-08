@@ -70,6 +70,15 @@ public sealed class CityGrid
     public IReadOnlyList<PlacedBuilding> Buildings =>
         _snapshot ??= Array.AsReadOnly(_placed.Select(p => new PlacedBuilding(p.Type, _order[p.Index])).ToArray());
 
+    /// <summary>Spec 065 R4: the ruins on the grid, oldest first, at most one per cell; a read-only snapshot.</summary>
+    public IReadOnlyList<Ruin> Ruins => throw new NotImplementedException();
+
+    /// <summary>Spec 065 R4: the kind of the ruin on <paramref name="cell"/>; null when none stands there or the cell is beyond the grid.</summary>
+    public RuinKind? RuinAt(GridCell cell) => throw new NotImplementedException();
+
+    /// <summary>Spec 065 R7: rises whenever the grid changes, a ruin appearing or going included.</summary>
+    public int Version => throw new NotImplementedException();
+
     public int PlacedCount(BuildingType type) => _placedCount[(int)type];
 
     public int UnplacedCount(BuildingType type) => _unplacedCount[(int)type] + _chosenUnplaced[(int)type];

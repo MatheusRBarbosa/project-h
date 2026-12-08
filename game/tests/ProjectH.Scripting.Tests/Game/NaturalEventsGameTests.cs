@@ -32,7 +32,8 @@ namespace ProjectH.Scripting.Tests.Game;
 // What no test here judges (a person's check):
 // - The shake's feel on the City stage: a short, fading tremor at every zoom, not a jump; the camera keys and the mouse still
 //   move the camera during it.
-// - That collapsed buildings and the fires read as an earthquake's damage (no rubble model yet: spec 065 draws the ruins).
+// - That collapsed buildings and the fires read as an earthquake's damage. (Restated by spec 065: a collapse now leaves a
+//   rubble pile under a dust cloud; Game/RuinsAndDustGameTests.cs checks them and names the person's check of their look.)
 // - The look of the eighteenth box and of D2's tighter padding at 1920 x 1080 and 1152 x 648.
 
 /// <summary>Spec 049 AC-20, AC-21, AC-22, B6 and B8. Every test that is a single <c>Check()</c> is one check of <c>game/tests/godot/spec049_natural_events.gd</c>.</summary>

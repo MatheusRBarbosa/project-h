@@ -15,7 +15,8 @@ namespace ProjectH.Scripting.Tests.Game;
 // - Spec 041's AC-24 Godot checks restated by this spec: Game/EmergencyGameTests.cs.
 //
 // What no test here judges (a person's check): that the flames visibly grow at 1.5 and 2 on the roof and read as a
-// spreading fire, and that a burnt house's empty lot looks right next to the streets.
+// spreading fire. (Restated by spec 065: a burnt house no longer leaves an empty lot but a charred house, which keeps its
+// block's streets; Game/RuinsAndDustGameTests.cs checks it and names the person's check of its look.)
 
 /// <summary>Spec 042 AC-19 and AC-20. Every test that is a single <c>Check()</c> is one check of <c>game/tests/godot/spec042_emergency_clock.gd</c>.</summary>
 [Collection("Godot")]
