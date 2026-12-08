@@ -53,6 +53,7 @@ public class ChartsGameTests
     [Fact] public void AC10_right_after_launch_the_history_has_one_record_January_2100_with_population_100_and_budget_10000() => Check();
     [Fact] public void AC10_when_February_2100_begins_there_are_2_records_the_second_with_the_values_right_after_that_step() => Check();
     [Fact] public void AC10_while_the_clock_is_paused_no_record_is_added() => Check();
+    [Fact] public void AC10_B2_one_frame_that_crosses_twelve_months_records_each_month_in_date_order_into_the_next_year() => Check();
 
     // --- AC-11: the button and the shortcut (C2) ---
 
@@ -102,6 +103,7 @@ public class ChartsGameTests
 
     [Fact] public void AC17_the_sandbox_has_the_button_and_a_hidden_ChartsWindow_that_a_click_shows() => Check();
     [Fact] public void AC17_the_sandbox_window_shows_the_sandbox_citys_history_month_by_month() => Check();
+    [Fact] public void AC17_C2_ctrl_G_on_the_sandbox_shows_the_window_and_hides_it_again() => Check();
 
     // --- AC-18: behind the clock bar, in front of the rest (C3) ---
 

@@ -72,6 +72,7 @@ const CHARTS_CHECKS: Array[String] = [
 	"AC10_right_after_launch_the_history_has_one_record_January_2100_with_population_100_and_budget_10000",
 	"AC10_when_February_2100_begins_there_are_2_records_the_second_with_the_values_right_after_that_step",
 	"AC10_while_the_clock_is_paused_no_record_is_added",
+	"AC10_B2_one_frame_that_crosses_twelve_months_records_each_month_in_date_order_into_the_next_year",
 	"AC11_the_clock_bar_has_a_ChartsButton_in_ClockBar_tscn_reading_Charts_8_right_of_the_speed_label_and_centred_on_the_card",
 	"AC11_the_month_progress_bar_still_runs_from_the_date_left_edge_to_the_speed_label_right_edge",
 	"AC11_C2_the_button_is_Inter_Regular_13_in_1D1D1F_24_high_with_8_padding_and_never_takes_the_focus",
@@ -103,6 +104,7 @@ const CHARTS_CHECKS: Array[String] = [
 	"AC16_a_click_on_the_editor_then_puts_the_editor_in_front_and_opening_the_charts_window_again_puts_it_back",
 	"AC17_the_sandbox_has_the_button_and_a_hidden_ChartsWindow_that_a_click_shows",
 	"AC17_the_sandbox_window_shows_the_sandbox_citys_history_month_by_month",
+	"AC17_C2_ctrl_G_on_the_sandbox_shows_the_window_and_hides_it_again",
 	"AC18_on_the_City_stage_with_the_window_dragged_under_the_clock_bar_the_bar_is_in_front_and_pause_pauses",
 	"AC18_on_the_sandbox_with_the_window_dragged_under_the_clock_bar_the_bar_is_in_front_and_pause_pauses",
 	"AC18_C3_the_charts_window_is_drawn_in_front_of_the_city_and_the_module_boxes_and_the_cell_label_behind_it",
@@ -205,6 +207,26 @@ func AC10_while_the_clock_is_paused_no_record_is_added() -> void:
 	var rows := _c_rows(copy)
 	expect(rows.size() == 4 and rows[0] == "February 2100",
 			"After playing again and %%ClockBar.Advance(10), the table is %s; expected February 2100 first (2 records)." % [rows])
+
+
+## Added at verify (B2): "If one frame crosses several months, each gets its record, in date order." The stage works out
+## each month that began from the clock bar; this crosses a year's end in one Advance.
+func AC10_B2_one_frame_that_crosses_twelve_months_records_each_month_in_date_order_into_the_next_year() -> void:
+	var copy: Node = await _open_city()
+	var bar := _c_bar(copy)
+	if bar == null:
+		return
+	if not await _c_show(copy):
+		return
+	bar.call("Advance", 120.0)
+	await process_frame
+	var months: Array[String] = []
+	var rows := _c_rows(copy)
+	for i in range(0, rows.size(), 2):
+		months.append(rows[i])
+	var expected: Array[String] = ["January 2101", "December 2100", "November 2100", "October 2100", "September 2100",
+			"August 2100", "July 2100", "June 2100", "May 2100", "April 2100", "March 2100", "February 2100", "January 2100"]
+	expect_eq(months, expected, "The table's months, latest first, after one %ClockBar.Advance(120) from January 2100")
 
 
 # --- AC-11: the button and the shortcut ----------------------------------------------------------------------
@@ -781,6 +803,18 @@ func AC17_the_sandbox_has_the_button_and_a_hidden_ChartsWindow_that_a_click_show
 	_expect_px(rect.position.y, CHARTS_START.y, "The sandbox's %ChartsWindow's top edge (centred)")
 	_expect_px(rect.size.x, CHARTS_SIZE.x, "The sandbox's %ChartsWindow's width")
 	_expect_px(rect.size.y, CHARTS_SIZE.y, "The sandbox's %ChartsWindow's height")
+
+
+## Added at verify (C2, C10): both stages have the window, and Ctrl+G shows and hides it on each.
+func AC17_C2_ctrl_G_on_the_sandbox_shows_the_window_and_hides_it_again() -> void:
+	var copy: Node = await _open_sandbox()
+	var window := _c_window(copy)
+	if window == null:
+		return
+	await _c_ctrl_g()
+	expect(window.is_visible_in_tree(), "After Ctrl+G on the sandbox, its %ChartsWindow is hidden.")
+	await _c_ctrl_g()
+	expect(not window.is_visible_in_tree(), "After a second Ctrl+G on the sandbox, its %ChartsWindow is shown.")
 
 
 func AC17_the_sandbox_window_shows_the_sandbox_citys_history_month_by_month() -> void:
