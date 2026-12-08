@@ -234,7 +234,7 @@ public static class CityModules
             "Commercial buildings such as shops, where people work and the city earns money.",
             [
                 ("demand", "How much the city wants new shops, 0 to 100. High when shops cannot serve everyone or have no room for goods.", city => city.Commercial.Demand),
-                ("capacity", "How hard the shops work, as a percentage. Always 100 for now.", city => city.Commercial.Capacity),
+                ("capacity", "How hard the shops work, as a percentage. It follows the utility supply.", city => city.Commercial.Capacity),
                 ("building_count", "How many commercial buildings the city has.", city => city.Commercial.BuildingCount),
                 ("jobs", "How many people have a job in commercial buildings.", city => city.Commercial.Jobs),
                 ("revenue", "The money the shops made last month from what they sold.", city => city.Commercial.Revenue),
@@ -252,7 +252,7 @@ public static class CityModules
             "Industry buildings, which produce goods and give people jobs.",
             [
                 ("demand", "How much the city wants new industry, 0 to 100. High when people have no job or shops run out of goods.", city => city.Industry.Demand),
-                ("capacity", "How hard industry works, as a percentage. Always 100 for now.", city => city.Industry.Capacity),
+                ("capacity", "How hard industry works, as a percentage. It follows the utility supply.", city => city.Industry.Capacity),
                 ("building_count", "How many industry buildings the city has.", city => city.Industry.BuildingCount),
                 ("production", "How many items industry made last month.", city => city.Industry.Production),
                 ("jobs", "How many people have a job in industry.", city => city.Industry.Jobs),
@@ -345,12 +345,12 @@ public static class CityModules
             ]),
         new CityModule(
             "Offices",
-            "Office buildings: the highest revenue per worker, from educated people only. Empty until the city has education.",
+            "Office buildings: the city's top revenue per worker. Only people who finished university work there, and earn more.",
             [
-                ("demand", "Demand for office buildings, from 0 to 100. It will grow with the city's education level; for now it is 0.", city => city.Offices.Demand),
+                ("demand", "Demand for office buildings, from 0 to 100: it grows with people who finished university and have no office job.", city => city.Offices.Demand),
                 ("capacity", "How hard the offices work, as a percentage. It follows the utility supply.", city => city.Offices.Capacity),
                 ("building_count", "Number of office buildings.", city => city.Offices.BuildingCount),
-                ("jobs", "Educated people working in offices.", city => city.Offices.Jobs),
+                ("jobs", "People who finished university working in offices.", city => city.Offices.Jobs),
                 ("revenue", "Money all office buildings made this month.", city => city.Offices.Revenue),
                 BuildCost("What one office building costs to build.", Tuning.OfficeCost),
             ],
@@ -364,7 +364,7 @@ public static class CityModules
             "Security",
             "The city's police: stations with patrol cars, and prisons. Patrols lower crime, and crime makes people less happy.",
             [
-                ("crime", "How much crime there is, from 0 to 100. Unemployment, unhappiness and city size raise it; police patrols lower it.", city => city.Security.Crime),
+                ("crime", "How much crime there is, 0 to 100. Unemployment, unhappiness and city size raise it; police and education lower it.", city => city.Security.Crime),
                 ("capacity", "How hard the police works, as a percentage. It follows the utility supply of essential buildings, served first.", city => city.Security.Capacity),
                 ("building_count", "Number of police stations.", city => city.Security.BuildingCount),
                 ("staff_count", "Police officers employed. They crew the patrol cars.", city => city.Security.StaffCount),

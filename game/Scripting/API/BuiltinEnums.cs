@@ -42,7 +42,7 @@ public static class BuiltinEnums
                 ("HOUSING", "Houses, where people live."),
                 ("COMMERCIAL", "Commercial buildings: the shops."),
                 ("INDUSTRY", "Industry buildings: workshops that make goods."),
-                ("OFFICE", "Office buildings, where educated people work."),
+                ("OFFICE", "Office buildings, where people who finished university work."),
             ]),
         new(
             SurplusMode,

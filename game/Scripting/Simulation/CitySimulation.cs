@@ -318,8 +318,12 @@ public sealed class CitySimulation
         var shortage = stock == 0 && exported == 0 && wanted > 0 ? Percent * (wanted - sold) / wanted : 0;
         city.Industry.Demand = Eased(city.Industry.Demand, Math.Max(unemployment, shortage));
 
-        // M11, Offices (spec 039 C6): the target is 0 until Education exists (D-089).
-        city.Offices.Demand = Eased(city.Offices.Demand, 0);
+        // M11, Offices (spec 044 A3): the share of the people with advanced education whom the offices cannot employ.
+        long advanced = Educated(city);
+        var officeTarget = advanced > 0
+            ? Math.Clamp(Percent * (advanced - (long)city.Offices.BuildingCount * Tuning.OfficeJobsPerBuilding) / advanced, 0, Percent)
+            : 0;
+        city.Offices.Demand = Eased(city.Offices.Demand, officeTarget);
 
         // M9 (spec 040 C3): residents, not prisoners, live in the houses.
         city.Housing.Capacity = places > 0 ? Percent * residents / places : 0;
@@ -568,12 +572,17 @@ public sealed class CitySimulation
         }
 
         long people = city.Population.Count;
-        var educated = Math.Min(Educated(city), Math.Max(0, people));
 
-        // 3. Arrests, from the low-educated unemployed only (E5: all of them until Education exists).
+        // Spec 044 B1, B4: the share of people at NONE or BASIC (prisoners included), at most 1, 1 with nobody.
+        // Worked out once here, after released prisoners leave; the levels were matched to the count at item D.
+        var lowEducated = (long)city.Education.Uneducated + city.Education.BasicEducated;
+        var lowEducationShare = people > 0 ? Math.Clamp((double)lowEducated / people, 0, 1) : 1;
+
+        // 3. Arrests, from the low-educated unemployed only (spec 044 B2: the unemployed times the share).
         var patrol = security.CarsOnDuty * security.Capacity / Percent;
         var possible = (long)Math.Floor(Math.Round(patrol * Tuning.ArrestsPerCar * crimeBefore / Percent, 9));
-        var arrests = Math.Max(0, Math.Min(Math.Max(0, Unemployed(city) - educated), possible));
+        var lowEducatedUnemployed = (long)Math.Floor(Math.Round(Math.Max(0, Unemployed(city)) * lowEducationShare, 9));
+        var arrests = Math.Max(0, Math.Min(lowEducatedUnemployed, possible));
 
         // 4. Prison: the jailed serve a full sentence; the others are let go.
         var jailed = Math.Max(0, Math.Min(arrests, (long)room - inmates.Count));
@@ -607,7 +616,6 @@ public sealed class CitySimulation
         var police = Tuning.PoliceEffect * coverage * (Tuning.PoliceDeterrence + (1 - Tuning.PoliceDeterrence) * jailShare);
 
         // 7. and 8. The target, scaled by the low-educated share, and the index eases toward it.
-        var lowEducationShare = (double)(people - educated) / people;
         security.Crime = Eased(crimeBefore, raw * lowEducationShare * (1 - police));
     }
 
@@ -624,10 +632,9 @@ public sealed class CitySimulation
     }
 
     /// <summary>
-    /// Spec 039 B1: the people who may work in offices. The Education module will provide them; until it exists nobody
-    /// is educated (D-089).
+    /// Spec 039 B1, spec 044 A1: the people who may work in offices, those with advanced education.
     /// </summary>
-    private static long Educated(CityState city) => 0;
+    private static long Educated(CityState city) => Math.Max(0, city.Education.AdvancedEducated);
 
     /// <summary>Spec 043 A2, D-128: the levels newcomers take, one by one, counted since launch.</summary>
     private static readonly EducationLevel[] ArrivalCycle =
