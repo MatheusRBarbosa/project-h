@@ -251,6 +251,15 @@ public partial class CityNode : Node
 	[Export(PropertyHint.Range, WholeRange)]
 	public int EnvironmentStationCount { get => State.Environment.BuildingCount; set => State.Environment.BuildingCount = value; }
 
+	// Spec 048 C2: the attraction and hotel counts alone, with the type and hint of HealthBuildingCount. Campaigns and
+	// tourists are never saved (D-046).
+	[ExportGroup("Tourism")]
+	[Export(PropertyHint.Range, WholeRange)]
+	public int TourismAttractionCount { get => State.Tourism.BuildingCount; set => State.Tourism.BuildingCount = value; }
+
+	[Export(PropertyHint.Range, WholeRange)]
+	public int TourismHotelCount { get => State.Tourism.HotelCount; set => State.Tourism.HotelCount = value; }
+
 	/// <summary>
 	/// Spec 041 Contract, for the Godot checks only: starts a fire on the house at cell (x, z) of the city's grid as last
 	/// synced and returns the new incident's id, or 0. Nothing in the game calls it, and the player cannot.

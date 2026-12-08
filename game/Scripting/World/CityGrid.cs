@@ -13,7 +13,8 @@ namespace ProjectH.Scripting.World;
 /// every fill-order building. Spec 040 G1 (D-116): police stations take the first free cell, ignoring districts; a prison
 /// takes the first free cell among the 8 around any police station, and waits unplaced while there is none. Spec 041 G1:
 /// fire stations, placed after prisons, take the first free cell, ignoring districts. Spec 043 E1: so do schools, high
-/// schools and universities, in that order after fire stations. Spec 047 C1: and cleaning stations, after universities.
+/// schools and universities, in that order after fire stations. Spec 047 C1: and cleaning stations, after universities. Spec 048
+/// C1: and attractions, then hotels, after cleaning stations.
 /// </summary>
 public sealed class CityGrid
 {
@@ -24,6 +25,7 @@ public sealed class CityGrid
             BuildingType.Housing, BuildingType.Commercial, BuildingType.Industry, BuildingType.Health, BuildingType.UtilityPlant,
             BuildingType.Office, BuildingType.PoliceStation, BuildingType.Prison, BuildingType.FireStation,
             BuildingType.School, BuildingType.HighSchool, BuildingType.University, BuildingType.CleaningStation,
+            BuildingType.Attraction, BuildingType.Hotel,
         ];
 
     private static readonly Dictionary<int, IReadOnlyList<GridCell>> FillOrders = new();
@@ -92,6 +94,8 @@ public sealed class CityGrid
         targets[(int)BuildingType.HighSchool] = Math.Max(0, state.Education.MiddleSchools);
         targets[(int)BuildingType.University] = Math.Max(0, state.Education.AdvancedSchools);
         targets[(int)BuildingType.CleaningStation] = Math.Max(0, state.Environment.BuildingCount);
+        targets[(int)BuildingType.Attraction] = Math.Max(0, state.Tourism.BuildingCount);
+        targets[(int)BuildingType.Hotel] = Math.Max(0, state.Tourism.HotelCount);
 
         var wanted = ChosenCells(state);
         var changed = RemoveChosen(wanted);
@@ -149,7 +153,7 @@ public sealed class CityGrid
                 {
                     BuildingType.Health or BuildingType.PoliceStation or BuildingType.FireStation
                         or BuildingType.School or BuildingType.HighSchool or BuildingType.University
-                        or BuildingType.CleaningStation => FirstFree(),
+                        or BuildingType.CleaningStation or BuildingType.Attraction or BuildingType.Hotel => FirstFree(),
                     BuildingType.Prison => FirstFreeNextToStation(),
                     BuildingType.UtilityPlant => FirstFreeAwayFrom(_housesNear),
                     BuildingType.Housing when zoning is null => FirstFreeAwayFrom(_plantsNear),

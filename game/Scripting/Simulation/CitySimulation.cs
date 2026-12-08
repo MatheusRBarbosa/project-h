@@ -1,4 +1,5 @@
 using ProjectH.Scripting.API;
+using ProjectH.Scripting.World;
 
 namespace ProjectH.Scripting.Simulation;
 
@@ -204,6 +205,7 @@ public sealed class CitySimulation
         city.Emergency.Capacity = Tuning.Capacity * city.Utilities.EssentialSupply / Percent;
         city.Education.Capacity = Tuning.Capacity * city.Utilities.Supply / Percent;
         city.Environment.Capacity = Tuning.Capacity * city.Utilities.Supply / Percent;
+        city.Tourism.Capacity = Tuning.Capacity * city.Utilities.Supply / Percent;
 
         // M1: last month's forecast moves in or out; nobody lives above the houses' places. Prisoners take no house place
         // (spec 040 C3, D-130), so the count may reach places + prisoners.
@@ -237,6 +239,9 @@ public sealed class CitySimulation
         // L (spec 046 C1): leisure coverage from the grid as it stands, scaled by the utility supply of E.
         Leisure(city);
 
+        // V (spec 048 B1): this month's visitors, from this month's count and coverages and the last month step's crime.
+        Visitors(city, people);
+
         // M3 (spec 037 C2): a city with no signal tops out at 100 - TelecomMaxBonus. Spec 040 E1: the crime of the previous
         // month step lowers it. Spec 041 E1: so do the fires whose house still stands on the grid item T has just synced;
         // spec 042 D1: and the houses burnt down in the last HouseLossMonths months.
@@ -248,6 +253,7 @@ public sealed class CitySimulation
                 - Tuning.LeisureMaxBonus + city.Leisure.HappinessBonus
                 - Tuning.WaitPenalty * city.Health.WaitingTime - Tuning.QueuePenalty * queueShare
                 - Tuning.CrimePenalty * crimeBefore
+                - city.Tourism.HappinessPenalty
                 - Math.Min(Tuning.FirePenaltyMax,
                     Tuning.FireBurningPenalty * BurningFires(city) + Tuning.HouseLostPenalty * city.Emergency.RecentLosses()),
             0,
@@ -286,11 +292,18 @@ public sealed class CitySimulation
         var canSell = (long)Math.Floor((double)city.Commercial.Jobs * Tuning.ItemsSoldPerWorker * city.Commercial.Capacity / Percent);
         var sold = Math.Min(stock, Math.Min(wanted, canSell));
         stock -= sold;
+
+        // Spec 048 B6: tourists buy after the residents, from the stock and the selling limit left. What they could not
+        // buy raises no demand, so M11 reads the residents' share only (their wants and the stock they left).
+        var residentsStock = stock;
+        var touristWanted = (long)Math.Floor(Math.Max(0, city.Tourism.Tourists) * Tuning.ItemsBoughtPerPerson);
+        var touristSold = Math.Max(0, Math.Min(stock, Math.Min(touristWanted, canSell - sold)));
+        stock -= touristSold;
         city.Commercial.Stock = (int)stock;
 
         // M7
         var economy = city.Economy;
-        city.Commercial.Revenue = sold * Tuning.ItemPrice;
+        city.Commercial.Revenue = (sold + touristSold) * Tuning.ItemPrice;
         city.Offices.Revenue = city.Offices.Jobs * Tuning.OfficeRevenuePerWorker * city.Offices.Capacity / Percent;
         city.Industry.Revenue = city.Industry.Jobs * Tuning.IndustryRevenuePerWorker * city.Industry.Capacity / Percent
             + exported * Tuning.ExportPrice;
@@ -300,7 +313,7 @@ public sealed class CitySimulation
             + economy.IndustryTaxRate / Percent * city.Industry.Revenue
             + economy.CommercialTaxRate / Percent * city.Commercial.Revenue
             + economy.OfficeTaxRate / Percent * city.Offices.Revenue;
-        economy.Income = economy.TaxRevenue + city.Utilities.ExportRevenue;
+        economy.Income = economy.TaxRevenue + city.Utilities.ExportRevenue + city.Tourism.Revenue;
         economy.MaintenanceCost = city.Housing.BuildingCount * Tuning.HouseUpkeep
             + city.Commercial.BuildingCount * Tuning.CommercialUpkeep
             + city.Industry.BuildingCount * Tuning.IndustryUpkeep
@@ -317,9 +330,11 @@ public sealed class CitySimulation
             + city.Transport.BusStopCount * Tuning.BusStopUpkeep
             + city.Transport.MetroStationCount * Tuning.MetroStationUpkeep
             + city.Leisure.Upkeep()
-            + Math.Max(0, city.Environment.BuildingCount) * Tuning.CleaningStationUpkeep;
+            + Math.Max(0, city.Environment.BuildingCount) * Tuning.CleaningStationUpkeep
+            + Math.Max(0, city.Tourism.BuildingCount) * Tuning.AttractionUpkeep
+            + Math.Max(0, city.Tourism.HotelCount) * Tuning.HotelUpkeep;
         economy.Expenses = economy.MaintenanceCost + city.Health.OperationalCost + city.Security.OperationalCost
-            + city.Emergency.OperationalCost + city.Education.OperationalCost + coverCost;
+            + city.Emergency.OperationalCost + city.Education.OperationalCost + coverCost + city.Tourism.CampaignSpending;
         economy.Budget += economy.Income - economy.Expenses;
 
         // M8
@@ -331,7 +346,7 @@ public sealed class CitySimulation
         var unservedShare = wanted > canSell ? Percent * (wanted - canSell) / wanted : 0;
         city.Commercial.Demand = Eased(city.Commercial.Demand, Math.Max(exportShare, unservedShare));
         var unemployment = people > 0 ? Percent - city.Population.EmploymentRate : 0;
-        var shortage = stock == 0 && exported == 0 && wanted > 0 ? Percent * (wanted - sold) / wanted : 0;
+        var shortage = residentsStock == 0 && exported == 0 && wanted > 0 ? Percent * (wanted - sold) / wanted : 0;
         city.Industry.Demand = Eased(city.Industry.Demand, Math.Max(unemployment, shortage));
 
         // M11, Offices (spec 044 A3): the share of the people with advanced education whom the offices cannot employ.
@@ -389,7 +404,9 @@ public sealed class CitySimulation
             + city.Transport.BusStopCount * Tuning.UtilityPerBusStop
             + city.Transport.MetroStationCount * Tuning.UtilityPerMetroStation
             + city.Leisure.UtilityUse()
-            + Math.Max(0, city.Environment.BuildingCount) * Tuning.UtilityPerCleaningStation;
+            + Math.Max(0, city.Environment.BuildingCount) * Tuning.UtilityPerCleaningStation
+            + Math.Max(0, city.Tourism.BuildingCount) * Tuning.UtilityPerAttraction
+            + Math.Max(0, city.Tourism.HotelCount) * Tuning.UtilityPerHotel;
         utilities.Consumption = consumption;
         utilities.Production = plants * Tuning.UtilityPlantOutput;
         utilities.Imported = utilities.Ordered;
@@ -452,6 +469,75 @@ public sealed class CitySimulation
         city.Leisure.Recount(city.Grid, city.Housing.BuildingCount);
         city.Leisure.HappinessBonus = Tuning.LeisureMaxBonus * city.Leisure.Coverage / Percent * city.Utilities.Supply / Percent;
     }
+
+    /// <summary>
+    /// V, visitors (spec 048 B1), in its five steps: day visitors, campaigns, attractions and beds, the bed cap, then money
+    /// and crowding. Tourist counts stop at int.MaxValue instead of wrapping (A5).
+    /// </summary>
+    private static void Visitors(CityState city, long people)
+    {
+        var tourism = city.Tourism;
+        people = Math.Max(0, people);
+
+        // 1. Day visitors: this month's count and coverages, the last month step's crime (S has not run yet).
+        var crimeCut = Math.Min(Tuning.OrganicCrimeMaxCut, Math.Max(0, CrimeIndex(city.Security.Crime) - Tuning.OrganicCrimeThreshold));
+        var draw = Percent + Tuning.OrganicLeisureBonus * city.Leisure.Coverage / Percent
+            + Tuning.OrganicTransportBonus * city.Transport.Coverage / Percent;
+        long organic = WholeCount(people * Tuning.OrganicTouristsPerPerson * draw / Percent * (Percent - crimeCut) / Percent);
+
+        // 2. Campaigns: those started since the last month step are charged; each running one brings its share of this
+        // month, then has one month fewer, and those with none left end.
+        tourism.CampaignSpending = tourism.PendingCampaignCost;
+        tourism.PendingCampaignCost = 0;
+        long paid = 0;
+        foreach (var campaign in tourism.Campaigns)
+        {
+            var monthsLeft = Math.Clamp(campaign.MonthsLeft, 0, Tuning.CampaignMonths);
+            paid += (long)Math.Max(0, campaign.TouristsPerMonth) * monthsLeft / Tuning.CampaignMonths;
+            campaign.MonthsLeft--;
+        }
+
+        tourism.Campaigns.RemoveAll(campaign => campaign.MonthsLeft <= 0);
+        paid = Math.Min(paid, int.MaxValue);
+
+        // 3. Attractions, each judged on its own cell of the synced grid (one beyond the grid brings the plain number), and beds.
+        var grid = city.Grid;
+        grid.Sync(city);
+        long draws = 0;
+        var placed = 0;
+        foreach (var cell in grid.CellsOf(BuildingType.Attraction))
+        {
+            placed++;
+            var nearby = city.Leisure.AnyWithin(cell.X, cell.Z, Tuning.AttractionBonusReach)
+                || city.Transport.AnyStopWithin(cell.X, cell.Z, Tuning.AttractionBonusReach);
+            draws += nearby ? Tuning.TouristsPerAttractionNearby : Tuning.TouristsPerAttraction;
+        }
+
+        draws += Math.Max(0, (long)Math.Max(0, tourism.BuildingCount) - placed) * Tuning.TouristsPerAttraction;
+        var capacity = double.IsNaN(tourism.Capacity) ? 0 : Math.Max(0, tourism.Capacity);
+        long attraction = WholeCount(draws * capacity / Percent);
+        long beds = WholeCount((double)Math.Max(0, tourism.HotelCount) * Tuning.BedsPerHotel * capacity / Percent);
+
+        // 4. Day visitors need no bed; overnight tourists do.
+        tourism.OrganicTourists = (int)organic;
+        tourism.PaidTourists = (int)paid;
+        tourism.AttractionTourists = (int)attraction;
+        tourism.Beds = (int)beds;
+        tourism.PotentialTourists = (int)Math.Min(organic + paid + attraction, int.MaxValue);
+        var tourists = Math.Min(organic + Math.Min(paid + attraction, beds), int.MaxValue);
+        tourism.Tourists = (int)tourists;
+
+        // 5. Money and crowding.
+        tourism.Revenue = tourists * Tuning.SpendPerTourist;
+        tourism.Crowding = people > 0 ? Percent * tourists / people : 0;
+        tourism.HappinessPenalty = Math.Min(
+            Tuning.CrowdingMaxPenalty,
+            Math.Max(0, tourism.Crowding - Tuning.CrowdingThreshold) * Tuning.CrowdingPenaltyPerPoint);
+    }
+
+    /// <summary>A whole count of 0 or more, floored after rounding to 9 decimals (so a binary fraction's tail is not lost), at most int.MaxValue.</summary>
+    private static long WholeCount(double value)
+        => double.IsNaN(value) ? 0 : (long)Math.Clamp(Math.Floor(Math.Round(value, 9)), 0, int.MaxValue);
 
     /// <summary>
     /// N, environment (spec 047 B1): for air, then water, the month's emissions less what nature, the cleaning stations and

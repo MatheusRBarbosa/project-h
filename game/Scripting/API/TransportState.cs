@@ -170,6 +170,24 @@ public sealed class TransportState
         return dx * dx + dz * dz <= 4L * radius * radius;
     }
 
+    /// <summary>
+    /// Spec 048 A3: whether a stop of a line with at least 2 stops stands at most <paramref name="radius"/> cells from the
+    /// centre of cell (x, z), by the reach rule of B5 whatever the line's mode.
+    /// </summary>
+    internal bool AnyStopWithin(int x, int z, int radius)
+    {
+        foreach (var line in _lines)
+        {
+            if (line.Stops.Count < 2) continue;
+            foreach (var stop in line.Stops)
+            {
+                if (Reaches(stop, radius, x, z)) return true;
+            }
+        }
+
+        return false;
+    }
+
     internal TransportLine? Find(string name) => _lines.FirstOrDefault(line => line.Name == name);
 
     /// <summary>B6 create_line: false when the name is taken.</summary>

@@ -4,7 +4,6 @@ namespace ProjectH.Scripting.API;
 /// Spec 048: the visitors the city receives, its attractions and hotels, and the marketing campaigns running (A2 to A5).
 /// The month step (item V, M0) sets the computed values; the script methods of the Tourism module change the counts and
 /// start campaigns; the host may set the counts. new CityState(): no attraction, hotel or campaign, every value 0.
-/// Contract written by the qa-agent at RED: plain values where the spec's Contract names a value, stubs where a rule lives.
 /// </summary>
 public sealed class TourismState
 {
@@ -48,7 +47,7 @@ public sealed class TourismState
     public List<TourismCampaign> Campaigns { get; } = new();
 
     /// <summary>A3: the number of campaigns (campaign_count), read-only.</summary>
-    public int CampaignCount => throw new NotImplementedException();
+    public int CampaignCount => Campaigns.Count;
 
     /// <summary>A3: money charged this month for the campaigns started since the last month step (campaign_spending).</summary>
     public double CampaignSpending { get; set; }
@@ -57,7 +56,7 @@ public sealed class TourismState
     public double PendingCampaignCost { get; set; }
 }
 
-/// <summary>Spec 048 A5: one marketing campaign. Contract written by the qa-agent at RED.</summary>
+/// <summary>Spec 048 A5: one marketing campaign.</summary>
 public sealed class TourismCampaign
 {
     /// <summary>What it brings in its first month, floor(value / CampaignCostPerTourist), at most int.MaxValue.</summary>

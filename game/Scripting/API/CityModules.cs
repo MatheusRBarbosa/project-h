@@ -188,7 +188,7 @@ public static class CityModules
             [
                 ("count", "How many people live in the city. It changes at the start of every month.", city => city.Population.Count),
                 ("growth", "People expected to move in at the start of next month (below 0: to leave). Houses limit how many can come.", city => city.Population.Growth),
-                ("happiness", "How happy people are, from 0 to 100. Telecom signal raises it; long waits for a hospital, crime and fires lower it.", city => city.Population.Happiness),
+                ("happiness", "How happy people are, from 0 to 100. Services raise it; hospital waits, crime, fires and too many tourists lower it.", city => city.Population.Happiness),
                 ("employment_rate", "The percentage of people who have a job.", city => city.Population.EmploymentRate),
             ],
             []),
@@ -197,8 +197,8 @@ public static class CityModules
             "The city's money: what comes in, what goes out, and the tax rates you choose.",
             [
                 ("budget", "The money the city has available to spend right now.", city => city.Economy.Budget),
-                ("income", "The money that came into the city last month, from taxes and utility sold.", city => city.Economy.Income),
-                ("expenses", "The money the city spent last month: building upkeep, health care, police, fire service and utility bought by itself.", city => city.Economy.Expenses),
+                ("income", "The money that came into the city last month, from taxes, utility sold and tourists.", city => city.Economy.Income),
+                ("expenses", "The money the city spent last month: building upkeep, services, utility bought by itself and marketing campaigns.", city => city.Economy.Expenses),
                 ("profit", "Income minus expenses. Below 0 means the city spends more than it earns.", city => city.Economy.Profit),
                 ("housing_tax_rate", "Tax on houses, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.HOUSING, rate).", city => city.Economy.HousingTaxRate),
                 ("commercial_tax_rate", "Tax on commercial buildings, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.COMMERCIAL, rate).", city => city.Economy.CommercialTaxRate),
@@ -545,7 +545,69 @@ public static class CityModules
                 Tuning.CleaningStationCost,
                 "Builds one cleaning station, which cleans both air and ground water. Returns false if the budget is too small.",
                 "Removes one cleaning station. Returns false if there is none.")),
+        new CityModule(
+            "Tourism",
+            "The visitors the city receives. Tourists spend money in the city, but too many of them make people less happy.",
+            [
+                ("tourists", "Tourists who came this month: day visitors drawn by the city, plus overnight tourists as far as the hotel beds allow.", city => city.Tourism.Tourists),
+                ("potential_tourists", "Tourists who wanted to come this month, before counting the hotel beds.", city => city.Tourism.PotentialTourists),
+                ("organic_tourists", "Tourists drawn by the city itself this month. A bigger city draws more. They come for the day and need no hotel bed.", city => city.Tourism.OrganicTourists),
+                ("paid_tourists", "Tourists brought this month by the marketing campaigns.", city => city.Tourism.PaidTourists),
+                ("attraction_tourists", "Tourists drawn by the attractions this month.", city => city.Tourism.AttractionTourists),
+                ("beds", "Hotel beds this month. Tourists from campaigns and attractions need one and do not come without it.", city => city.Tourism.Beds),
+                ("revenue", "Money the tourists spent in the city this month. It goes into the city's income.", city => city.Tourism.Revenue),
+                ("crowding", "Tourists as a percentage of the population.", city => city.Tourism.Crowding),
+                ("happiness_penalty", "Happiness points lost this month because there are too many tourists for the population.", city => city.Tourism.HappinessPenalty),
+                ("campaign_count", "Marketing campaigns still running.", city => city.Tourism.CampaignCount),
+                ("campaign_spending", "Money spent this month on marketing campaigns started last month. It is part of the city's expenses.", city => city.Tourism.CampaignSpending),
+                ("capacity", "How hard attractions and hotels work, in percent. It drops when the city is short of utility.", city => city.Tourism.Capacity),
+                ("building_count", "Number of attractions.", city => city.Tourism.BuildingCount),
+                ("hotel_count", "Number of hotels.", city => city.Tourism.HotelCount),
+                BuildCost("What one attraction costs to build.", Tuning.AttractionCost),
+                ("hotel_cost", "What one hotel costs to build.", _ => Tuning.HotelCost),
+            ],
+            [
+                .. Buildings(
+                    city => city.Tourism.BuildingCount,
+                    (city, count) => city.Tourism.BuildingCount = count,
+                    Tuning.AttractionCost,
+                    "Builds one attraction, which draws more tourists. Returns false if the budget is too small.",
+                    "Removes one attraction. Returns false if there is none."),
+                ("build_hotel", "Builds one hotel, which gives beds to tourists. Returns false if the budget is too small.",
+                    Build(city => city.Tourism.HotelCount, (city, count) => city.Tourism.HotelCount = count, Tuning.HotelCost)),
+                ("remove_hotel", "Removes one hotel. Returns false if there is none.",
+                    Shrink(city => city.Tourism.HotelCount, (city, count) => city.Tourism.HotelCount = count)),
+                ("start_campaign", "Starts a campaign paid next month: tourists for 6 months, fewer each month. Returns false if the budget is too small.",
+                    new CityMethod(["value"], StartCampaign)),
+            ]),
     ];
+
+    /// <summary>
+    /// Tourism.start_campaign(value) (spec 048 A5): value a finite number above 0. No money is taken now: false when the
+    /// budget is below the value plus the campaigns started since the last month step; otherwise the campaign runs from
+    /// the next month step, which charges its whole value.
+    /// </summary>
+    private static bool StartCampaign(CityState city, IReadOnlyList<object?> arguments)
+    {
+        if (arguments[0] is not double value || !double.IsFinite(value) || value <= 0)
+        {
+            throw new BuiltinException($"'start_campaign' needs an amount of money greater than 0, but it was given {Given(arguments[0])}.");
+        }
+
+        var tourism = city.Tourism;
+        if (!(city.Economy.Budget >= value + tourism.PendingCampaignCost))
+        {
+            return false;
+        }
+
+        tourism.PendingCampaignCost += value;
+        tourism.Campaigns.Add(new TourismCampaign
+        {
+            TouristsPerMonth = (int)Math.Min(int.MaxValue, Math.Floor(Math.Round(value / Tuning.CampaignCostPerTourist, 9))),
+            MonthsLeft = Tuning.CampaignMonths,
+        });
+        return true;
+    }
 
     /// <summary>
     /// Spec 046 B5: the LeisureType a Leisure method was given; anything else is an error listing the three members. Not a

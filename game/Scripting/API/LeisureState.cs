@@ -95,6 +95,19 @@ public sealed class LeisureState
         return dx * dx + dz * dz <= r * r;
     }
 
+    /// <summary>Spec 048 A3: whether some place's cell centre is at most <paramref name="radius"/> cells from that of (x, z).</summary>
+    internal bool AnyWithin(int x, int z, int radius)
+    {
+        long reach = (long)radius * radius;
+        foreach (var item in _items)
+        {
+            long dx = (long)x - item.Cell.X, dz = (long)z - item.Cell.Z;
+            if (dx * dx + dz * dz <= reach) return true;
+        }
+
+        return false;
+    }
+
     internal bool HasPlaceOn(LeisureType type, GridCell cell) => _items.Contains(new LeisureItem(type, cell));
 
     internal bool HasPlaceOn(GridCell cell) => _items.Exists(item => item.Cell == cell);

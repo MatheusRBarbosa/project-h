@@ -48,6 +48,8 @@ public partial class CityStage : Node3D
         [BuildingType.SportsCourt] = "res://assets/models/buildings/leisure_sports_court.glb",
         [BuildingType.Plaza] = "res://assets/models/buildings/leisure_plaza.glb",
         [BuildingType.CleaningStation] = "res://assets/models/buildings/environment_cleaning_station.glb",
+        [BuildingType.Attraction] = "res://assets/models/buildings/tourism_attraction.glb",
+        [BuildingType.Hotel] = "res://assets/models/buildings/tourism_hotel.glb",
     };
 
     // Spec 041 G2: a flame marker on the roof of the house of every active fire, under %Fires; spec 042 F2 scales it by stage. Look only.

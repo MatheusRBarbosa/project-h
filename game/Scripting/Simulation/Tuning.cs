@@ -427,4 +427,67 @@ public static class Tuning
 
     /// <summary>Utility one cleaning station uses a month.</summary>
     public const double UtilityPerCleaningStation = 6;
+
+    /// <summary>Day visitors one inhabitant draws a month (spec 048).</summary>
+    public const double OrganicTouristsPerPerson = 0.05;
+
+    /// <summary>Tourists one attraction draws a month at full capacity.</summary>
+    public const int TouristsPerAttraction = 15;
+
+    /// <summary>Beds one hotel gives at full capacity.</summary>
+    public const int BedsPerHotel = 20;
+
+    /// <summary>Money one tourist spends a month, into the city's income untaxed.</summary>
+    public const double SpendPerTourist = 20;
+
+    /// <summary>Campaign money per tourist a month: a campaign of value v brings floor(v / this) in its first month.</summary>
+    public const double CampaignCostPerTourist = 60;
+
+    /// <summary>Month steps a campaign runs.</summary>
+    public const int CampaignMonths = 6;
+
+    /// <summary>Percentage of tourists to the population before happiness suffers.</summary>
+    public const double CrowdingThreshold = 25;
+
+    /// <summary>Happiness points lost per crowding point above the threshold.</summary>
+    public const double CrowdingPenaltyPerPoint = 0.5;
+
+    /// <summary>The most happiness points crowding can take (reached at 45 % crowding).</summary>
+    public const double CrowdingMaxPenalty = 10;
+
+    /// <summary>What one attraction costs to build.</summary>
+    public const double AttractionCost = 2000;
+
+    /// <summary>Monthly upkeep of one attraction.</summary>
+    public const double AttractionUpkeep = 30;
+
+    /// <summary>What one hotel costs to build.</summary>
+    public const double HotelCost = 1500;
+
+    /// <summary>Monthly upkeep of one hotel.</summary>
+    public const double HotelUpkeep = 20;
+
+    /// <summary>Utility one attraction uses a month.</summary>
+    public const double UtilityPerAttraction = 4;
+
+    /// <summary>Utility one hotel uses a month.</summary>
+    public const double UtilityPerHotel = 3;
+
+    /// <summary>Percent more day visitors at full leisure coverage (D-123).</summary>
+    public const double OrganicLeisureBonus = 50;
+
+    /// <summary>Percent more day visitors at full transit coverage (D-123).</summary>
+    public const double OrganicTransportBonus = 25;
+
+    /// <summary>Crime index above which day visitors fall, one percent per point.</summary>
+    public const double OrganicCrimeThreshold = 50;
+
+    /// <summary>The largest percentage of day visitors crime can keep away.</summary>
+    public const double OrganicCrimeMaxCut = 50;
+
+    /// <summary>Tourists one attraction draws a month at full capacity near a leisure place or a stop.</summary>
+    public const int TouristsPerAttractionNearby = 20;
+
+    /// <summary>How near (in 20 m cells) a leisure place or a stop must be for the attraction bonus.</summary>
+    public const int AttractionBonusReach = 5;
 }
