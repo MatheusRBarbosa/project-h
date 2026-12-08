@@ -58,16 +58,83 @@ public sealed class CitySimulation
         city.NaturalEvents.ForecastStrength = strength;
     }
 
-    /// <summary>Spec 049 B2: the buildings an earthquake can collapse (houses, shops, workshops, offices, utility plants).</summary>
     /// <summary>
     /// Spec 051 B5 (host only, for tests and checks): sets the forecast to <paramref name="phase"/>, so W1 applies it at the
     /// next month step. ArgumentOutOfRangeException for a value that is not one of the three phases, ArgumentNullException
-    /// for a null city; neither changes anything. Stub written by the qa-agent at RED.
+    /// for a null city; neither changes anything. Works whether chance events are on or off.
     /// </summary>
     public static void ScheduleWorldEconomy(CityState city, WorldEconomy phase)
     {
-        throw new NotImplementedException();
+        ArgumentNullException.ThrowIfNull(city);
+        if (phase is not (WorldEconomy.Boom or WorldEconomy.Normal or WorldEconomy.Recession))
+        {
+            throw new ArgumentOutOfRangeException(nameof(phase), phase, "The world economy is Boom, Normal or Recession.");
+        }
+
+        city.ForeignEvents.Forecast = phase;
     }
+
+    /// <summary>Spec 051 B: the factor F of a phase, 100 + WorldEconomySwing in a boom, 100 when normal, 100 - WorldEconomySwing in a recession.</summary>
+    private static int PhaseFactor(WorldEconomy phase) => phase switch
+    {
+        WorldEconomy.Boom => (int)Percent + Tuning.WorldEconomySwing,
+        WorldEconomy.Recession => (int)Percent - Tuning.WorldEconomySwing,
+        _ => (int)Percent,
+    };
+
+    /// <summary>
+    /// W1, the phase (spec 051 B1), the first item after the emergency ticks: the forecast becomes the phase, then the
+    /// factors, the newcomers from abroad (by the opposite phase's factor) and the five foreign prices, from their Tuning
+    /// starts, whatever they held before (D-178). Draws nothing.
+    /// </summary>
+    private static void WorldEconomyPhase(CityState city)
+    {
+        var foreign = city.ForeignEvents;
+        foreign.Phase = foreign.Forecast;
+        var factor = PhaseFactor(foreign.Phase);
+        foreign.PriceFactor = factor;
+        foreign.TourismFactor = factor;
+        foreign.Immigrants = (int)RoundHalfAwayFromZero((long)Tuning.Settlers * (2 * (long)Percent - factor), (long)Percent);
+
+        var economy = city.Economy;
+        economy.UtilityImportPrice = Tuning.UtilityImportPrice * factor / Percent;
+        economy.UtilityExportPrice = Tuning.UtilityExportPrice * factor / Percent;
+        economy.BasicExportPrice = Tuning.ExportPrice * factor / Percent;
+        economy.IntermediateExportPrice = Tuning.IntermediateExportPrice * factor / Percent;
+        economy.HighTechExportPrice = Tuning.HighTechExportPrice * factor / Percent;
+    }
+
+    /// <summary>
+    /// W2, the yearly draw (spec 051 B4, B6), the last item: the step count rises and the forecast becomes the phase; at
+    /// the last step of every WorldEconomyMonths, with chance events on, one draw from 1 to 100 picks next year's phase
+    /// (boom, then recession, then normal up to the upper limit); with them off the yearly change is NORMAL, with no draw.
+    /// </summary>
+    private void WorldEconomyDraw(CityState city)
+    {
+        var foreign = city.ForeignEvents;
+        foreign.StepCount = foreign.StepCount == int.MaxValue ? 0 : foreign.StepCount + 1;
+        foreign.Forecast = foreign.Phase;
+        var months = Math.Max(1, Tuning.WorldEconomyMonths);
+        if (((foreign.StepCount % months) + months) % months != months - 1)
+        {
+            return;
+        }
+
+        if (!city.ChanceEventsOn)
+        {
+            foreign.Forecast = WorldEconomy.Normal;
+            return;
+        }
+
+        var drawn = _random.Next(1, (int)Percent);
+        foreign.Forecast = drawn <= Tuning.WorldEconomyBoomChance
+            ? WorldEconomy.Boom
+            : drawn <= Tuning.WorldEconomyBoomChance + Tuning.WorldEconomyRecessionChance
+                ? WorldEconomy.Recession
+                : WorldEconomy.Normal;
+    }
+
+    /// <summary>Spec 049 B2: the buildings an earthquake can collapse (houses, shops, workshops, offices, utility plants).</summary>
 
     private static bool CanCollapse(BuildingType type)
         => type is BuildingType.Housing or BuildingType.Commercial or BuildingType.Industry or BuildingType.IndustryIntermediate
@@ -380,6 +447,9 @@ public sealed class CitySimulation
 
         city.Emergency.MonthTicks = 0;
 
+        // W1 (spec 051 B1): the world economy's phase for the month, and the five foreign prices from it.
+        WorldEconomyPhase(city);
+
         // E (spec 035): the month's utility; what was bought by itself is paid at M7.
         var coverCost = Utility(city);
 
@@ -531,7 +601,8 @@ public sealed class CitySimulation
         // M10: rounded to 9 decimals first so a half that binary fractions miss by a hair still rounds away from zero.
         var mood = (city.Population.Happiness - Percent / 2) + (city.Population.EmploymentRate - Percent / 2);
         var change = Math.Round(Math.Round(people * Tuning.MaxGrowthRate * mood / Percent, 9), MidpointRounding.AwayFromZero);
-        var growth = (long)Math.Clamp(change, int.MinValue, int.MaxValue) + Tuning.Settlers;
+        // Spec 051 B2: the newcomers from abroad of W1 take the place of Settlers.
+        var growth = (long)Math.Clamp(change, int.MinValue, int.MaxValue) + city.ForeignEvents.Immigrants;
         city.Population.Growth = (int)Math.Clamp(growth, int.MinValue, int.MaxValue);
 
         // M11, Housing (spec 023 R2, R5)
@@ -540,8 +611,11 @@ public sealed class CitySimulation
         // Q2 (spec 049 B5): the demand of what collapsed jumps up, then eases by itself from the next month step.
         Spike(city, lost);
 
-        // Q3 (spec 049 B1): the last draws of the step, the chance of an earthquake at the next one.
+        // Q3 (spec 049 B1): the chance of an earthquake at the next step.
         Forecast(city);
+
+        // W2 (spec 051 B4): the last draw of the step, next year's world economy, once every WorldEconomyMonths.
+        WorldEconomyDraw(city);
     }
 
     /// <summary>Spec 050: the three industry tiers, lowest first; each upper tier makes its goods from the tier below.</summary>
@@ -896,9 +970,11 @@ public sealed class CitySimulation
         tourism.PaidTourists = (int)paid;
         tourism.AttractionTourists = (int)attraction;
         tourism.Beds = (int)beds;
-        // Spec 049 B4: while tourism recovers from an earthquake, day visitors and overnight tourists are cut separately.
-        var keptOrganic = KeptAfterEarthquake(city, organic);
-        var keptOvernight = KeptAfterEarthquake(city, paid + attraction);
+        // Spec 051 B3: the world economy scales each group first, floored; then spec 049 B4: while tourism recovers from
+        // an earthquake, day visitors and overnight tourists are cut separately.
+        var tourismFactor = city.ForeignEvents.TourismFactor;
+        var keptOrganic = KeptAfterEarthquake(city, WholeCount(organic * tourismFactor / Percent));
+        var keptOvernight = KeptAfterEarthquake(city, WholeCount((paid + attraction) * tourismFactor / Percent));
         if (city.NaturalEvents.TourismMonthsLeft > 0) city.NaturalEvents.TourismMonthsLeft--;
         tourism.PotentialTourists = (int)Math.Min(keptOrganic + keptOvernight, int.MaxValue);
         var tourists = Math.Min(keptOrganic + Math.Min(keptOvernight, beds), int.MaxValue);

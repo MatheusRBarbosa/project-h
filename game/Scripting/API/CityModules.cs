@@ -631,6 +631,22 @@ public static class CityModules
                 ("forecast_strength", "Strength of the earthquake coming next month, from 1 to 3. 0 if none is coming.", city => city.NaturalEvents.ForecastStrength),
             ],
             []),
+        // Spec 051 A1, A3: a module of the type Events, only read-only values set by the month step (W1, W2).
+        new CityModule(
+            "ForeignEvents",
+            "The economy of the countries around the city. Once a year it may change, moving trade prices, newcomers and tourists.",
+            [
+                ("world_economy", "The world economy this month: WorldEconomy.BOOM, NORMAL or RECESSION.", city => WorldEconomyValue(city.ForeignEvents.Phase)),
+                ("forecast", "The world economy next month. It differs from world_economy only in the month before a change, and it is never wrong.",
+                    city => WorldEconomyValue(city.ForeignEvents.Forecast)),
+                ("price_factor", "Percentage applied this month to every price of trade abroad: 130 in a boom, 100 when normal, 70 in a recession.",
+                    city => city.ForeignEvents.PriceFactor),
+                ("immigrants", "Newcomers from abroad each month: 4 in a boom, 5 when normal, 7 in a recession. They still need free houses.",
+                    city => city.ForeignEvents.Immigrants),
+                ("tourism_factor", "Percentage of the tourists who want to come this month: 130 in a boom, 100 when normal, 70 in a recession.",
+                    city => city.ForeignEvents.TourismFactor),
+            ],
+            []),
     ];
 
     /// <summary>
@@ -1548,6 +1564,14 @@ public static class CityModules
         city.Utilities.SurplusMode = value.Member == "SELL" ? SurplusMode.Sell : SurplusMode.Waste;
         return true;
     }
+
+    /// <summary>The script value of a world economy phase: WorldEconomy.BOOM, NORMAL or RECESSION (spec 051 A2).</summary>
+    private static EnumValue WorldEconomyValue(WorldEconomy phase) => new(BuiltinEnums.WorldEconomy, phase switch
+    {
+        WorldEconomy.Boom => "BOOM",
+        WorldEconomy.Recession => "RECESSION",
+        _ => "NORMAL",
+    });
 
     /// <summary>The script value of a surplus mode: SurplusMode.WASTE or SurplusMode.SELL.</summary>
     private static EnumValue SurplusValue(SurplusMode mode)

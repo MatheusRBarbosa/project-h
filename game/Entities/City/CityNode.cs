@@ -280,6 +280,12 @@ public partial class CityNode : Node
 	public void ScheduleEarthquake(int strength) => CitySimulation.ScheduleEarthquake(State, strength);
 
 	/// <summary>
+	/// Spec 051 C4, for the Godot checks only: sets the world economy's phase for the next month step (GDScript passes
+	/// Boom 0, Normal 1, Recession 2). Nothing in the game calls it, and the player cannot.
+	/// </summary>
+	public void ScheduleWorldEconomy(WorldEconomy phase) => CitySimulation.ScheduleWorldEconomy(State, phase);
+
+	/// <summary>
 	/// Spec 049 B8, for the Godot checks only: turns the month step's chance events (the earthquake chance) on or off. The
 	/// game never turns them off by itself.
 	/// </summary>

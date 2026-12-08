@@ -6,7 +6,7 @@ namespace ProjectH.Scripting.API;
 public sealed record EnumInfo(string Name, IReadOnlyList<string> Members);
 
 /// <summary>
-/// The language's built-in enums, TaxType and ServiceType (spec 020), ZoneType (spec 033), SurplusMode (spec 035), EducationLevel (spec 043), TransportMode (spec 045), LeisureType (spec 046) and IndustryTier (spec 050). Usable in every file without an import; their
+/// The language's built-in enums, TaxType and ServiceType (spec 020), ZoneType (spec 033), SurplusMode (spec 035), EducationLevel (spec 043), TransportMode (spec 045), LeisureType (spec 046), IndustryTier (spec 050) and WorldEconomy (spec 051). Usable in every file without an import; their
 /// names are reserved. This is the one place their members and descriptions are written.
 /// </summary>
 public static class BuiltinEnums
@@ -19,6 +19,7 @@ public static class BuiltinEnums
     internal const string TransportMode = "TransportMode";
     internal const string LeisureType = "LeisureType";
     internal const string IndustryTier = "IndustryTier";
+    internal const string WorldEconomy = "WorldEconomy";
 
     // Each enum and member carries its description: spec 020 N7, drafted under D-042 / D-064.
     private static readonly BuiltinEnum[] Ordered =
@@ -86,11 +87,19 @@ public static class BuiltinEnums
                 ("INTERMEDIATE", "Processing industry: turns basic goods into processed goods. Needs workers who finished at least high school."),
                 ("HIGH_TECH", "High-tech industry: turns processed goods into high-value products. Needs workers who finished university."),
             ]),
+        new(
+            WorldEconomy,
+            "The three states of the world economy.",
+            [
+                ("BOOM", "Other countries are doing well: prices abroad are 30 % higher, more tourists come and fewer people move in."),
+                ("NORMAL", "The usual prices, newcomers and tourists."),
+                ("RECESSION", "Other countries are doing badly: prices abroad are 30 % lower, fewer tourists come and more people move in."),
+            ]),
     ];
 
     private static readonly Dictionary<string, BuiltinEnum> ByName = Ordered.ToDictionary(item => item.Info.Name, StringComparer.Ordinal);
 
-    /// <summary>TaxType, ServiceType, ZoneType, SurplusMode, EducationLevel, TransportMode, LeisureType, then IndustryTier, members in N1 order. Read-only.</summary>
+    /// <summary>TaxType, ServiceType, ZoneType, SurplusMode, EducationLevel, TransportMode, LeisureType, IndustryTier, then WorldEconomy, members in N1 order. Read-only.</summary>
     public static IReadOnlyList<EnumInfo> All { get; } = Array.AsReadOnly(Ordered.Select(item => item.Info).ToArray());
 
     /// <summary>N7. Case-sensitive. ArgumentNullException for null; ArgumentException for an unknown enum.</summary>

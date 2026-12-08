@@ -560,4 +560,18 @@ public static class Tuning
 
     /// <summary>What one high-tech workshop costs to build (D-127).</summary>
     public const double HighTechIndustryCost = 3000;
+
+    // Spec 051 table D: foreign events (D-102).
+
+    /// <summary>Percent up in a boom, down in a recession, for prices and tourists; the other way for newcomers (user).</summary>
+    public const int WorldEconomySwing = 30;
+
+    /// <summary>Month steps between two draws of the world economy's phase (user: yearly).</summary>
+    public const int WorldEconomyMonths = 12;
+
+    /// <summary>Percent chance that the yearly draw gives a boom (user).</summary>
+    public const int WorldEconomyBoomChance = 25;
+
+    /// <summary>Percent chance that the yearly draw gives a recession; the rest is normal (user).</summary>
+    public const int WorldEconomyRecessionChance = 25;
 }
