@@ -519,4 +519,45 @@ public static class Tuning
 
     /// <summary>Month steps for tourism to recover, in equal steps (user).</summary>
     public const int EarthquakeTourismMonths = 6;
+
+    // Spec 050 table H: industry tiers (D-101, D-127).
+
+    /// <summary>Goods of the tier below one intermediate or high-tech good is made from.</summary>
+    public const double InputPerItem = 1;
+
+    /// <summary>Intermediate goods one person buys a month.</summary>
+    public const double IntermediateBoughtPerPerson = 0.1;
+
+    /// <summary>High-tech goods one person buys a month.</summary>
+    public const double HighTechBoughtPerPerson = 0.05;
+
+    /// <summary>Money a shop makes for one intermediate good sold.</summary>
+    public const double IntermediateItemPrice = 300;
+
+    /// <summary>Money a shop makes for one high-tech good sold.</summary>
+    public const double HighTechItemPrice = 600;
+
+    /// <summary>Money per intermediate good exported: the start of Economy.intermediate_export_price.</summary>
+    public const double IntermediateExportPrice = 120;
+
+    /// <summary>Money per high-tech good exported: the start of Economy.high_tech_export_price.</summary>
+    public const double HighTechExportPrice = 300;
+
+    /// <summary>Money an intermediate workshop worker makes a month (D-127).</summary>
+    public const double IntermediateRevenuePerWorker = 185;
+
+    /// <summary>Money a high-tech workshop worker makes a month (D-127, as offices).</summary>
+    public const double HighTechRevenuePerWorker = 250;
+
+    /// <summary>Money an intermediate workshop worker earns a month: their part of the housing tax base (D-127).</summary>
+    public const double IntermediateSalary = 150;
+
+    /// <summary>Money a high-tech workshop worker earns a month: their part of the housing tax base (D-127).</summary>
+    public const double HighTechSalary = 200;
+
+    /// <summary>What one intermediate workshop costs to build (D-127).</summary>
+    public const double IntermediateIndustryCost = 2250;
+
+    /// <summary>What one high-tech workshop costs to build (D-127).</summary>
+    public const double HighTechIndustryCost = 3000;
 }

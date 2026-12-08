@@ -34,6 +34,8 @@ public partial class CityStage : Node3D
         [BuildingType.Housing] = "res://assets/models/buildings/building_house_small.glb",
         [BuildingType.Commercial] = "res://assets/models/buildings/building_shop_small.glb",
         [BuildingType.Industry] = "res://assets/models/buildings/building_workshop_small.glb",
+        [BuildingType.IndustryIntermediate] = "res://assets/models/buildings/building_workshop_processing.glb",
+        [BuildingType.IndustryHighTech] = "res://assets/models/buildings/building_workshop_hightech.glb",
         [BuildingType.Health] = "res://assets/models/buildings/building_hospital_small.glb",
         [BuildingType.UtilityPlant] = "res://assets/models/buildings/building_utility_plant.glb",
         [BuildingType.TelecomTower] = "res://assets/models/buildings/building_telecom_tower.glb",

@@ -181,13 +181,21 @@ public sealed class EconomyState
     /// it later; every city, new CityState() included, starts it at Tuning.ExportPrice. Contract written by the qa-agent at
     /// RED (plain value; its starting value is the game-agent's).
     /// </summary>
-    public double BasicExportPrice { get; set; }
+    public double BasicExportPrice { get; set; } = Simulation.Tuning.ExportPrice;
 
     /// <summary>Spec 050 A5: money per intermediate good exported; starts at Tuning.IntermediateExportPrice. Contract written by the qa-agent at RED.</summary>
-    public double IntermediateExportPrice { get; set; }
+    public double IntermediateExportPrice { get; set; } = Simulation.Tuning.IntermediateExportPrice;
 
     /// <summary>Spec 050 A5: money per high-tech good exported; starts at Tuning.HighTechExportPrice. Contract written by the qa-agent at RED.</summary>
-    public double HighTechExportPrice { get; set; }
+    public double HighTechExportPrice { get; set; } = Simulation.Tuning.HighTechExportPrice;
+
+    /// <summary>Spec 050 A5, M7: the city's export price of that tier's goods.</summary>
+    public double ExportPriceOf(IndustryTier tier) => tier switch
+    {
+        IndustryTier.Basic => BasicExportPrice,
+        IndustryTier.Intermediate => IntermediateExportPrice,
+        _ => HighTechExportPrice,
+    };
 
     /// <summary>
     /// Spec 035 C2: sets both utility prices to the starting prices of the game's city (Tuning.UtilityImportPrice and
@@ -241,6 +249,44 @@ public sealed class CommercialState
 
     /// <summary>Spec 050 D4: high-tech goods sold at the last month step (sold(IndustryTier.HIGH_TECH)). Contract written by the qa-agent at RED.</summary>
     public int SoldHighTech { get; set; }
+
+    /// <summary>Spec 050 D: the goods of that tier in the shops.</summary>
+    public int StockOf(IndustryTier tier) => tier switch
+    {
+        IndustryTier.Basic => Stock,
+        IndustryTier.Intermediate => IntermediateStock,
+        _ => HighTechStock,
+    };
+
+    /// <summary>Spec 050 D: sets the goods of that tier in the shops.</summary>
+    public void SetStock(IndustryTier tier, int stock)
+    {
+        switch (tier)
+        {
+            case IndustryTier.Basic: Stock = stock; break;
+            case IndustryTier.Intermediate: IntermediateStock = stock; break;
+            default: HighTechStock = stock; break;
+        }
+    }
+
+    /// <summary>Spec 050 D4: the goods of that tier sold at the last month step.</summary>
+    public int SoldOf(IndustryTier tier) => tier switch
+    {
+        IndustryTier.Basic => SoldBasic,
+        IndustryTier.Intermediate => SoldIntermediate,
+        _ => SoldHighTech,
+    };
+
+    /// <summary>Spec 050 D4: sets the goods of that tier sold at the last month step.</summary>
+    public void SetSold(IndustryTier tier, int sold)
+    {
+        switch (tier)
+        {
+            case IndustryTier.Basic: SoldBasic = sold; break;
+            case IndustryTier.Intermediate: SoldIntermediate = sold; break;
+            default: SoldHighTech = sold; break;
+        }
+    }
 }
 
 /// <summary>
@@ -295,6 +341,74 @@ public sealed class IndustryState
 
     /// <summary>Spec 050 D2: high-tech goods exported at the last month step (exported(IndustryTier.HIGH_TECH)).</summary>
     public double HighTechExported { get; set; }
+
+    /// <summary>Spec 050: the workshops of that tier.</summary>
+    public int BuildingsOf(IndustryTier tier) => tier switch
+    {
+        IndustryTier.Basic => BuildingCount,
+        IndustryTier.Intermediate => IntermediateBuildingCount,
+        _ => HighTechBuildingCount,
+    };
+
+    /// <summary>Spec 050: sets the workshops of that tier.</summary>
+    public void SetBuildings(IndustryTier tier, int count)
+    {
+        switch (tier)
+        {
+            case IndustryTier.Basic: BuildingCount = count; break;
+            case IndustryTier.Intermediate: IntermediateBuildingCount = count; break;
+            default: HighTechBuildingCount = count; break;
+        }
+    }
+
+    /// <summary>Spec 050 B: the people working in workshops of that tier.</summary>
+    public int JobsOf(IndustryTier tier) => tier switch
+    {
+        IndustryTier.Basic => Jobs,
+        IndustryTier.Intermediate => IntermediateJobs,
+        _ => HighTechJobs,
+    };
+
+    /// <summary>Spec 050 B: sets the people working in workshops of that tier.</summary>
+    public void SetJobs(IndustryTier tier, int jobs)
+    {
+        switch (tier)
+        {
+            case IndustryTier.Basic: Jobs = jobs; break;
+            case IndustryTier.Intermediate: IntermediateJobs = jobs; break;
+            default: HighTechJobs = jobs; break;
+        }
+    }
+
+    /// <summary>Spec 050 C: the goods of that tier made at the last month step.</summary>
+    public double ProductionOf(IndustryTier tier) => tier switch
+    {
+        IndustryTier.Basic => Production,
+        IndustryTier.Intermediate => IntermediateProduction,
+        _ => HighTechProduction,
+    };
+
+    /// <summary>Spec 050 D2: the goods of that tier exported at the last month step.</summary>
+    public double ExportedOf(IndustryTier tier) => tier switch
+    {
+        IndustryTier.Basic => Exported,
+        IndustryTier.Intermediate => IntermediateExported,
+        _ => HighTechExported,
+    };
+
+    /// <summary>Spec 050 E: the demand for workshops of that tier.</summary>
+    public double DemandOf(IndustryTier tier) => tier switch
+    {
+        IndustryTier.Basic => Demand,
+        IndustryTier.Intermediate => IntermediateDemand,
+        _ => HighTechDemand,
+    };
+
+    /// <summary>Spec 050 A4: the workshops of every tier.</summary>
+    public long TotalBuildings() => (long)BuildingCount + IntermediateBuildingCount + HighTechBuildingCount;
+
+    /// <summary>Spec 050 A4: the people working in workshops of every tier.</summary>
+    public long TotalJobs() => (long)Jobs + IntermediateJobs + HighTechJobs;
 }
 
 public sealed class HealthState

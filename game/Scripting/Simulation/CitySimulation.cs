@@ -60,8 +60,8 @@ public sealed class CitySimulation
 
     /// <summary>Spec 049 B2: the buildings an earthquake can collapse (houses, shops, workshops, offices, utility plants).</summary>
     private static bool CanCollapse(BuildingType type)
-        => type is BuildingType.Housing or BuildingType.Commercial or BuildingType.Industry or BuildingType.Office
-            or BuildingType.UtilityPlant;
+        => type is BuildingType.Housing or BuildingType.Commercial or BuildingType.Industry or BuildingType.IndustryIntermediate
+            or BuildingType.IndustryHighTech or BuildingType.Office or BuildingType.UtilityPlant;
 
     /// <summary>
     /// Q1, the strike (spec 049 B2), right after M0: clears this month's earthquake, then, when one was scheduled, collapses
@@ -147,6 +147,10 @@ public sealed class CitySimulation
             case BuildingType.Housing: city.Housing.BuildingCount = Math.Max(0, city.Housing.BuildingCount - 1); break;
             case BuildingType.Commercial: city.Commercial.BuildingCount = Math.Max(0, city.Commercial.BuildingCount - 1); break;
             case BuildingType.Industry: city.Industry.BuildingCount = Math.Max(0, city.Industry.BuildingCount - 1); break;
+            case BuildingType.IndustryIntermediate:
+                city.Industry.IntermediateBuildingCount = Math.Max(0, city.Industry.IntermediateBuildingCount - 1);
+                break;
+            case BuildingType.IndustryHighTech: city.Industry.HighTechBuildingCount = Math.Max(0, city.Industry.HighTechBuildingCount - 1); break;
             case BuildingType.Office: city.Offices.BuildingCount = Math.Max(0, city.Offices.BuildingCount - 1); break;
             case BuildingType.UtilityPlant: city.Utilities.PlantCount = Math.Max(0, city.Utilities.PlantCount - 1); break;
         }
@@ -164,7 +168,8 @@ public sealed class CitySimulation
 
     /// <summary>
     /// Q2, the demand spike (spec 049 B5), right after M11: each of Housing, Commercial, Industry and Offices rises by
-    /// EarthquakeDemandSpike per building of that type lost at Q1, at most 100.
+    /// EarthquakeDemandSpike per building of that type lost at Q1, at most 100; a workshop's goes to its own tier's
+    /// demand (spec 050 E4).
     /// </summary>
     private static void Spike(CityState city, Dictionary<BuildingType, int> lost)
     {
@@ -174,6 +179,8 @@ public sealed class CitySimulation
         city.Housing.Demand = Raised(city.Housing.Demand, BuildingType.Housing);
         city.Commercial.Demand = Raised(city.Commercial.Demand, BuildingType.Commercial);
         city.Industry.Demand = Raised(city.Industry.Demand, BuildingType.Industry);
+        city.Industry.IntermediateDemand = Raised(city.Industry.IntermediateDemand, BuildingType.IndustryIntermediate);
+        city.Industry.HighTechDemand = Raised(city.Industry.HighTechDemand, BuildingType.IndustryHighTech);
         city.Offices.Demand = Raised(city.Offices.Demand, BuildingType.Office);
     }
 
@@ -449,39 +456,21 @@ public sealed class CitySimulation
         var employed = Employed(city);
         var residents = Math.Max(0, people - city.Security.Inmates.Count);
 
-        // M5
-        var production = (long)Math.Floor(city.Industry.Jobs * city.Industry.Capacity / Percent * Tuning.ItemsPerIndustryWorker);
-        city.Industry.Production = production;
-
-        // M6: stock above storage is exported, production fills the rest of the storage, people buy.
-        var storage = Math.Min((long)city.Commercial.BuildingCount * Tuning.StoragePerCommercialBuilding, int.MaxValue);
-        long stock = city.Commercial.Stock;
-        var exported = Math.Max(0, stock - storage);
-        stock = Math.Min(stock, storage);
-        var fits = Math.Min(production, storage - stock);
-        stock += fits;
-        exported += production - fits;
-        var wanted = (long)Math.Floor(people * Tuning.ItemsBoughtPerPerson);
-        var canSell = (long)Math.Floor((double)city.Commercial.Jobs * Tuning.ItemsSoldPerWorker * city.Commercial.Capacity / Percent);
-        var sold = Math.Min(stock, Math.Min(wanted, canSell));
-        stock -= sold;
-
-        // Spec 048 B6: tourists buy after the residents, from the stock and the selling limit left. What they could not
-        // buy raises no demand, so M11 reads the residents' share only (their wants and the stock they left).
-        var residentsStock = stock;
-        var touristWanted = (long)Math.Floor(Math.Max(0, city.Tourism.Tourists) * Tuning.ItemsBoughtPerPerson);
-        var touristSold = Math.Max(0, Math.Min(stock, Math.Min(touristWanted, canSell - sold)));
-        stock -= touristSold;
-        city.Commercial.Stock = (int)stock;
+        // M5, M6 (spec 050 C, D): the chain, then the shops and exports, tier by tier.
+        var goods = Goods(city, people);
 
         // M7
         var economy = city.Economy;
-        city.Commercial.Revenue = (sold + touristSold) * Tuning.ItemPrice;
+        city.Commercial.Revenue = Tiers.Sum(tier => (double)city.Commercial.SoldOf(tier) * ItemPrice(tier));
         city.Offices.Revenue = city.Offices.Jobs * Tuning.OfficeRevenuePerWorker * city.Offices.Capacity / Percent;
-        city.Industry.Revenue = city.Industry.Jobs * Tuning.IndustryRevenuePerWorker * city.Industry.Capacity / Percent
-            + exported * Tuning.ExportPrice;
-        // Spec 039 C5: office workers earn OfficeSalary, everyone else employed Salary.
-        var salaries = (employed - city.Offices.Jobs) * Tuning.Salary + city.Offices.Jobs * Tuning.OfficeSalary;
+        city.Industry.Revenue = Tiers.Sum(tier =>
+            city.Industry.JobsOf(tier) * RevenuePerWorker(tier) * city.Industry.Capacity / Percent
+                + city.Industry.ExportedOf(tier) * economy.ExportPriceOf(tier));
+        // Spec 039 C5, spec 050 M7 (D-127): office workers earn OfficeSalary, upper-tier workshop workers their tier's
+        // salary, everyone else employed Salary.
+        var upperWorkers = (long)city.Industry.IntermediateJobs + city.Industry.HighTechJobs;
+        var salaries = (employed - city.Offices.Jobs - upperWorkers) * Tuning.Salary + city.Offices.Jobs * Tuning.OfficeSalary
+            + city.Industry.IntermediateJobs * Tuning.IntermediateSalary + city.Industry.HighTechJobs * Tuning.HighTechSalary;
         economy.TaxRevenue = economy.HousingTaxRate / Percent * salaries
             + economy.IndustryTaxRate / Percent * city.Industry.Revenue
             + economy.CommercialTaxRate / Percent * city.Commercial.Revenue
@@ -489,7 +478,7 @@ public sealed class CitySimulation
         economy.Income = economy.TaxRevenue + city.Utilities.ExportRevenue + city.Tourism.Revenue;
         economy.MaintenanceCost = city.Housing.BuildingCount * Tuning.HouseUpkeep
             + city.Commercial.BuildingCount * Tuning.CommercialUpkeep
-            + city.Industry.BuildingCount * Tuning.IndustryUpkeep
+            + city.Industry.TotalBuildings() * Tuning.IndustryUpkeep
             + city.Health.BuildingCount * Tuning.HospitalUpkeep
             + Math.Max(0, city.Utilities.PlantCount) * Tuning.UtilityPlantUpkeep
             + city.Telecom.TowerCount * Tuning.TelecomTowerUpkeep
@@ -513,14 +502,9 @@ public sealed class CitySimulation
         // M8
         city.Population.EmploymentRate = people > 0 ? Percent * employed / people : 0;
 
-        // M11, Commercial and Industry (spec 023 R3, R4): goods with nowhere to go or shoppers nobody serves; no
-        // jobs or no goods. Each demand eases toward its target (R5).
-        var exportShare = production > 0 ? Math.Min(Percent, Percent * exported / production) : 0;
-        var unservedShare = wanted > canSell ? Percent * (wanted - canSell) / wanted : 0;
-        city.Commercial.Demand = Eased(city.Commercial.Demand, Math.Max(exportShare, unservedShare));
-        var unemployment = people > 0 ? Percent - city.Population.EmploymentRate : 0;
-        var shortage = residentsStock == 0 && exported == 0 && wanted > 0 ? Percent * (wanted - sold) / wanted : 0;
-        city.Industry.Demand = Eased(city.Industry.Demand, Math.Max(unemployment, shortage));
+        // M11, Commercial and Industry (spec 023 R3, R4; spec 050 E): goods with nowhere to go or shoppers nobody serves;
+        // no jobs, or goods the chain and the residents miss. Each demand eases toward its target (R5).
+        Demands(city, people, goods);
 
         // M11, Offices (spec 044 A3): the share of the people with advanced education whom the offices cannot employ.
         long advanced = Educated(city);
@@ -550,6 +534,206 @@ public sealed class CitySimulation
         Forecast(city);
     }
 
+    /// <summary>Spec 050: the three industry tiers, lowest first; each upper tier makes its goods from the tier below.</summary>
+    private static readonly IndustryTier[] Tiers = Enum.GetValues<IndustryTier>();
+
+    /// <summary>Spec 050 D3: goods of that tier one resident (or tourist) wants a month.</summary>
+    private static double BoughtPerPerson(IndustryTier tier) => tier switch
+    {
+        IndustryTier.Basic => Tuning.ItemsBoughtPerPerson,
+        IndustryTier.Intermediate => Tuning.IntermediateBoughtPerPerson,
+        _ => Tuning.HighTechBoughtPerPerson,
+    };
+
+    /// <summary>Spec 050 D5: money a shop makes for one good of that tier.</summary>
+    private static double ItemPrice(IndustryTier tier) => tier switch
+    {
+        IndustryTier.Basic => Tuning.ItemPrice,
+        IndustryTier.Intermediate => Tuning.IntermediateItemPrice,
+        _ => Tuning.HighTechItemPrice,
+    };
+
+    /// <summary>Spec 050 M7 (D-127): money one worker of that tier makes a month.</summary>
+    private static double RevenuePerWorker(IndustryTier tier) => tier switch
+    {
+        IndustryTier.Basic => Tuning.IndustryRevenuePerWorker,
+        IndustryTier.Intermediate => Tuning.IntermediateRevenuePerWorker,
+        _ => Tuning.HighTechRevenuePerWorker,
+    };
+
+    /// <summary>Spec 050 F: workshops of every tier, negative counts as none; for utility and pollution.</summary>
+    private static long Workshops(CityState city)
+        => Tiers.Sum(tier => (long)Math.Max(0, city.Industry.BuildingsOf(tier)));
+
+    /// <summary>What the month's goods left for M11 (spec 050 E), by tier index.</summary>
+    private sealed class MonthGoods
+    {
+        public long[] Potential { get; } = new long[Tiers.Length];
+
+        /// <summary>Goods of the tier the tier above used as input.</summary>
+        public long[] Used { get; } = new long[Tiers.Length];
+
+        /// <summary>Goods of the tier left after the tier above took its input (left_t).</summary>
+        public long[] Left { get; } = new long[Tiers.Length];
+
+        /// <summary>The residents' wanted_t and sold_t.</summary>
+        public long[] Wanted { get; } = new long[Tiers.Length];
+
+        public long[] Sold { get; } = new long[Tiers.Length];
+
+        /// <summary>The tier's stock after step D2, before anyone buys.</summary>
+        public long[] Stocked { get; } = new long[Tiers.Length];
+
+        public long[] Exported { get; } = new long[Tiers.Length];
+
+        /// <summary>The shops' one selling limit.</summary>
+        public long CanSell { get; set; }
+    }
+
+    /// <summary>Goods of the tier below an upper-tier good needs, for that many goods (spec 050 C).</summary>
+    private static long InputFor(long goods) => (long)Math.Ceiling(Math.Round(goods * Tuning.InputPerItem, 9));
+
+    /// <summary>Upper-tier goods that many goods of the tier below are enough for (spec 050 C).</summary>
+    private static long MadeFrom(long input) => Tuning.InputPerItem > 0 ? (long)Math.Floor(Math.Round(input / Tuning.InputPerItem, 9)) : long.MaxValue;
+
+    /// <summary>
+    /// M5 and M6 (spec 050 C, D; spec 048 B6): each tier's output from its workers and the tier below, then for each tier
+    /// stock above storage and what does not fit are exported; residents buy, basic first, from the shops' one selling
+    /// limit, then tourists from what is left. Sets each tier's production, exports, stock and sales.
+    /// </summary>
+    private static MonthGoods Goods(CityState city, long people)
+    {
+        var industry = city.Industry;
+        var commercial = city.Commercial;
+        var goods = new MonthGoods();
+        var output = new long[Tiers.Length];
+
+        // C: potential from the workers; an upper tier makes no more than this month's output of the tier below allows.
+        foreach (var tier in Tiers)
+        {
+            var t = (int)tier;
+            goods.Potential[t] = Math.Max(0, (long)Math.Floor(industry.JobsOf(tier) * industry.Capacity / Percent * Tuning.ItemsPerIndustryWorker));
+            output[t] = t == 0 ? goods.Potential[t] : Math.Min(goods.Potential[t], MadeFrom(output[t - 1]));
+            if (t > 0) goods.Used[t - 1] = InputFor(output[t]);
+        }
+
+        industry.Production = output[(int)IndustryTier.Basic];
+        industry.IntermediateProduction = output[(int)IndustryTier.Intermediate];
+        industry.HighTechProduction = output[(int)IndustryTier.HighTech];
+
+        // D1, D2: every shop stores up to StoragePerCommercialBuilding of each tier.
+        var storage = Math.Min((long)commercial.BuildingCount * Tuning.StoragePerCommercialBuilding, int.MaxValue);
+        storage = Math.Max(0, storage);
+        var stock = new long[Tiers.Length];
+        foreach (var tier in Tiers)
+        {
+            var t = (int)tier;
+            goods.Left[t] = Math.Max(0, output[t] - goods.Used[t]);
+            long held = Math.Max(0, commercial.StockOf(tier));
+            var exported = Math.Max(0, held - storage);
+            held = Math.Min(held, storage);
+            var fits = Math.Min(goods.Left[t], storage - held);
+            held += fits;
+            exported += goods.Left[t] - fits;
+            stock[t] = held;
+            goods.Stocked[t] = held;
+            goods.Exported[t] = exported;
+        }
+
+        industry.Exported = goods.Exported[(int)IndustryTier.Basic];
+        industry.IntermediateExported = goods.Exported[(int)IndustryTier.Intermediate];
+        industry.HighTechExported = goods.Exported[(int)IndustryTier.HighTech];
+
+        // D3, D4: residents buy each tier, basic first, from the one selling limit; then tourists, from what is left.
+        // What the tourists could not buy raises no demand.
+        goods.CanSell = Math.Max(0, (long)Math.Floor((double)commercial.Jobs * Tuning.ItemsSoldPerWorker * commercial.Capacity / Percent));
+        var limit = goods.CanSell;
+        var sold = new long[Tiers.Length];
+        foreach (var tier in Tiers)
+        {
+            var t = (int)tier;
+            goods.Wanted[t] = (long)Math.Floor(Math.Max(0, people) * BoughtPerPerson(tier));
+            sold[t] = Math.Max(0, Math.Min(stock[t], Math.Min(goods.Wanted[t], limit)));
+            goods.Sold[t] = sold[t];
+            stock[t] -= sold[t];
+            limit -= sold[t];
+        }
+
+        var tourists = Math.Max(0, city.Tourism.Tourists);
+        foreach (var tier in Tiers)
+        {
+            var t = (int)tier;
+            var wanted = (long)Math.Floor(tourists * BoughtPerPerson(tier));
+            var bought = Math.Max(0, Math.Min(stock[t], Math.Min(wanted, limit)));
+            sold[t] += bought;
+            stock[t] -= bought;
+            limit -= bought;
+        }
+
+        foreach (var tier in Tiers)
+        {
+            commercial.SetStock(tier, (int)stock[(int)tier]);
+            commercial.SetSold(tier, (int)Math.Min(sold[(int)tier], int.MaxValue));
+        }
+
+        return goods;
+    }
+
+    /// <summary>
+    /// M11 for Commercial and the three industry tiers (spec 023 R3 to R5, spec 050 E1 to E3): each demand eases toward its
+    /// target.
+    /// </summary>
+    private static void Demands(CityState city, long people, MonthGoods goods)
+    {
+        var industry = city.Industry;
+        var commercial = city.Commercial;
+
+        // E3: the export share of what the shops were offered, and the residents nobody could serve.
+        var left = goods.Left.Sum();
+        var exportedAll = goods.Exported.Sum();
+        var exportShare = left > 0 ? Math.Min(Percent, Percent * exportedAll / left) : 0;
+        var shoppers = goods.Wanted[(int)IndustryTier.Basic]
+            + Tiers.Where(tier => tier != IndustryTier.Basic && goods.Stocked[(int)tier] > 0).Sum(tier => goods.Wanted[(int)tier]);
+        var unservedShare = shoppers > goods.CanSell ? Percent * (shoppers - goods.CanSell) / shoppers : 0;
+        commercial.Demand = Eased(commercial.Demand, Math.Max(exportShare, unservedShare));
+
+        // E1: each tier's chain share, the need of the tier above and of the residents it missed.
+        var chain = new double[Tiers.Length];
+        foreach (var tier in Tiers)
+        {
+            var t = (int)tier;
+            var input = t + 1 < Tiers.Length ? InputFor(goods.Potential[t + 1]) : 0;
+            var need = goods.Wanted[t] + input;
+            var unmet = Math.Max(0, input - goods.Used[t]);
+            if (commercial.StockOf(tier) == 0 && goods.Exported[t] == 0)
+            {
+                unmet += Math.Max(0, goods.Wanted[t] - goods.Sold[t]);
+            }
+
+            chain[t] = need > 0 ? Percent * unmet / need : 0;
+        }
+
+        // E2: basic follows the unemployment as today; an upper tier needs the chain and educated people both.
+        var unemployment = people > 0 ? Percent - city.Population.EmploymentRate : 0;
+        industry.Demand = Eased(industry.Demand, Math.Max(unemployment, chain[(int)IndustryTier.Basic]));
+
+        long advanced = Educated(city);
+        long middle = Math.Max(0, city.Education.MiddleEducated);
+        var officeJobs = (long)city.Offices.BuildingCount * Tuning.OfficeJobsPerBuilding;
+        var highTechJobs = (long)industry.HighTechBuildingCount * Tuning.IndustryJobsPerBuilding;
+        var intermediateJobs = (long)industry.IntermediateBuildingCount * Tuning.IndustryJobsPerBuilding;
+        industry.HighTechDemand = Eased(
+            industry.HighTechDemand,
+            Math.Min(chain[(int)IndustryTier.HighTech], EducationShare(advanced - officeJobs, highTechJobs)));
+        industry.IntermediateDemand = Eased(
+            industry.IntermediateDemand,
+            Math.Min(chain[(int)IndustryTier.Intermediate], EducationShare(middle + advanced - officeJobs - highTechJobs, intermediateJobs)));
+    }
+
+    /// <summary>Spec 050 E2: the share of the free educated people the tier's workshops cannot employ, 0 to 100; 0 when none are free.</summary>
+    private static double EducationShare(long free, long jobs)
+        => free > 0 ? Math.Clamp(Percent * (free - jobs) / free, 0, Percent) : 0;
+
     /// <summary>
     /// E, the month's utility (spec 035 D1, amended by D-114 and D-122). Negative counts count as 0. Returns the cost of
     /// the utility bought by itself (the cover), paid at M7 in expenses.
@@ -572,7 +756,7 @@ public sealed class CitySimulation
             + Math.Max(0, city.Emergency.BuildingCount) * Tuning.UtilityPerFireStation;
         var consumption = Math.Max(0, city.Housing.BuildingCount) * Tuning.UtilityPerHouse
             + Math.Max(0, city.Commercial.BuildingCount) * Tuning.UtilityPerShop
-            + Math.Max(0, city.Industry.BuildingCount) * Tuning.UtilityPerWorkshop
+            + Workshops(city) * Tuning.UtilityPerWorkshop
             + essentialNeed
             + city.Telecom.TowerCount * Tuning.UtilityPerTower
             + Math.Max(0, city.Offices.BuildingCount) * Tuning.UtilityPerOffice
@@ -730,7 +914,7 @@ public sealed class CitySimulation
     private static void Environment(CityState city, long people)
     {
         var environment = city.Environment;
-        var workshops = Math.Max(0, city.Industry.BuildingCount) * city.Industry.Capacity / Percent;
+        var workshops = Workshops(city) * city.Industry.Capacity / Percent;
         environment.AirEmissions = workshops * Tuning.AirPerWorkshop;
         environment.WaterEmissions = workshops * Tuning.WaterPerWorkshop + Math.Max(0, people) * Tuning.WaterPerPerson;
         environment.Cleaning = Math.Max(0, environment.BuildingCount) * Tuning.CleaningPerStation * environment.Capacity / Percent;
@@ -872,9 +1056,9 @@ public sealed class CitySimulation
         return numerator < 0 ? -quotient : quotient;
     }
 
-    /// <summary>Spec 039 C1, spec 040 C1, spec 041 F3, spec 043 D1: everyone with a job, office workers, police officers, firefighters and teachers included.</summary>
+    /// <summary>Spec 039 C1, spec 040 C1, spec 041 F3, spec 043 D1, spec 050: everyone with a job, office workers, workers of every industry tier, police officers, firefighters and teachers included.</summary>
     internal static long Employed(CityState city)
-        => (long)city.Commercial.Jobs + city.Industry.Jobs + city.Health.StaffCount + city.Offices.Jobs + city.Security.StaffCount
+        => (long)city.Commercial.Jobs + city.Industry.TotalJobs() + city.Health.StaffCount + city.Offices.Jobs + city.Security.StaffCount
             + city.Emergency.StaffCount + city.Education.StaffCount;
 
     /// <summary>
@@ -1127,12 +1311,13 @@ public sealed class CitySimulation
             : 0;
     }
 
-    /// <summary>M4, as docs/modules.md section 7 gives it, in the five steps of spec 039 C4.</summary>
+    /// <summary>M4, as docs/modules.md section 7 gives it, in the five steps of spec 039 C4, with the tiers of spec 050 B.</summary>
     private static void Jobs(CityState city, long people)
     {
+        var industry = city.Industry;
         var commercialPositions = (long)city.Commercial.BuildingCount * Tuning.CommercialJobsPerBuilding;
-        var industryPositions = (long)city.Industry.BuildingCount * Tuning.IndustryJobsPerBuilding;
         var educated = Educated(city);
+        long middle = Math.Max(0, city.Education.MiddleEducated);
         var officePositions = Math.Max(0, Math.Min((long)city.Offices.BuildingCount * Tuning.OfficeJobsPerBuilding, educated));
 
         // 0. (spec 040 C2) No more prisoners than people: the most recently admitted go.
@@ -1143,22 +1328,35 @@ public sealed class CitySimulation
             inmates.RemoveRange((int)(inmates.Count - extraPrisoners), (int)extraPrisoners);
         }
 
-        // 1. Jobs above the positions are let go; office jobs also above the educated people; officers above the stations' jobs.
+        // 1. Jobs above the positions are let go; office jobs also above the educated people; officers above the stations'
+        // jobs. Spec 050 B1: high-tech jobs above the advanced people offices leave, intermediate jobs above the middle and
+        // advanced people offices and high-tech leave.
         var officerPositions = Math.Max(0, (long)city.Security.BuildingCount * Tuning.CarsPerStation * Tuning.OfficersPerCar);
         city.Security.StaffCount = (int)Math.Max(0, Math.Min(city.Security.StaffCount, officerPositions));
         var firefighterPositions = Math.Max(0, (long)city.Emergency.BuildingCount * Tuning.TrucksPerStation * Tuning.FirefightersPerTruck);
         city.Emergency.StaffCount = (int)Math.Max(0, Math.Min(city.Emergency.StaffCount, firefighterPositions));
         city.Commercial.Jobs = (int)Math.Min(city.Commercial.Jobs, commercialPositions);
-        city.Industry.Jobs = (int)Math.Min(city.Industry.Jobs, industryPositions);
-        city.Offices.Jobs = (int)Math.Max(0, Math.Min(city.Offices.Jobs, officePositions));
+        foreach (var tier in Tiers)
+        {
+            industry.SetJobs(tier, (int)Math.Min(industry.JobsOf(tier), TierPositions(industry, tier)));
+        }
 
-        // 2. More workers than people free to work (prisoners cannot): commercial first, then industry, then health staff,
-        // then officers, then firefighters (spec 041 F3), then teachers, basic to advanced (spec 043 D2), then offices last.
+        city.Offices.Jobs = (int)Math.Max(0, Math.Min(city.Offices.Jobs, officePositions));
+        industry.HighTechJobs = (int)Math.Max(0, Math.Min(industry.HighTechJobs, educated - city.Offices.Jobs));
+        industry.IntermediateJobs = (int)Math.Max(0, Math.Min(industry.IntermediateJobs, middle + educated - city.Offices.Jobs - industry.HighTechJobs));
+
+        // 2. More workers than people free to work (prisoners cannot): commercial first, then industry (basic, intermediate,
+        // high-tech), then health staff, then officers, then firefighters (spec 041 F3), then teachers, basic to advanced
+        // (spec 043 D2), then offices last.
         var excess = Employed(city) - (people - inmates.Count);
         if (excess > 0)
         {
             city.Commercial.Jobs = LetGo(city.Commercial.Jobs, ref excess);
-            city.Industry.Jobs = LetGo(city.Industry.Jobs, ref excess);
+            foreach (var tier in Tiers)
+            {
+                industry.SetJobs(tier, LetGo(industry.JobsOf(tier), ref excess));
+            }
+
             city.Health.StaffCount = LetGo(city.Health.StaffCount, ref excess);
             city.Security.StaffCount = LetGo(city.Security.StaffCount, ref excess);
             city.Emergency.StaffCount = LetGo(city.Emergency.StaffCount, ref excess);
@@ -1168,29 +1366,62 @@ public sealed class CitySimulation
             city.Offices.Jobs = LetGo(city.Offices.Jobs, ref excess);
         }
 
-        // 3. Offices hire first: from the unemployed, then from the shops, then from industry (D-125).
+        // 3. Offices hire first, then high-tech, then intermediate (D-089, spec 050 B3), each from its pool of educated
+        // people: from the unemployed, then from the shops, then from the basic workshops (D-125).
         var unemployed = Math.Max(0, people - inmates.Count - Employed(city));
-        var officeHires = Math.Min(
+        var officeHires = Hire(
+            city, ref unemployed,
             Math.Min(officePositions - city.Offices.Jobs, Math.Max(0, (long)city.Offices.BuildingCount) * Tuning.OfficeHiresPerBuilding),
-            Math.Min(educated - city.Offices.Jobs, unemployed + city.Commercial.Jobs + city.Industry.Jobs));
-        if (officeHires > 0)
-        {
-            city.Offices.Jobs += (int)officeHires;
-            var fromUnemployed = Math.Min(officeHires, unemployed);
-            unemployed -= fromUnemployed;
-            var rest = officeHires - fromUnemployed;
-            city.Commercial.Jobs = LetGo(city.Commercial.Jobs, ref rest);
-            city.Industry.Jobs = LetGo(city.Industry.Jobs, ref rest);
-        }
+            educated - city.Offices.Jobs - industry.HighTechJobs);
+        city.Offices.Jobs += (int)officeHires;
 
-        // 4. and 5. Industry hires, then commercial, from the unemployed left.
-        var industryHires = Math.Min(industryPositions - city.Industry.Jobs, (long)city.Industry.BuildingCount * Tuning.IndustryHiresPerBuilding);
-        var industryHired = Math.Max(0, Math.Min(industryHires, unemployed));
-        city.Industry.Jobs += (int)industryHired;
+        industry.HighTechJobs += (int)Hire(
+            city, ref unemployed,
+            TierHires(industry, IndustryTier.HighTech),
+            educated - city.Offices.Jobs - industry.HighTechJobs);
+        industry.IntermediateJobs += (int)Hire(
+            city, ref unemployed,
+            TierHires(industry, IndustryTier.Intermediate),
+            middle + educated - city.Offices.Jobs - industry.HighTechJobs - industry.IntermediateJobs);
+
+        // 4. and 5. Basic workshops hire, then commercial, from the unemployed left.
+        var industryHired = Math.Max(0, Math.Min(TierHires(industry, IndustryTier.Basic), unemployed));
+        industry.Jobs += (int)industryHired;
         unemployed -= industryHired;
 
         var commercialHires = Math.Min(commercialPositions - city.Commercial.Jobs, (long)city.Commercial.BuildingCount * Tuning.CommercialHiresPerBuilding);
-        city.Commercial.Jobs += (int)Math.Min(commercialHires, unemployed);
+        city.Commercial.Jobs += (int)Math.Max(0, Math.Min(commercialHires, unemployed));
+    }
+
+    /// <summary>Spec 050 B1: the jobs of a tier's workshops, IndustryJobsPerBuilding each.</summary>
+    private static long TierPositions(IndustryState industry, IndustryTier tier)
+        => Math.Max(0, (long)industry.BuildingsOf(tier) * Tuning.IndustryJobsPerBuilding);
+
+    /// <summary>Spec 050 B3: the most a tier hires this month, its free positions and IndustryHiresPerBuilding per workshop.</summary>
+    private static long TierHires(IndustryState industry, IndustryTier tier)
+        => Math.Min(
+            TierPositions(industry, tier) - industry.JobsOf(tier),
+            Math.Max(0, (long)industry.BuildingsOf(tier)) * Tuning.IndustryHiresPerBuilding);
+
+    /// <summary>
+    /// D-125: an employer of educated people hires min(<paramref name="most"/>, <paramref name="pool"/>, unemployed + shop
+    /// workers + basic workers), never below 0, taking them from the unemployed first, then from the shops, then from the
+    /// basic workshops. Returns the hires; the caller adds them to its jobs.
+    /// </summary>
+    private static long Hire(CityState city, ref long unemployed, long most, long pool)
+    {
+        var hires = Math.Max(0, Math.Min(Math.Min(most, pool), unemployed + city.Commercial.Jobs + city.Industry.Jobs));
+        if (hires == 0)
+        {
+            return 0;
+        }
+
+        var fromUnemployed = Math.Min(hires, unemployed);
+        unemployed -= fromUnemployed;
+        var rest = hires - fromUnemployed;
+        city.Commercial.Jobs = LetGo(city.Commercial.Jobs, ref rest);
+        city.Industry.Jobs = LetGo(city.Industry.Jobs, ref rest);
+        return hires;
     }
 
     private static int LetGo(int workers, ref long excess)

@@ -886,6 +886,16 @@ internal sealed class Interpreter(
         return Error(at, $"'{name}' takes {values} and then one or more {rest} ({string.Join(", ", method.Parameters)}), but it was given {given}.");
     }
 
+    /// <summary>
+    /// Spec 050 G3: a wrong number of values given to a method taking an IndustryTier also lists the three tiers: "... but it
+    /// was given 0. The first value is IndustryTier.BASIC, IndustryTier.INTERMEDIATE or IndustryTier.HIGH_TECH." Other
+    /// methods keep their message as earlier specs wrote it.
+    /// </summary>
+    private static ScriptException WithOptions(ScriptException error, Token at, CityMethod method)
+        => method.FirstArgumentEnum == BuiltinEnums.IndustryTier
+            ? Error(at, $"{error.Message} The first value is {BuiltinEnums.Options(BuiltinEnums.IndustryTier)}.")
+            : error;
+
     /// <summary>Spec 056 A3: "'build_school' takes 1 or 3 values (level, x?, z?), but it was given 2."</summary>
     private static ScriptException WrongOptionalArgumentCount(Token at, string name, CityMethod method, int given)
         => Error(at, $"'{name}' takes {method.RequiredCount} or {method.Parameters.Count} values ({string.Join(", ", method.Parameters)}), but it was given {given}.");
@@ -1157,14 +1167,17 @@ internal sealed class Interpreter(
         {
             if (arguments.Length != method.RequiredCount && arguments.Length != method.Parameters.Count)
             {
-                throw WrongOptionalArgumentCount(member, name, method, arguments.Length);
+                throw WithOptions(WrongOptionalArgumentCount(member, name, method, arguments.Length), member, method);
             }
         }
         else if (method.IsVariadic ? arguments.Length < method.FixedCount : arguments.Length != method.Parameters.Count)
         {
-            throw method.IsVariadic
-                ? WrongVariadicArgumentCount(member, name, method, arguments.Length)
-                : WrongArgumentCount(member, name, method.Parameters, arguments.Length);
+            throw WithOptions(
+                method.IsVariadic
+                    ? WrongVariadicArgumentCount(member, name, method, arguments.Length)
+                    : WrongArgumentCount(member, name, method.Parameters, arguments.Length),
+                member,
+                method);
         }
 
         try

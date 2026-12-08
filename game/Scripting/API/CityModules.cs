@@ -127,6 +127,9 @@ public static class CityModules
     /// <summary>Spec 043 B5: the levels a school teaches, as the player writes them, in order. Declared before Ordered, which uses it.</summary>
     private static readonly string[] TaughtLevels = ["BASIC", "MIDDLE", "ADVANCED"];
 
+    /// <summary>Spec 050 A1: the members of IndustryTier, as the player writes them, lowest first. Declared before Ordered, which uses it.</summary>
+    private static readonly string[] TierMembers = ["BASIC", "INTERMEDIATE", "HIGH_TECH"];
+
     /// <summary>Spec 056 A1: the optional cell every build method of a service or utility building takes last. Declared before Ordered, which uses it.</summary>
     private static readonly string[] OptionalCell = ["x?", "z?"];
 
@@ -220,6 +223,9 @@ public static class CityModules
                 ("maintenance_cost", "What the city pays every month to keep its buildings standing.", city => city.Economy.MaintenanceCost),
                 ("utility_import_price", "Money paid for each unit of utility bought from outside.", city => city.Economy.UtilityImportPrice),
                 ("utility_export_price", "Money received for each unit of utility sold.", city => city.Economy.UtilityExportPrice),
+                ("basic_export_price", "Money the city gets for each basic good sold to other cities.", city => city.Economy.BasicExportPrice),
+                ("intermediate_export_price", "Money the city gets for each processed good sold to other cities.", city => city.Economy.IntermediateExportPrice),
+                ("high_tech_export_price", "Money the city gets for each high-tech product sold to other cities.", city => city.Economy.HighTechExportPrice),
             ],
             [
                 ("set_tax_rate", "Sets a tax rate, 0 to 100, for one TaxType. Example: Economy.set_tax_rate(TaxType.HOUSING, 8)", new CityMethod(["module", "rate"], SetTaxRate, BuiltinEnums.TaxType)),
@@ -250,33 +256,41 @@ public static class CityModules
                 ("building_count", "How many commercial buildings the city has.", city => city.Commercial.BuildingCount),
                 ("jobs", "How many people have a job in commercial buildings.", city => city.Commercial.Jobs),
                 ("revenue", "The money the shops made last month from what they sold.", city => city.Commercial.Revenue),
-                ("stock", "How many items the shops have in store, waiting to be sold.", city => city.Commercial.Stock),
+                ("stock", "Goods of every kind in the shops.", city => (long)city.Commercial.Stock + city.Commercial.IntermediateStock + city.Commercial.HighTechStock),
                 BuildCost("What one more commercial building costs. Commercial.expand() needs at least this much in Economy.budget.", Tuning.CommercialCost),
             ],
-            Buildings(
-                city => city.Commercial.BuildingCount,
-                (city, count) => city.Commercial.BuildingCount = count,
-                Tuning.CommercialCost,
-                "Builds one more commercial building for its build_cost. Gives back false when the budget is too small.",
-                "Removes one commercial building. Gives back false and changes nothing when there are none left.")),
+            [
+                .. Buildings(
+                    city => city.Commercial.BuildingCount,
+                    (city, count) => city.Commercial.BuildingCount = count,
+                    Tuning.CommercialCost,
+                    "Builds one more commercial building for its build_cost. Gives back false when the budget is too small.",
+                    "Removes one commercial building. Gives back false and changes nothing when there are none left."),
+                ("stock_of", "Goods of the given kind in the shops.", TierReading("stock_of", (city, tier) => city.Commercial.StockOf(tier))),
+                ("sold", "Goods of the given kind the shops sold last month.", TierReading("sold", (city, tier) => city.Commercial.SoldOf(tier))),
+            ]),
         new CityModule(
             "Industry",
             "Industry buildings, which produce goods and give people jobs.",
             [
-                ("demand", "How much the city wants new industry, 0 to 100. High when people have no job or shops run out of goods.", city => city.Industry.Demand),
+                ("demand", "Demand for basic workshops, from 0 to 100.", city => city.Industry.Demand),
                 ("capacity", "How hard industry works, as a percentage. It follows the utility supply.", city => city.Industry.Capacity),
-                ("building_count", "How many industry buildings the city has.", city => city.Industry.BuildingCount),
-                ("production", "How many items industry made last month.", city => city.Industry.Production),
-                ("jobs", "How many people have a job in industry.", city => city.Industry.Jobs),
+                ("building_count", "Workshops of every kind.", city => city.Industry.TotalBuildings()),
+                ("production", "Goods of every kind made last month.", city => city.Industry.Production + city.Industry.IntermediateProduction + city.Industry.HighTechProduction),
+                ("jobs", "How many people have a job in industry.", city => city.Industry.TotalJobs()),
                 ("revenue", "The money industry made last month: its workers' output plus the goods sold to other cities.", city => city.Industry.Revenue),
                 BuildCost("What one more industry building costs. Industry.expand() needs at least this much in Economy.budget.", Tuning.IndustryCost),
             ],
-            Buildings(
-                city => city.Industry.BuildingCount,
-                (city, count) => city.Industry.BuildingCount = count,
-                Tuning.IndustryCost,
-                "Builds one more industry building for its build_cost. Gives back false when the budget is too small.",
-                "Removes one industry building. Gives back false and changes nothing when there are none left.")),
+            [
+                ("expand", "Builds one more workshop of the given kind (basic if you give none). Returns false if the city cannot pay its cost.", BuildWorkshop()),
+                ("contract", "Removes one workshop of the given kind (basic if you give none). No money back.", RemoveWorkshop()),
+                ("buildings", "Workshops of the given kind.", TierReading("buildings", (city, tier) => city.Industry.BuildingsOf(tier))),
+                ("workers", "People working in workshops of the given kind.", TierReading("workers", (city, tier) => city.Industry.JobsOf(tier))),
+                ("output", "Goods of the given kind made last month.", TierReading("output", (city, tier) => city.Industry.ProductionOf(tier))),
+                ("exported", "Goods of the given kind sold to other cities last month: what the city did not use or store.", TierReading("exported", (city, tier) => city.Industry.ExportedOf(tier))),
+                ("tier_demand", "Demand for workshops of the given kind, from 0 to 100.", TierReading("tier_demand", (city, tier) => city.Industry.DemandOf(tier))),
+                ("cost", "What one workshop of the given kind costs to build.", TierReading("cost", (_, tier) => WorkshopCost(tier))),
+            ]),
         new CityModule(
             "Health",
             "Hospitals and the staff who take care of sick people.",
@@ -777,6 +791,67 @@ public static class CityModules
         city.Grid.Sync(city);
         city.Leisure.Recount(city.Grid, city.Housing.BuildingCount);
     }
+
+    /// <summary>
+    /// Spec 050 A2, A3: the IndustryTier a method was given; anything else is an error naming the method and listing the
+    /// three tiers, before anything changes.
+    /// </summary>
+    private static IndustryTier TierOf(string name, object? argument)
+    {
+        var index = argument is EnumValue { Enum: BuiltinEnums.IndustryTier } value ? Array.IndexOf(TierMembers, value.Member) : -1;
+        if (index < 0)
+        {
+            throw new BuiltinException(
+                $"'{name}' needs a kind of industry: {BuiltinEnums.Options(BuiltinEnums.IndustryTier)}, but it was given {Given(argument)}.");
+        }
+
+        return (IndustryTier)index;
+    }
+
+    /// <summary>Spec 050 A3: a reading taking one IndustryTier; the editor offers the three at its argument (G3).</summary>
+    private static CityMethod TierReading(string name, Func<CityState, IndustryTier, object?> read)
+        => CityMethod.Taking(["tier"], BuiltinEnums.IndustryTier, TierMembers, (city, arguments) => read(city, TierOf(name, arguments[0])));
+
+    /// <summary>Spec 050 A2 (D-127): what one workshop of that tier costs to build.</summary>
+    internal static double WorkshopCost(IndustryTier tier) => tier switch
+    {
+        IndustryTier.Basic => Tuning.IndustryCost,
+        IndustryTier.Intermediate => Tuning.IntermediateIndustryCost,
+        _ => Tuning.HighTechIndustryCost,
+    };
+
+    /// <summary>
+    /// Industry.expand(tier?) (spec 050 A2): one workshop of that tier, basic without an argument, for its tier's cost (spec
+    /// 017 B1: at int.MaxValue or with less than the cost in the budget, false and nothing changes).
+    /// </summary>
+    private static CityMethod BuildWorkshop() => CityMethod.Taking(["tier?"], BuiltinEnums.IndustryTier, TierMembers, (city, arguments) =>
+    {
+        var tier = arguments.Count == 0 ? IndustryTier.Basic : TierOf("expand", arguments[0]);
+        var count = city.Industry.BuildingsOf(tier);
+        var cost = WorkshopCost(tier);
+        if (count >= int.MaxValue || !(city.Economy.Budget >= cost))
+        {
+            return false;
+        }
+
+        city.Economy.Budget -= cost;
+        city.Industry.SetBuildings(tier, count + 1);
+        return true;
+    });
+
+    /// <summary>Industry.contract(tier?) (spec 050 A2): one workshop of that tier fewer, basic without an argument, no money back; false at 0.</summary>
+    private static CityMethod RemoveWorkshop() => CityMethod.Taking(["tier?"], BuiltinEnums.IndustryTier, TierMembers, (city, arguments) =>
+    {
+        var tier = arguments.Count == 0 ? IndustryTier.Basic : TierOf("contract", arguments[0]);
+        var count = city.Industry.BuildingsOf(tier);
+        if (count <= 0)
+        {
+            return false;
+        }
+
+        city.Industry.SetBuildings(tier, count - 1);
+        return true;
+    });
 
     /// <summary>
     /// Spec 043 B5: an Education method taking one taught level (EducationLevel.BASIC, MIDDLE or ADVANCED); anything else is

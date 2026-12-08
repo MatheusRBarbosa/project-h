@@ -14,7 +14,8 @@ namespace ProjectH.Scripting.World;
 /// takes the first free cell among the 8 around any police station, and waits unplaced while there is none. Spec 041 G1:
 /// fire stations, placed after prisons, take the first free cell, ignoring districts. Spec 043 E1: so do schools, high
 /// schools and universities, in that order after fire stations. Spec 047 C1: and cleaning stations, after universities. Spec 048
-/// C1: and attractions, then hotels, after cleaning stations.
+/// C1: and attractions, then hotels, after cleaning stations. Spec 050 G1: intermediate, then high-tech workshops come right
+/// after the basic ones and are placed like them (ZoneType.INDUSTRY).
 /// </summary>
 public sealed class CityGrid
 {
@@ -22,7 +23,8 @@ public sealed class CityGrid
 
     private static readonly BuildingType[] ModuleOrder =
         [
-            BuildingType.Housing, BuildingType.Commercial, BuildingType.Industry, BuildingType.Health, BuildingType.UtilityPlant,
+            BuildingType.Housing, BuildingType.Commercial, BuildingType.Industry, BuildingType.IndustryIntermediate,
+            BuildingType.IndustryHighTech, BuildingType.Health, BuildingType.UtilityPlant,
             BuildingType.Office, BuildingType.PoliceStation, BuildingType.Prison, BuildingType.FireStation,
             BuildingType.School, BuildingType.HighSchool, BuildingType.University, BuildingType.CleaningStation,
             BuildingType.Attraction, BuildingType.Hotel,
@@ -107,6 +109,8 @@ public sealed class CityGrid
         targets[(int)BuildingType.Housing] = Math.Max(0, state.Housing.BuildingCount);
         targets[(int)BuildingType.Commercial] = Math.Max(0, state.Commercial.BuildingCount);
         targets[(int)BuildingType.Industry] = Math.Max(0, state.Industry.BuildingCount);
+        targets[(int)BuildingType.IndustryIntermediate] = Math.Max(0, state.Industry.IntermediateBuildingCount);
+        targets[(int)BuildingType.IndustryHighTech] = Math.Max(0, state.Industry.HighTechBuildingCount);
         targets[(int)BuildingType.Health] = Math.Max(0, state.Health.BuildingCount);
         targets[(int)BuildingType.UtilityPlant] = Math.Max(0, state.Utilities.PlantCount);
         targets[(int)BuildingType.Office] = Math.Max(0, state.Offices.BuildingCount);

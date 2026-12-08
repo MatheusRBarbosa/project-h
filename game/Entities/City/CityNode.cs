@@ -129,6 +129,13 @@ public partial class CityNode : Node
 	[Export(PropertyHint.Range, WholeRange)]
 	public int IndustryBuildingCount { get => State.Industry.BuildingCount; set => State.Industry.BuildingCount = value; }
 
+	// Spec 050 G2: the upper-tier workshops, right after the basic ones.
+	[Export(PropertyHint.Range, WholeRange)]
+	public int IndustryIntermediateCount { get => State.Industry.IntermediateBuildingCount; set => State.Industry.IntermediateBuildingCount = value; }
+
+	[Export(PropertyHint.Range, WholeRange)]
+	public int IndustryHighTechCount { get => State.Industry.HighTechBuildingCount; set => State.Industry.HighTechBuildingCount = value; }
+
 	[Export]
 	public double IndustryProduction { get => State.Industry.Production; set => State.Industry.Production = Plain(value, IndustryProduction); }
 
