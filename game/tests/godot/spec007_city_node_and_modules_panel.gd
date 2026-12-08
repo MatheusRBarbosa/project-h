@@ -29,6 +29,12 @@ extends "res://tests/godot/checks.gd"
 ## Restated by spec 051 (C1, AC-12, AC-14): nineteen sections, ForeignEvents after NaturalEvents, with its five variables and
 ## no methods; the checks named after eighteen sections are renamed after nineteen.
 ##
+## Restated by spec 067 (L1 to L4, D-180; amends P4 and AC-20): a value too long to sit beside its name is no longer cut with
+## "…" but moves to a line of its own under the name, in full; only a value that does not fit even there is cut with "…" at its
+## right end. AC20_values_..._cut_off_with_an_ellipsis below still holds as written (every value label right-aligned, trimmed
+## with an ellipsis when too long for its label); when a value moves below its name is checked in spec067_long_values.gd. The
+## checks here read a value as the label right after its name, so the name label stays before its value label in tree order.
+##
 ##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec007_city_node_and_modules_panel.gd
 
 const EDITOR_SCENE := "res://UI/CodeEditor/CodeEditor.tscn"
@@ -800,6 +806,7 @@ func AC20_names_and_methods_are_jetbrains_mono_regular_13_in_the_text_colour() -
 
 
 ## The labels are told apart by AC-14's texts, so every value is set to 0 first (D-044).
+## Restated by spec 067 (L4): the ellipsis now cuts only a value too long even for a line of its own; unchanged in code.
 func AC20_values_are_jetbrains_mono_regular_13_secondary_right_aligned_and_cut_off_with_an_ellipsis() -> void:
 	var panel := _panel_at_zero(_open_sandbox())
 	if panel == null:
