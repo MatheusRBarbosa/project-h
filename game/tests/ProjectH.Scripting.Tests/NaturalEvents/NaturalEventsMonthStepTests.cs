@@ -24,13 +24,24 @@ namespace ProjectH.Scripting.Tests.NaturalEvents;
 
 /// <summary>
 /// A scripted random source: the answers a test names, per (min, max), taken in order; every other draw gets its upper
-/// limit. <see cref="Asked"/> lists every draw, in order.
+/// limit. <see cref="Asked"/> lists every draw, in order, except the chance fire draws.
+/// Changed by spec 057 (its note for the qa-agent, as the context-agent answered at RED): every emergency tick of a Step in
+/// a city with houses on its grid and chance events on asks one draw from 1 to FireDrawMax (1,000,000) for a chance fire.
+/// These tests are about the earthquake, health, Q3 and I2 draws, so the chance fire draws are recorded apart, in
+/// <see cref="ChanceFireDraws"/>, and left out of <see cref="Asked"/>. Answered with their upper limit, no fire starts and
+/// no pick draw is asked, so every expected value of this spec holds.
 /// </summary>
 public sealed class Draws : IRandomSource
 {
+    /// <summary>Spec 057 table C: FireDrawMax, the upper limit of the chance fire draw.</summary>
+    public const int FireDrawMax = 1_000_000;
+
     private readonly Dictionary<(int Min, int Max), Queue<int>> _answers = new();
 
     public List<(int Min, int Max)> Asked { get; } = [];
+
+    /// <summary>Spec 057: the chance fire draws (from 1 to FireDrawMax) asked, counted apart from <see cref="Asked"/>.</summary>
+    public int ChanceFireDraws { get; private set; }
 
     /// <summary>The next draws from <paramref name="min"/> to <paramref name="max"/> are answered with <paramref name="values"/>, in order.</summary>
     public Draws Answer(int min, int max, params int[] values)
@@ -50,6 +61,12 @@ public sealed class Draws : IRandomSource
 
     public int Next(int minInclusive, int maxInclusive)
     {
+        if ((minInclusive, maxInclusive) == (1, FireDrawMax))
+        {
+            ChanceFireDraws++;
+            return maxInclusive;
+        }
+
         Asked.Add((minInclusive, maxInclusive));
         return _answers.TryGetValue((minInclusive, maxInclusive), out var queue) && queue.Count > 0 ? queue.Dequeue() : maxInclusive;
     }
@@ -198,6 +215,8 @@ public class NaturalEventsMonthStepTests
         Assert.True(before.Length >= 1 && before[0] == HealthDemand && before.Skip(1).All(draw => draw == Care),
             $"The draws of City Q's Step were {draws.Shown}; before the (1, 100) draws only the health draws are asked.");
         Assert.Equal(1 + I2.Length, draws.Count(1, 100));
+        // Changed by spec 057 (A1, B2): the Step's 20 remaining ticks each asked one chance fire draw, counted apart.
+        Assert.Equal(20, draws.ChanceFireDraws);
     }
 
     /// <summary>EarthquakeChance (1): "At EarthquakeChance (1) or less", so 1 forecasts and 2 does not (AC-4).</summary>
@@ -977,6 +996,9 @@ public class NaturalEventsMonthStepTests
         Assert.Equal(onDraws.Asked.Take(onDraws.Asked.Count - 1 - I2.Length).ToArray(), offDraws.Asked.ToArray());
         Assert.Equal([(1, 20), (1, 19), Care], offDraws.Asked.Take(3).ToArray());
         Assert.Equal(0, offDraws.Count(1, 100));
+        // Changed by spec 057 (A8): the chance fire draws obey the switch too; the earthquake's own fires do not.
+        Assert.Equal(20, onDraws.ChanceFireDraws);
+        Assert.Equal(0, offDraws.ChanceFireDraws);
         Assert.True(off.NaturalEvents.Earthquake, "earthquake is false after the Step with ChanceEventsOn false.");
         Assert.Equal(1, off.NaturalEvents.BuildingsLost);
     }

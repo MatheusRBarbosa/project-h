@@ -34,7 +34,9 @@ public class TourismMonthStepTests
         public int Next(int minInclusive, int maxInclusive)
         {
             Calls++;
-            return (minInclusive, maxInclusive) == (1, 100) ? 100 : minInclusive;
+            // Changed by spec 057 (its note for the qa-agent): the chance fire draw of every emergency tick (1 to FireDrawMax,
+            // 1,000,000) is answered with its upper limit, so no fire starts by chance and every expected value holds.
+            return (minInclusive, maxInclusive) is (1, 100) or (1, 1_000_000) ? maxInclusive : minInclusive;
         }
     }
 

@@ -89,10 +89,17 @@ internal static class EmergencyScript
     /// City F: 100 people, 20 houses placed on the city's grid with CityGrid.Sync (no districts), nothing else. In fill order
     /// its houses stand on (0, 0), (0, -1), (-1, 0), (1, 0), (0, 1), ... and the twentieth on (-1, 2). The random source of
     /// City F (upper limit) is the month-step tests' business.
+    /// Changed by spec 057 (its note for the qa-agent): chance events are off (CityState.ChanceEventsOn false, D-171), so no
+    /// tick asks a chance fire draw and the scripted answers of specs 041 and 042 go to the draws they are about.
+    /// <paramref name="more"/> runs after, so a test about chance fires turns them back on there or after the builder.
     /// </summary>
     public static CityState CityF(Action<CityState>? more = null)
     {
-        var city = City(people: 100, houses: 20, more: more);
+        var city = City(people: 100, houses: 20, more: city =>
+        {
+            city.ChanceEventsOn = false;
+            more?.Invoke(city);
+        });
         city.Grid.Sync(city);
         return city;
     }

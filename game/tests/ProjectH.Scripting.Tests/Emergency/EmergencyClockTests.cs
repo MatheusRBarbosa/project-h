@@ -311,11 +311,16 @@ public class EmergencyClockTimeTests
 
     // ---- AC-5: nothing without incidents ----
 
-    /// <summary>A city with a little of everything, after one Step so it has patients, crime and demands.</summary>
+    /// <summary>
+    /// A city with a little of everything, after one Step so it has patients, crime and demands. Changed by spec 057 (its note
+    /// for the qa-agent: "Spec 042 AC-5 (Advance drew nothing) holds once its city has chance events off"): chance events
+    /// off, so no tick asks a chance fire draw.
+    /// </summary>
     private static CityState Busy()
     {
         var city = EmergencyScript.City(people: 100, houses: 20, stations: 1, firefighters: 6, budget: 50000, more: city =>
         {
+            city.ChanceEventsOn = false;
             city.Health.BuildingCount = 1;
             city.Health.StaffCount = 5;
             city.Security.BuildingCount = 1;
@@ -440,11 +445,12 @@ public class EmergencyClockTimeTests
 
         var spreading = draws.Asked.TakeWhile(draw => draw == (1, 100)).Count();
         Assert.True(spreading == 8, $"The Step drew {draws.Shown}; expected 8 spreading draws (1, 100) first.");
-        // Restated by spec 049 (B7): after the health draws, Q3's earthquake chance (1 to 100) is the Step's last draw.
-        // Restated by spec 052 (B6): then I2's crisis, outbreak and festival draws (1 to 100 each) are the Step's last three.
-        Assert.True(draws.Asked.Count > 12 && draws.Asked.Skip(8).Take(draws.Asked.Count - 12).All(draw => draw != (1, 100))
-                && draws.Asked.TakeLast(4).All(draw => draw == (1, 100)),
-            $"The Step drew {draws.Shown}; expected the health draws after the 8 spreading draws, no more spreading draws, then Q3's chance and I2's three draws, (1, 100) four times, last.");
+        // Restated by spec 049 (B7) and spec 052 (B6): with chance events on, Q3's and I2's draws (1 to 100) end the Step.
+        // Changed by spec 057 (its note for the qa-agent): City T now has chance events off (EmergencyScript.CityF), so the
+        // Step asks no chance fire draw, no Q3 draw and no I2 draw: after the 8 spreading draws come the health draws alone.
+        // The order with chance events on (fire draws first, then M2, Q3 and I2) is spec 057 AC-6.
+        Assert.True(draws.Asked.Count > 8 && draws.Asked.Skip(8).All(draw => draw != (1, 100)) && draws.Asked[8] == (1, 5),
+            $"The Step drew {draws.Shown}; expected the health draws, starting with the demand (1, 5), after the 8 spreading draws, and no more draws from 1 to 100.");
     }
 
     /// <summary>
@@ -585,7 +591,12 @@ public class EmergencyClockSpreadingTests
     [Fact]
     public void AC7_C1_a_cell_outside_the_grid_draws_nothing()
     {
-        var city = EmergencyScript.City(people: 100, houses: CityGrid.DefaultSize * CityGrid.DefaultSize, more: city => city.Emergency.Capacity = 100);
+        // Changed by spec 057 (its note for the qa-agent): chance events off, so the ticks ask only the spreading draws.
+        var city = EmergencyScript.City(people: 100, houses: CityGrid.DefaultSize * CityGrid.DefaultSize, more: city =>
+        {
+            city.Emergency.Capacity = 100;
+            city.ChanceEventsOn = false;
+        });
         city.Grid.Sync(city);
         Assert.True(city.Grid.Buildings.Count == CityGrid.DefaultSize * CityGrid.DefaultSize, "Setup: the grid is not full of houses.");
         var draws = new FireClock.Draws();

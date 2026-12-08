@@ -47,8 +47,20 @@ public class HealthQueueTests
 
         public List<(int Min, int Max)> Calls { get; } = [];
 
+        /// <summary>Spec 057: the chance fire draws asked (1 to FireDrawMax, 1,000,000), counted apart from <see cref="Calls"/>.</summary>
+        public int ChanceFireDraws { get; private set; }
+
         public int Next(int minInclusive, int maxInclusive)
         {
+            // Changed by spec 057 (its note for the qa-agent): once item T has placed the houses on the grid, every emergency
+            // tick asks one chance fire draw. These criteria are about the health draws, so the fire draws are answered with
+            // their upper limit (no fire starts), take no listed number and are counted apart, not in Calls.
+            if ((minInclusive, maxInclusive) == (1, 1_000_000))
+            {
+                ChanceFireDraws++;
+                return maxInclusive;
+            }
+
             Calls.Add((minInclusive, maxInclusive));
             if (_next >= numbers.Length)
             {

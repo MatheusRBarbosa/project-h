@@ -53,6 +53,13 @@ public class EmergencyMonthStepTests
 
         public int Next(int minInclusive, int maxInclusive)
         {
+            // Changed by spec 057 (its note for the qa-agent): the chance fire draw of every emergency tick (1 to FireDrawMax,
+            // 1,000,000) is answered with its upper limit, so no fire starts by chance and every expected value holds.
+            if ((minInclusive, maxInclusive) == (1, 1_000_000))
+            {
+                return maxInclusive;
+            }
+
             if ((minInclusive, maxInclusive) == (1, 5))
             {
                 _afterHealthDemand = true;
@@ -78,7 +85,10 @@ public class EmergencyMonthStepTests
     /// </summary>
     private sealed class NoSpreadLowestRandom : IRandomSource
     {
-        public int Next(int minInclusive, int maxInclusive) => (minInclusive, maxInclusive) == (1, 100) ? 100 : minInclusive;
+        // Changed by spec 057 (its note for the qa-agent): the chance fire draw of every emergency tick (1 to FireDrawMax,
+        // 1,000,000) is answered with its upper limit, so no fire starts by chance and every expected value holds.
+        public int Next(int minInclusive, int maxInclusive)
+            => (minInclusive, maxInclusive) is (1, 100) or (1, 1_000_000) ? maxInclusive : minInclusive;
     }
 
     private static CityState Step(CityState city, IRandomSource? random = null)

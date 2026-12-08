@@ -34,6 +34,13 @@ public class EnvironmentMonthStepTests
         public int Next(int minInclusive, int maxInclusive)
         {
             Calls.Add((minInclusive, maxInclusive));
+            // Changed by spec 057 (its note for the qa-agent): the chance fire draw of every emergency tick (1 to FireDrawMax,
+            // 1,000,000) is answered with its upper limit, without taking a listed number, so no fire starts by chance.
+            if ((minInclusive, maxInclusive) == (1, 1_000_000))
+            {
+                return maxInclusive;
+            }
+
             // Restated by spec 049 (its note for the qa-agent): past the listed numbers, Q3's earthquake chance (1 to 100) is
             // answered 100, so no earthquake is forecast; every other draw gets its lower limit. Restated by spec 052 (its note
             // for the qa-agent): I2's crisis, outbreak and festival draws (1 to 100) are answered 100 the same way: no event.
