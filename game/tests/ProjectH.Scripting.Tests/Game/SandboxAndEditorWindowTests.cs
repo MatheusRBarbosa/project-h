@@ -78,8 +78,8 @@ public class SandboxAndEditorWindowTests
 
     // --- Module boxes ---
 
-    [Fact] public void AC7_ModuleBoxes_has_exactly_twelve_direct_children_each_a_PanelContainer() => Check();
-    [Fact] public void AC7_twelve_boxes_titled_like_the_modules_in_order() => Check();
+    [Fact] public void AC7_ModuleBoxes_has_exactly_thirteen_direct_children_each_a_PanelContainer() => Check();
+    [Fact] public void AC7_thirteen_boxes_titled_like_the_modules_in_order() => Check();
     [Fact] public void AC8_with_every_value_0_each_box_lists_its_variables_and_nothing_else() => Check();
     [Fact] public void AC8_with_the_city_of_spec_006_AC1_each_box_shows_every_value_as_print_does() => Check();
     [Fact] public void AC8_no_box_shows_a_method_or_the_hidden_health_values() => Check();
@@ -99,7 +99,7 @@ public class SandboxAndEditorWindowTests
 
     // --- Module boxes: B5's geometry at the default window size (the rest of AC-15 is a person's check) ---
 
-    [Fact] public void AC15_B5_twelve_equal_boxes_in_three_columns_and_four_rows_8px_apart_below_the_top_band() => Check();
+    [Fact] public void AC15_B5_thirteen_equal_boxes_in_three_columns_and_five_rows_8px_apart_below_the_top_band() => Check();
     [Fact] public void AC15_G3_every_row_is_inside_its_box_or_in_its_boxs_scroll_area() => Check();
 
     // --- The editor window ---

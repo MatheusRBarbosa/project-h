@@ -43,6 +43,9 @@ const VARIABLES := {
 	# Spec 041 A1, G4: the twelfth section, as a new CityState has it.
 	"Emergency": ["capacity", "building_count", "staff_count", "truck_count", "trucks_on_duty", "trucks_busy", "incidents", "fires",
 			"fires_put_out", "houses_lost", "operational_cost", "build_cost"],
+	# Spec 043 B1, E3: the thirteenth section, as a new CityState has it (every value 0, B4).
+	"Education": ["education_level", "uneducated", "basic_educated", "middle_educated", "advanced_educated", "capacity",
+			"building_count", "staff_count", "graduates", "operational_cost"],
 }
 
 ## Spec 035 A2: the Utilities values of a new CityState that are not 0 (plant_cost is the constant UtilityPlantCost).

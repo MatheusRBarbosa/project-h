@@ -102,11 +102,11 @@ public class AdministrationModuleAndEnumTests
 {
     // ---- AC-1 ----
 
-    /// <summary>Restated by spec 035 (A1): Utilities comes eighth, after Administration. Restated by spec 037 (B1): Telecom ninth. Restated by spec 039 (A1): Offices tenth. Restated by spec 040 (A1): Security eleventh. Restated by spec 041 (A1): Emergency twelfth.</summary>
+    /// <summary>Restated by spec 035 (A1): Utilities comes eighth, after Administration. Restated by spec 037 (B1): Telecom ninth. Restated by spec 039 (A1): Offices tenth. Restated by spec 040 (A1): Security eleventh. Restated by spec 041 (A1): Emergency twelfth. Restated by spec 043 (B1): Education thirteenth.</summary>
     [Fact]
     public void AC1_CityModules_All_lists_the_six_modules_as_before_then_Administration()
         => Assert.Equal(
-            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency"],
+            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education"],
             CityModules.All.Select(module => module.Name).ToArray());
 
     [Fact]
@@ -132,8 +132,8 @@ public class AdministrationModuleAndEnumTests
     {
         var all = BuiltinEnums.All;
 
-        // Restated by spec 035 (B1): SurplusMode comes after ZoneType.
-        Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode"], all.Select(info => info.Name).ToArray());
+        // Restated by spec 035 (B1): SurplusMode comes after ZoneType. Restated by spec 043 (A1): EducationLevel after SurplusMode.
+        Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode", "EducationLevel"], all.Select(info => info.Name).ToArray());
         // Restated by spec 039 (E2): OFFICE is the fourth member.
         Assert.Equal(["HOUSING", "COMMERCIAL", "INDUSTRY", "OFFICE"], all[2].Members.ToArray());
     }

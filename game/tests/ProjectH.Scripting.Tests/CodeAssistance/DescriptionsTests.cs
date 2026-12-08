@@ -35,6 +35,7 @@ public class DescriptionsTests
     /// Economy.expenses and Health.capacity are replaced.
     /// Spec 041 (table G6): the Emergency module and its twenty members are added, and the texts of Population.happiness
     /// and Economy.expenses are replaced.
+    /// Spec 043 (table E5): the Education module and its nineteen members are added.
     /// </summary>
     public static readonly (string Module, string Member, string Text)[] TableD =
     [
@@ -186,7 +187,27 @@ public class DescriptionsTests
         ("Emergency", "prioritize", "Sends the next free fire truck to this emergency first. Returns false if the emergency is over."),
         ("Emergency", "incident_id", "The id of the emergency at this place in the order fire trucks are sent (0 is the first). Returns 0 if none."),
         ("Emergency", "incident_stage", "How big a fire is, from 1 to 3. Returns 0 if the emergency is over."), // spec 042 AC-21
-        ("Emergency", "incident_has_truck", "Whether a fire truck is on its way to this emergency or fighting it."),
+        ("Emergency", "incident_has_truck", "Whether a fire truck is on its way to this emergency or fighting it."),        // Spec 043 (table E5).
+        ("Education", "", "The city's schools: basic at schools, middle at high schools, advanced at universities. Each takes months of study."),
+        ("Education", "education_level", "The city's education level, from 0 (nobody has studied) to 100 (everyone has finished university)."),
+        ("Education", "uneducated", "People with no education."),
+        ("Education", "basic_educated", "People whose highest finished level is basic."),
+        ("Education", "middle_educated", "People whose highest finished level is middle."),
+        ("Education", "advanced_educated", "People who have finished university."),
+        ("Education", "capacity", "How hard the schools work, as a percentage. It follows the utility supply."),
+        ("Education", "building_count", "Number of schools of all levels."),
+        ("Education", "staff_count", "Teachers employed in all schools."),
+        ("Education", "graduates", "People who finished a level at the start of this month."),
+        ("Education", "operational_cost", "What the schools cost each month in teachers' salaries."),
+        ("Education", "build_school", "Builds a school (BASIC), high school (MIDDLE) or university (ADVANCED). Returns false if the budget is too small."),
+        ("Education", "remove_school", "Removes one school of the given level. Returns false if there is none. Students who no longer fit lose their place."),
+        ("Education", "hire_staff", "Hires a teacher for the given level when its schools have room and someone is unemployed. Returns false otherwise."),
+        ("Education", "fire_staff", "Lets one teacher of the given level go. Returns false if there is none."),
+        ("Education", "schools", "Number of schools of the given level."),
+        ("Education", "seats", "How many students the teachers of the given level can take."),
+        ("Education", "students", "People studying for the given level right now."),
+        ("Education", "teachers", "Teachers of the given level."),
+        ("Education", "school_cost", "What one school of the given level costs to build."),
     ];
 
     public static TheoryData<string, string, string> TableDRows()

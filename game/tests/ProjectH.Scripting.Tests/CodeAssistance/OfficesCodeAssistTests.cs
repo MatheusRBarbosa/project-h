@@ -15,7 +15,7 @@ public class OfficesCodeAssistTests
 {
     private const string ValueStart = "Keyword: true false null not; Function: print wait_month";
 
-    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode";
+    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel";
 
     private const string OfficesMembers = "Attribute: demand capacity building_count jobs revenue build_cost; Method: expand contract";
 
@@ -42,7 +42,7 @@ public class OfficesCodeAssistTests
 
     [Fact]
     public void AC23_import_lines_offer_the_ten_modules_Offices_last()
-        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency", "import |"); // restated by spec 040: Security eleventh; by spec 041: Emergency twelfth
+        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education", "import |"); // restated by spec 040: Security eleventh; by spec 041: Emergency twelfth
 
     [Fact]
     public void AC23_once_imported_Offices_is_not_offered_again_on_an_import_line()
@@ -50,7 +50,7 @@ public class OfficesCodeAssistTests
         // Only meaningful once Offices exists: without its import it is offered.
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "Offices" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Security Emergency", "import Offices\nimport |"); // spec 040: Security; spec 041: Emergency
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Security Emergency Education", "import Offices\nimport |"); // spec 040: Security; spec 041: Emergency
     }
 
     [Fact]

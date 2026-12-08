@@ -117,11 +117,11 @@ public class SecurityModuleTests
 {
     // ---- AC-1 ----
 
-    /// <summary>Restated by spec 041 (A1): Emergency comes twelfth, after Security.</summary>
+    /// <summary>Restated by spec 041 (A1): Emergency comes twelfth, after Security. Restated by spec 043 (B1): Education thirteenth.</summary>
     [Fact]
     public void AC1_CityModules_All_lists_the_ten_modules_as_before_then_Security()
         => Assert.Equal(
-            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency"],
+            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education"],
             CityModules.All.Select(module => module.Name).ToArray());
 
     [Fact]
@@ -298,34 +298,54 @@ public class SecurityModuleTests
     /// <summary>
     /// AC-20: "there is no way for scripts, the inspector or the host to set educated people". No public member of
     /// CityState or of any of its module objects names educated people (the inspector half is in spec040_security.gd).
+    /// Restated by spec 043 (its note for the qa-agent): the guard leaves out the Education module (CityState.Education and
+    /// EducationState, whose members name the education levels) and keeps guarding every other module object, and
+    /// OfficesState, SecurityState, PopulationState and Prisoner by name. Spec 044 connects the levels to Offices and Security.
     /// </summary>
     [Fact]
     public void AC20_the_host_has_no_value_for_educated_people()
     {
         var found = new List<string>();
+        var guarded = new List<Type> { typeof(OfficesState), typeof(SecurityState), typeof(PopulationState), typeof(Prisoner) };
         foreach (var module in typeof(CityState).GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
+            if (module.Name == "Education")
+            {
+                continue;
+            }
+
             if (module.Name.Contains("Educat", StringComparison.OrdinalIgnoreCase))
             {
                 found.Add($"CityState.{module.Name}");
             }
 
-            foreach (var member in module.PropertyType.GetMembers(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static))
+            if (!guarded.Contains(module.PropertyType))
+            {
+                guarded.Add(module.PropertyType);
+            }
+        }
+
+        foreach (var type in guarded)
+        {
+            foreach (var member in type.GetMembers(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static))
             {
                 if (member.Name.Contains("Educat", StringComparison.OrdinalIgnoreCase))
                 {
-                    found.Add($"{module.PropertyType.Name}.{member.Name}");
+                    found.Add($"{type.Name}.{member.Name}");
                 }
             }
         }
 
-        Assert.True(found.Count == 0, $"Members naming educated people before Education exists: {string.Join(", ", found)}.");
+        Assert.Contains(typeof(EmergencyState), guarded);
+        Assert.True(found.Count == 0, $"Members naming educated people outside the Education module: {string.Join(", ", found)}.");
     }
 
+    /// <summary>Restated by spec 043 (its note for the qa-agent): every module but Education, whose members name the levels.</summary>
     [Fact]
     public void AC20_no_module_lists_a_variable_or_method_for_educated_people()
     {
         var found = CityModules.All
+            .Where(module => module.Name != "Education")
             .SelectMany(module => module.Variables.Select(name => $"{module.Name}.{name}")
                 .Concat(module.Methods.Select(method => $"{module.Name}.{method.Name}()")))
             .Where(name => name.Contains("educat", StringComparison.OrdinalIgnoreCase))

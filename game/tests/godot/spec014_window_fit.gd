@@ -36,7 +36,7 @@ const FIT_CHECKS: Array[String] = [
 	"AC3_at_1920_by_1080_the_sandbox_fills_the_window",
 	"AC3_at_1920_by_1080_the_editor_window_is_85_percent_and_centred",
 	"AC3_at_1920_by_1080_the_title_bar_is_28px_high_and_the_dots_12px",
-	"AC3_at_1920_by_1080_twelve_equal_boxes_8px_apart_below_the_top_band",
+	"AC3_at_1920_by_1080_thirteen_equal_boxes_8px_apart_below_the_top_band",
 	"AC4_R6_at_2560_by_1080_Files_Modules_and_the_Console_keep_their_1920_by_1080_size_in_game_units",
 	"AC4_R6_at_2560_by_1080_the_code_area_is_544_game_units_wider_and_as_tall_as_at_1920_by_1080",
 	"AC6_R1_at_1920_by_1080_no_part_of_the_sandbox_is_scaled",
@@ -144,24 +144,26 @@ func AC3_at_1920_by_1080_the_title_bar_is_28px_high_and_the_dots_12px() -> void:
 ## the tenth, at the left of the fourth.
 ## Restated by spec 040 (G4, AC-28): eleven boxes, still four rows; Security is the eleventh, in the middle of the fourth.
 ## Restated by spec 041 (G4, AC-26): twelve boxes, four full rows; Emergency is the twelfth, at the right of the fourth.
-func AC3_at_1920_by_1080_twelve_equal_boxes_8px_apart_below_the_top_band() -> void:
+## Restated by spec 043 (E3, AC-26): thirteen boxes in five rows, each a fifth of the height below the top band;
+## Education is the thirteenth, alone at the left of the fifth.
+func AC3_at_1920_by_1080_thirteen_equal_boxes_8px_apart_below_the_top_band() -> void:
 	var sandbox: Control = await _fit_sandbox(BIG)
 	if sandbox == null or _in_sandbox(sandbox, "ModuleBoxes") == null:
 		return
 	if not _is_laid_out_at(sandbox, BIG):
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 12:
-		problem("Expected twelve boxes under %%ModuleBoxes, found %d." % boxes.size())
+	if boxes.size() != 13:
+		problem("Expected thirteen boxes under %%ModuleBoxes, found %d." % boxes.size())
 		return
 	var rects: Array[Rect2] = []
 	for box in boxes:
 		rects.append(box.get_global_rect())
 	var size := rects[0].size
-	var expected := Vector2((BIG.x - 4 * GAP) / 3.0, (BIG.y - TOP_BAND - 4 * GAP) / 4.0)
+	var expected := Vector2((BIG.x - 4 * GAP) / 3.0, (BIG.y - TOP_BAND - 5 * GAP) / 5.0)
 	_expect_near(size.x, expected.x, "Box 1's width (a third of what the 8 px gaps leave of 1920)")
-	_expect_near(size.y, expected.y, "Box 1's height (a quarter of what the top band and the 8 px gaps leave of 1080)")
-	for index in 12:
+	_expect_near(size.y, expected.y, "Box 1's height (a fifth of what the top band and the 8 px gaps leave of 1080)")
+	for index in 13:
 		var rect := rects[index]
 		var what := "Box %d (%s)" % [index + 1, MODULES[index]]
 		_expect_near(rect.size.x, size.x, "%s, width (the same as the first box's)" % what)
@@ -177,7 +179,7 @@ func AC3_at_1920_by_1080_twelve_equal_boxes_8px_apart_below_the_top_band() -> vo
 			_expect_near(BIG.x - rect.end.x, GAP, "%s, right edge (8 px from the sandbox's right edge)" % what)
 		if row >= 1:
 			_expect_near(rect.position.y - rects[index - 3].end.y, GAP, "%s, gap to the box above it" % what)
-		if row == 3:
+		if row == 4:
 			_expect_near(BIG.y - rect.end.y, GAP, "%s, bottom edge (8 px from the sandbox's bottom edge)" % what)
 
 

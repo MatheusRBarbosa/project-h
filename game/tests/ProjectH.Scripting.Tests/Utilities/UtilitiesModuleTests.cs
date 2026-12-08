@@ -58,11 +58,11 @@ public class UtilitiesModuleAndEnumTests
 {
     // ---- AC-1 ----
 
-    /// <summary>Restated by spec 037 (B1): Telecom comes ninth, after Utilities. Restated by spec 039 (A1): Offices tenth. Restated by spec 040 (A1): Security eleventh. Restated by spec 041 (A1): Emergency twelfth.</summary>
+    /// <summary>Restated by spec 037 (B1): Telecom comes ninth, after Utilities. Restated by spec 039 (A1): Offices tenth. Restated by spec 040 (A1): Security eleventh. Restated by spec 041 (A1): Emergency twelfth. Restated by spec 043 (B1): Education thirteenth.</summary>
     [Fact]
     public void AC1_CityModules_All_lists_the_seven_modules_as_before_then_Utilities()
         => Assert.Equal(
-            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency"],
+            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education"],
             CityModules.All.Select(module => module.Name).ToArray());
 
     [Fact]
@@ -96,13 +96,14 @@ public class UtilitiesModuleAndEnumTests
 
     // ---- AC-2 ----
 
+    /// <summary>Restated by spec 043 (A1): EducationLevel comes fifth, after SurplusMode, so SurplusMode is the fourth, no longer the last.</summary>
     [Fact]
     public void AC2_BuiltinEnums_All_ends_with_SurplusMode_WASTE_SELL()
     {
         var all = BuiltinEnums.All;
 
-        Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode"], all.Select(info => info.Name).ToArray());
-        Assert.Equal(["WASTE", "SELL"], all[^1].Members.ToArray());
+        Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode", "EducationLevel"], all.Select(info => info.Name).ToArray());
+        Assert.Equal(["WASTE", "SELL"], all[3].Members.ToArray());
     }
 
     [Fact]

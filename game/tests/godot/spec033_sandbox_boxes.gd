@@ -18,6 +18,7 @@ extends "res://tests/godot/spec014_window_fit.gd"
 ## scroll area, which clips it.
 ## Restated by spec 040 (G4, AC-28): eleven boxes, still four rows; Administration is still the seventh, Offices below it.
 ## Restated by spec 041 (G4, AC-26): twelve boxes, four full rows.
+## Restated by spec 043 (E3, AC-26): thirteen boxes in five rows, each a fifth of the height.
 ##
 ## Like spec014_window_fit.gd, this script runs only its own checks (`_run_all` below).
 ##
@@ -98,8 +99,8 @@ func _expect_seventh_box(window: Vector2i) -> void:
 	if sandbox == null:
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 12:
-		problem("In a %d x %d window: expected twelve boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
+	if boxes.size() != 13:
+		problem("In a %d x %d window: expected thirteen boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
 		return
 	var labels := _labels_in(boxes[6])
 	expect_eq(labels[0].text if not labels.is_empty() else "(no visible label)", "Administration", "The title of the seventh box")
@@ -114,8 +115,8 @@ func _expect_seventh_box(window: Vector2i) -> void:
 	_expect_near(seventh.position.x - area.position.x, GAP, "%s, left edge (8 units from the sandbox's left edge)" % what)
 	_expect_near(seventh.position.y - fourth.end.y, GAP, "%s, gap to the Commercial box above it" % what)
 	_expect_near(tenth.position.y - seventh.end.y, GAP, "%s, gap to the Offices box below it (spec 039)" % what)
-	_expect_near(first.size.y, (area.size.y - TOP_BAND - 4 * GAP) / 4.0,
-			"In a %d x %d window, each box's height (a quarter of what the top band, the gaps and the bottom edge leave)" % [window.x, window.y])
+	_expect_near(first.size.y, (area.size.y - TOP_BAND - 5 * GAP) / 5.0,
+			"In a %d x %d window, each box's height (a fifth of what the top band, the gaps and the bottom edge leave)" % [window.x, window.y])
 	for index in 6:
 		var other := boxes[index].get_global_rect()
 		expect(other.end.y <= seventh.position.y + 0.5,
@@ -130,8 +131,8 @@ func _expect_rows_inside(window: Vector2i) -> void:
 	if sandbox == null:
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 12:
-		problem("In a %d x %d window: expected twelve boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
+	if boxes.size() != 13:
+		problem("In a %d x %d window: expected thirteen boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
 	for box in boxes:
 		var rect := box.get_global_rect()
 		var labels := _labels_in(box)

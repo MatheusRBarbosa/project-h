@@ -20,7 +20,7 @@ public class UtilitiesCodeAssistTests
         "plant_count plant_cost surplus_mode export_revenue; Method: build_plant remove_plant buy set_surplus";
 
     private const string SurplusMembers = "EnumMember: WASTE SELL";
-    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode";
+    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel";
 
     // ---- AC-23: import lines ----
 
@@ -43,7 +43,7 @@ public class UtilitiesCodeAssistTests
     {
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "Utilities" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Telecom Offices Security Emergency", "import Utilities\nimport |"); // Telecom: spec 037; Offices: spec 039; Security: spec 040; Emergency: spec 041
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Telecom Offices Security Emergency Education", "import Utilities\nimport |"); // Telecom: spec 037; Offices: spec 039; Security: spec 040; Emergency: spec 041
     }
 
     [Fact]

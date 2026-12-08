@@ -670,6 +670,12 @@ public class BuiltinEnumsListTests
         ("SurplusMode", "", "What happens to utility left over each month. Use one with Utilities.set_surplus."),
         ("SurplusMode", "WASTE", "Left-over utility is not used and is lost."),
         ("SurplusMode", "SELL", "Left-over utility is sold at Economy.utility_export_price."),
+        // Spec 043 E5: the fifth built-in enum, EducationLevel (A1).
+        ("EducationLevel", "", "The levels of education, from none to advanced."),
+        ("EducationLevel", "NONE", "No education: where the founding people start, and half of all newcomers. No school teaches it."),
+        ("EducationLevel", "BASIC", "Basic education, taught at schools."),
+        ("EducationLevel", "MIDDLE", "Middle education, taught at high schools. Needs basic first."),
+        ("EducationLevel", "ADVANCED", "Advanced education, taught at universities. Needs middle first."),
     ];
 
     /// <summary>N7 "Changed" (CityModules.Describe). The same texts are in DescriptionsTests.TableD.</summary>
@@ -712,13 +718,14 @@ public class BuiltinEnumsListTests
         var all = BuiltinEnums.All;
 
         Assert.NotNull(all);
-        // Restated by spec 035 (B1): SurplusMode comes fourth.
-        Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode"], all.Select(info => info.Name).ToArray());
+        // Restated by spec 035 (B1): SurplusMode comes fourth. Restated by spec 043 (A1): EducationLevel fifth.
+        Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode", "EducationLevel"], all.Select(info => info.Name).ToArray());
         // Restated by spec 039 (E1, E2): TaxType and ZoneType end with OFFICE.
         Assert.Equal(["HOUSING", "COMMERCIAL", "INDUSTRY", "OFFICE"], all[0].Members.ToArray());
         Assert.Equal(["HEALTH"], all[1].Members.ToArray());
         Assert.Equal(["HOUSING", "COMMERCIAL", "INDUSTRY", "OFFICE"], all[2].Members.ToArray());
         Assert.Equal(["WASTE", "SELL"], all[3].Members.ToArray());
+        Assert.Equal(["NONE", "BASIC", "MIDDLE", "ADVANCED"], all[4].Members.ToArray());
     }
 
     [Fact]

@@ -25,4 +25,13 @@ public enum BuildingType
 
     /// <summary>Spec 041 G1: a fire station, placed after prisons, on the first free cell (districts ignored). Contract written by the qa-agent at RED.</summary>
     FireStation,
+
+    /// <summary>Spec 043 E1: a school (teaches BASIC), after fire stations, on the first free cell (districts ignored). Contract written by the qa-agent at RED.</summary>
+    School,
+
+    /// <summary>Spec 043 E1: a high school (teaches MIDDLE), after schools. Contract written by the qa-agent at RED.</summary>
+    HighSchool,
+
+    /// <summary>Spec 043 E1: a university (teaches ADVANCED), after high schools. Contract written by the qa-agent at RED.</summary>
+    University,
 }

@@ -295,8 +295,12 @@ func AC20_the_City_node_has_no_inspector_property_for_educated_people() -> void:
 		return
 	var exported := _exported_by_name(city)
 	expect(exported.has("SecurityCrime"), "Setup: a City node made from its script does not export SecurityCrime (spec 040 G2).")
+	# Restated by spec 043 (its note for the qa-agent): the Education group's own properties (E2) are left out; every other
+	# property is still guarded until spec 044.
 	for name: String in exported:
-		expect(not name.to_lower().contains("educat"), "%%City exports %s: nobody is educated until Education exists (AC-20)." % name)
+		if name.begins_with("Education"):
+			continue
+		expect(not name.to_lower().contains("educat"), "%%City exports %s: no property outside Education names educated people (AC-20)." % name)
 	city.free()
 
 

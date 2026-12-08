@@ -39,6 +39,9 @@ public sealed class CityState
     /// <summary>Spec 041: the city's fire service and its incidents. Contract written by the qa-agent at RED.</summary>
     public EmergencyState Emergency { get; } = new();
 
+    /// <summary>Spec 043: the city's schools, teachers, education levels and students. Contract written by the qa-agent at RED.</summary>
+    public EducationState Education { get; } = new();
+
     /// <summary>
     /// Spec 037 A1: the building grid (CityGrid.DefaultSize), owned by the city; the City stage draws from it. It follows
     /// the counts, the plants and the towers whenever it is synced (A2) and is never saved.

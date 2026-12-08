@@ -16,7 +16,7 @@ public class SecurityCodeAssistTests
 {
     private const string ValueStart = "Keyword: true false null not; Function: print wait_month";
 
-    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode";
+    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel";
 
     /// <summary>AC-1's 20 members: 14 variables and 6 methods.</summary>
     private const string SecurityMembers =
@@ -42,7 +42,7 @@ public class SecurityCodeAssistTests
 
     [Fact]
     public void AC29_import_lines_offer_the_eleven_modules_Security_last()
-        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency", "import |"); // restated by spec 041: Emergency twelfth
+        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education", "import |"); // restated by spec 041: Emergency twelfth
 
     [Fact]
     public void AC29_once_imported_Security_is_not_offered_again_on_an_import_line()
@@ -50,7 +50,7 @@ public class SecurityCodeAssistTests
         // Only meaningful once Security exists: without its import it is offered.
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "Security" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Emergency", "import Security\nimport |"); // restated by spec 041: Emergency
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Emergency Education", "import Security\nimport |"); // restated by spec 041: Emergency
     }
 
     [Fact]

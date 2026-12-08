@@ -14,7 +14,7 @@ public class SuggestionsTests
 {
     // Spec 033 D3 ("Changes to earlier specs"): Administration is offered on import lines like the other modules.
     // Spec 035 F4: and Utilities. Spec 037 E3: and Telecom. Spec 039 G4: and Offices. Spec 040 G5: and Security. Spec 041 G5: and Emergency.
-    private const string Modules = "Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency";
+    private const string Modules = "Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education";
     // Spec 017 AC-9 adds build_cost; spec 019 AC-10 adds availability.
     private const string HousingMembers = "Attribute: demand capacity building_count availability build_cost; Method: expand contract";
     // Spec 025 K1 ("Changes to earlier specs"): wherever Function print is expected, Function wait_month is too.
@@ -26,7 +26,7 @@ public class SuggestionsTests
     /// </summary>
     // Spec 033 D3: ZoneType is offered wherever the enum names are.
     // Spec 035 F4: and SurplusMode.
-    private const string EnumNames = "; Enum: TaxType ServiceType ZoneType SurplusMode";
+    private const string EnumNames = "; Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel";
 
     private static readonly (string Name, string Text)[] BankFile = [("Bank.ai", Assist.Bank)];
     private static readonly (string Name, string Text)[] BankAndTraffic = [("Bank.ai", Assist.Bank), ("Traffic.ai", Assist.Traffic)];
@@ -155,7 +155,7 @@ public class SuggestionsTests
 
     [Fact]
     public void AC5_a_name_already_imported_is_not_suggested_again()
-        => Suggests("Module: Population Economy Commercial Industry Health Administration Utilities Telecom Offices Security Emergency; Class: Bank Traffic", "import Housing\nimport |", BankAndTraffic);
+        => Suggests("Module: Population Economy Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education; Class: Bank Traffic", "import Housing\nimport |", BankAndTraffic);
 
     [Fact]
     public void AC5_in_a_class_file_its_own_class_and_main_are_not_suggested()
@@ -176,7 +176,7 @@ public class SuggestionsTests
     /// <summary>S4: blank lines and comment-only lines are ignored, so they do not stop "every line above is an import line".</summary>
     [Fact]
     public void AC5_S4_blank_and_comment_lines_above_do_not_count()
-        => Suggests("Module: Population Economy Commercial Industry Health Administration Utilities Telecom Offices Security Emergency; Class: Bank Traffic", "# what this city uses\n\nimport Housing\n# more\nimport |", BankAndTraffic);
+        => Suggests("Module: Population Economy Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education; Class: Bank Traffic", "# what this city uses\n\nimport Housing\n# more\nimport |", BankAndTraffic);
 
     /// <summary>S5: an imported class is taken off the list like a module.</summary>
     [Fact]
