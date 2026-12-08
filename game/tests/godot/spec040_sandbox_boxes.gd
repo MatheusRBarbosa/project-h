@@ -24,17 +24,19 @@ extends "res://tests/godot/spec039_sandbox_boxes.gd"
 ## five rows are full. The checks named after fourteen boxes are renamed after fifteen.
 ## Restated by spec 047 (D2, AC-14, D-167): sixteen boxes in six rows; Environment is the sixteenth, alone at the left of
 ## the sixth row, and every row is a sixth of the height. The checks named after fifteen boxes are renamed after sixteen.
+## Restated by spec 048 (D2, AC-15, D-167): seventeen boxes, still in six rows; Tourism is the seventeenth, beside
+## Environment in the middle of the sixth row. The checks named after sixteen boxes are renamed after seventeen.
 
 ## The last variable of Security (spec 040 A2), its 14th row.
 const SECURITY_LAST_ROW := "prison_cost"
 
 const SECURITY_BOX_CHECKS: Array[String] = [
-	"AC28_at_1920_by_1080_sixteen_boxes_in_tree_order_Security_eleventh_at_row_4_column_2",
-	"AC28_at_1920_by_1080_all_sixteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
+	"AC28_at_1920_by_1080_seventeen_boxes_in_tree_order_Security_eleventh_at_row_4_column_2",
+	"AC28_at_1920_by_1080_all_seventeen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
 	"AC28_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC28_at_1920_by_1080_Security_shows_a_scroll_bar_and_scrolled_to_its_end_prison_cost_is_fully_inside_its_scroll_area",
-	"AC28_at_1152_by_648_sixteen_boxes_in_tree_order_Security_eleventh_at_row_4_column_2",
-	"AC28_at_1152_by_648_all_sixteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
+	"AC28_at_1152_by_648_seventeen_boxes_in_tree_order_Security_eleventh_at_row_4_column_2",
+	"AC28_at_1152_by_648_all_seventeen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
 	"AC28_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC28_at_1152_by_648_Security_shows_a_scroll_bar_and_scrolled_to_its_end_prison_cost_is_fully_inside_its_scroll_area",
 ]
@@ -61,11 +63,11 @@ func _run_all() -> void:
 	quit(1 if _failed > 0 else 0)
 
 
-func AC28_at_1920_by_1080_sixteen_boxes_in_tree_order_Security_eleventh_at_row_4_column_2() -> void:
+func AC28_at_1920_by_1080_seventeen_boxes_in_tree_order_Security_eleventh_at_row_4_column_2() -> void:
 	await _expect_eleventh_box(BIG)
 
 
-func AC28_at_1920_by_1080_all_sixteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
+func AC28_at_1920_by_1080_all_seventeen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
 	await _expect_eleven_then(BIG, "g3a")
 
 
@@ -77,11 +79,11 @@ func AC28_at_1920_by_1080_Security_shows_a_scroll_bar_and_scrolled_to_its_end_pr
 	await _expect_security_scrolls(BIG)
 
 
-func AC28_at_1152_by_648_sixteen_boxes_in_tree_order_Security_eleventh_at_row_4_column_2() -> void:
+func AC28_at_1152_by_648_seventeen_boxes_in_tree_order_Security_eleventh_at_row_4_column_2() -> void:
 	await _expect_eleventh_box(SMALL)
 
 
-func AC28_at_1152_by_648_all_sixteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
+func AC28_at_1152_by_648_all_seventeen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
 	await _expect_eleven_then(SMALL, "g3a")
 
 
@@ -103,14 +105,14 @@ func _expect_eleventh_box(window: Vector2i) -> void:
 	if sandbox == null:
 		return
 	var boxes := _boxes(sandbox)
-	expect_eq(boxes.size(), 16, "In a %d x %d window, the boxes under %%ModuleBoxes" % [window.x, window.y])
-	if boxes.size() != 16:
+	expect_eq(boxes.size(), 17, "In a %d x %d window, the boxes under %%ModuleBoxes" % [window.x, window.y])
+	if boxes.size() != 17:
 		return
 	var titles: Array[String] = []
 	for box in boxes:
 		titles.append(_title_of(box))
 	expect_eq(titles, ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities",
-			"Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment"] as Array[String], "In a %d x %d window, the titles of the boxes in tree order" % [window.x, window.y])
+			"Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism"] as Array[String], "In a %d x %d window, the titles of the boxes in tree order" % [window.x, window.y])
 	var area := sandbox.get_global_rect()
 	var width := (area.size.x - 4 * GAP) / 3.0
 	var height := (area.size.y - TOP_BAND - 6 * GAP) / 6.0
@@ -133,7 +135,7 @@ func _expect_eleventh_box(window: Vector2i) -> void:
 ## Spec 039's checks of G3a and G3b, run on the boxes (they fail, and say so, when there are not twelve). Restated by spec
 ## 041: twelve.
 func _expect_eleven_then(window: Vector2i, which: String) -> void:
-	expect_eq(MODULES.size(), 16, "Setup: the modules the boxes follow (spec011's MODULES)")
+	expect_eq(MODULES.size(), 17, "Setup: the modules the boxes follow (spec011's MODULES)")
 	if which == "g3a":
 		await _expect_g3a(window)
 	else:

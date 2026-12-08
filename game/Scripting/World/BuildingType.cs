@@ -46,4 +46,10 @@ public enum BuildingType
 
     /// <summary>Spec 047 C1: a cleaning station, after universities, on the first free cell (districts ignored). Contract written by the qa-agent at RED.</summary>
     CleaningStation,
+
+    /// <summary>Spec 048 C1: an attraction, after cleaning stations, on the first free cell (districts ignored). Contract written by the qa-agent at RED.</summary>
+    Attraction,
+
+    /// <summary>Spec 048 C1: a hotel, after attractions, on the first free cell (districts ignored). Contract written by the qa-agent at RED.</summary>
+    Hotel,
 }

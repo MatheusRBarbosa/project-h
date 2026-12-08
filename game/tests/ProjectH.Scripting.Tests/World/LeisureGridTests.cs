@@ -21,15 +21,16 @@ public class LeisureGridTests
 
     /// <summary>
     /// Contract: three new building types after the last existing value, in this order. Restated by spec 047 (Contract):
-    /// CleaningStation comes after them, so they are no longer the last three.
+    /// CleaningStation comes after them, so they are no longer the last three. Restated by spec 048 (Contract): Attraction and
+    /// Hotel come after CleaningStation.
     /// </summary>
     [Fact]
     public void Contract_BuildingType_ends_with_Park_SportsCourt_and_Plaza()
     {
         var names = Enum.GetNames<BuildingType>();
 
-        Assert.Equal(["Park", "SportsCourt", "Plaza", "CleaningStation"], names[^4..]);
-        Assert.Equal("University", names[^5]);
+        Assert.Equal(["Park", "SportsCourt", "Plaza", "CleaningStation", "Attraction", "Hotel"], names[^6..]);
+        Assert.Equal("University", names[^7]);
     }
 
     /// <summary>A1, contract: Sync places each place on its cell, with the building type of its LeisureType.</summary>

@@ -63,8 +63,9 @@ func AC19_a_month_changes_the_city_as_the_step_says() -> void:
 		return
 	if not advance_clock(sandbox, 10.0):
 		return
+	# Restated by spec 048 (B5): city B's 100 people bring 5 day visitors, 100 of tourism revenue: budget 1700, not 1600.
 	_expect_values(city, {
-		"IndustryJobs": 20, "CommercialJobs": 4, "IndustryProduction": 20.0, "EconomyBudget": 1600.0,
+		"IndustryJobs": 20, "CommercialJobs": 4, "IndustryProduction": 20.0, "EconomyBudget": 1700.0,
 		"PopulationEmploymentRate": 24.0, "CommercialStock": 0, "IndustryRevenue": 2400.0,
 	}, "After %ClockBar.Advance(10) with %City set to city B")
 
@@ -81,9 +82,10 @@ func AC19_each_month_that_begins_runs_the_step_once() -> void:
 	city.set("PopulationCount", 100)
 	city.set("PopulationGrowth", 0)
 	advance_clock(sandbox, 10.0)
+	# Restated by spec 048 (B5): 100 of tourism revenue each month: budget 3180, not 2980.
 	_expect_values(city, {
 		"IndustryJobs": 40, "CommercialJobs": 8, "IndustryProduction": 40.0, "CommercialRevenue": 6000.0,
-		"EconomyTaxRevenue": 1560.0, "EconomyBudget": 2980.0, "PopulationEmploymentRate": 48.0, "IndustryDemand": 45.0,
+		"EconomyTaxRevenue": 1560.0, "EconomyBudget": 3180.0, "PopulationEmploymentRate": 48.0, "IndustryDemand": 45.0,
 	}, "After two %ClockBar.Advance(10) with %City set to city B")
 
 
@@ -113,7 +115,8 @@ func AC20_the_applied_code_sees_the_city_after_the_step() -> void:
 	# Spec 031 ("Changes to earlier specs", spec 016): the code no longer runs right after the month step; only a
 	# wait_month() resumes there. So the program waits for the month first, and reads the budget once it resumes.
 	var printed := run_once(editor, "import Economy\nwait_month()\nprint(Economy.budget)")
-	expect_eq(printed, ["1600"] as Array[String],
+	# Restated by spec 048 (B5): 1700 with the 5 day visitors' 100.
+	expect_eq(printed, ["1700"] as Array[String],
 			"What a Run of wait_month() / print(Economy.budget) printed after the month began, with %City set to city B")
 
 

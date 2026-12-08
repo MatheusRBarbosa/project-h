@@ -121,7 +121,7 @@ public class SecurityModuleTests
     [Fact]
     public void AC1_CityModules_All_lists_the_ten_modules_as_before_then_Security()
         => Assert.Equal(
-            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment"], // restated by spec 045 (B1): Transport fourteenth; restated by spec 046 (B1): Leisure fifteenth; restated by spec 047 (A1): Environment sixteenth
+            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism"], // restated by spec 045 (B1): Transport fourteenth; restated by spec 046 (B1): Leisure fifteenth; restated by spec 047 (A1): Environment sixteenth; restated by spec 048 (A1): Tourism seventeenth
             CityModules.All.Select(module => module.Name).ToArray());
 
     [Fact]
@@ -797,8 +797,8 @@ public class SecurityDescriptionsAndTuningTests
         { "Security", "fire_staff", "Lets one police officer go. Returns false if there is none." },
         { "Security", "build_prison", "Builds one prison next to a police station. Returns false if no station has a free cell next to it, or money is short." },
         { "Security", "remove_prison", "Removes one prison. Returns false if there is none. Prisoners who no longer fit are released." },
-        { "Population", "happiness", "How happy people are, from 0 to 100. Telecom signal raises it; long waits for a hospital, crime and fires lower it." }, // restated by spec 041 (G6): fires
-        { "Economy", "expenses", "The money the city spent last month: building upkeep, health care, police, fire service and utility bought by itself." }, // restated by spec 041 (G6): fire service
+        { "Population", "happiness", "How happy people are, from 0 to 100. Services raise it; hospital waits, crime, fires and too many tourists lower it." }, // restated by spec 041 (G6): fires; restated by spec 048 (D5)
+        { "Economy", "expenses", "The money the city spent last month: building upkeep, services, utility bought by itself and marketing campaigns." }, // restated by spec 041 (G6): fire service; restated by spec 048 (D5)
         { "Health", "capacity", "How hard health care works, as a percentage. It follows the utility supply of essential buildings, served first." },
     };
 

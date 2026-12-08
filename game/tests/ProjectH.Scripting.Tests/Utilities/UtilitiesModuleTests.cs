@@ -62,7 +62,7 @@ public class UtilitiesModuleAndEnumTests
     [Fact]
     public void AC1_CityModules_All_lists_the_seven_modules_as_before_then_Utilities()
         => Assert.Equal(
-            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment"], // restated by spec 045 (B1): Transport fourteenth; restated by spec 046 (B1): Leisure fifteenth; restated by spec 047 (A1): Environment sixteenth
+            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism"], // restated by spec 045 (B1): Transport fourteenth; restated by spec 046 (B1): Leisure fifteenth; restated by spec 047 (A1): Environment sixteenth; restated by spec 048 (A1): Tourism seventeenth
             CityModules.All.Select(module => module.Name).ToArray());
 
     [Fact]
@@ -671,8 +671,8 @@ public class UtilitiesDescriptionTests
         ("Utilities", "set_surplus", "Chooses what happens to utility left over each month: SurplusMode.SELL sells it, SurplusMode.WASTE lets it go."),
         ("Economy", "utility_import_price", "Money paid for each unit of utility bought from outside."),
         ("Economy", "utility_export_price", "Money received for each unit of utility sold."),
-        ("Economy", "income", "The money that came into the city last month, from taxes and utility sold."),
-        ("Economy", "expenses", "The money the city spent last month: building upkeep, health care, police, fire service and utility bought by itself."), // restated by spec 040 (G6): police; restated by spec 041 (G6): fire service
+        ("Economy", "income", "The money that came into the city last month, from taxes, utility sold and tourists."), // restated by spec 048 (D5)
+        ("Economy", "expenses", "The money the city spent last month: building upkeep, services, utility bought by itself and marketing campaigns."), // restated by spec 040 (G6): police; restated by spec 041 (G6): fire service; restated by spec 048 (D5)
     ];
 
     public static readonly (string Enum, string Member, string Text)[] EnumTexts =

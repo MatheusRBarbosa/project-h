@@ -39,18 +39,20 @@ public class DescriptionsTests
     /// Spec 045 (table E4): the Transport module and its eighteen members are added.
     /// Spec 046 (table E4): the Leisure module and its eleven members are added.
     /// Spec 047 (table D4): the Environment module and its twelve members are added.
+    /// Spec 048 (tables D4 and D5): the Tourism module and its twenty-one members are added, and the texts of
+    /// Population.happiness, Economy.income and Economy.expenses are replaced.
     /// </summary>
     public static readonly (string Module, string Member, string Text)[] TableD =
     [
         ("Population", "", "The people who live in the city: how many there are, how fast their number grows and how happy they are."),
         ("Population", "count", "How many people live in the city. It changes at the start of every month."),
         ("Population", "growth", "People expected to move in at the start of next month (below 0: to leave). Houses limit how many can come."),
-        ("Population", "happiness", "How happy people are, from 0 to 100. Telecom signal raises it; long waits for a hospital, crime and fires lower it."), // spec 040 G6; restated by spec 041 (G6): fires
+        ("Population", "happiness", "How happy people are, from 0 to 100. Services raise it; hospital waits, crime, fires and too many tourists lower it."), // spec 040 G6; restated by spec 041 (G6): fires; restated by spec 048 (D5)
         ("Population", "employment_rate", "The percentage of people who have a job."),
         ("Economy", "", "The city's money: what comes in, what goes out, and the tax rates you choose."),
         ("Economy", "budget", "The money the city has available to spend right now."),
-        ("Economy", "income", "The money that came into the city last month, from taxes and utility sold."),
-        ("Economy", "expenses", "The money the city spent last month: building upkeep, health care, police, fire service and utility bought by itself."), // spec 040 G6; restated by spec 041 (G6): fire service
+        ("Economy", "income", "The money that came into the city last month, from taxes, utility sold and tourists."), // restated by spec 048 (D5)
+        ("Economy", "expenses", "The money the city spent last month: building upkeep, services, utility bought by itself and marketing campaigns."), // spec 040 G6; restated by spec 041 (G6): fire service; restated by spec 048 (D5)
         ("Economy", "profit", "Income minus expenses. Below 0 means the city spends more than it earns."),
         ("Economy", "housing_tax_rate", "Tax on houses, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.HOUSING, rate)."),
         ("Economy", "commercial_tax_rate", "Tax on commercial buildings, 0 to 100 percent. Set it with Economy.set_tax_rate(TaxType.COMMERCIAL, rate)."),
@@ -258,6 +260,28 @@ public class DescriptionsTests
         ("Environment", "build_cost", "What one cleaning station costs to build."),
         ("Environment", "expand", "Builds one cleaning station, which cleans both air and ground water. Returns false if the budget is too small."),
         ("Environment", "contract", "Removes one cleaning station. Returns false if there is none."),
+        ("Tourism", "", "The visitors the city receives. Tourists spend money in the city, but too many of them make people less happy."),
+        ("Tourism", "tourists", "Tourists who came this month: day visitors drawn by the city, plus overnight tourists as far as the hotel beds allow."),
+        ("Tourism", "potential_tourists", "Tourists who wanted to come this month, before counting the hotel beds."),
+        ("Tourism", "organic_tourists", "Tourists drawn by the city itself this month. A bigger city draws more. They come for the day and need no hotel bed."),
+        ("Tourism", "paid_tourists", "Tourists brought this month by the marketing campaigns."),
+        ("Tourism", "attraction_tourists", "Tourists drawn by the attractions this month."),
+        ("Tourism", "beds", "Hotel beds this month. Tourists from campaigns and attractions need one and do not come without it."),
+        ("Tourism", "revenue", "Money the tourists spent in the city this month. It goes into the city's income."),
+        ("Tourism", "crowding", "Tourists as a percentage of the population."),
+        ("Tourism", "happiness_penalty", "Happiness points lost this month because there are too many tourists for the population."),
+        ("Tourism", "campaign_count", "Marketing campaigns still running."),
+        ("Tourism", "campaign_spending", "Money spent this month on marketing campaigns started last month. It is part of the city's expenses."),
+        ("Tourism", "capacity", "How hard attractions and hotels work, in percent. It drops when the city is short of utility."),
+        ("Tourism", "building_count", "Number of attractions."),
+        ("Tourism", "hotel_count", "Number of hotels."),
+        ("Tourism", "build_cost", "What one attraction costs to build."),
+        ("Tourism", "hotel_cost", "What one hotel costs to build."),
+        ("Tourism", "expand", "Builds one attraction, which draws more tourists. Returns false if the budget is too small."),
+        ("Tourism", "contract", "Removes one attraction. Returns false if there is none."),
+        ("Tourism", "build_hotel", "Builds one hotel, which gives beds to tourists. Returns false if the budget is too small."),
+        ("Tourism", "remove_hotel", "Removes one hotel. Returns false if there is none."),
+        ("Tourism", "start_campaign", "Starts a campaign paid next month: tourists for 6 months, fewer each month. Returns false if the budget is too small."),
     ];
 
     public static TheoryData<string, string, string> TableDRows()

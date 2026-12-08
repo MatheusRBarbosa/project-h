@@ -70,7 +70,8 @@ public class CitySimulationVerifyTests
         Assert.Equal(3, city.Health.StaffCount);
         Assert.Equal(810, city.Economy.TaxRevenue, 3);
         Assert.Equal(280, city.Economy.MaintenanceCost, 3);
-        Assert.Equal(1530, city.Economy.Budget, 3);
+        // Restated by spec 048 (B5): the 100 people bring 5 day visitors, 100 of untaxed tourism revenue (1530 before).
+        Assert.Equal(1630, city.Economy.Budget, 3);
         Assert.Equal(27, city.Population.EmploymentRate, 3);
     }
 }

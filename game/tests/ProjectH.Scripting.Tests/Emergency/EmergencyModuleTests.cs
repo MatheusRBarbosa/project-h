@@ -154,7 +154,7 @@ public class EmergencyModuleTests
     [Fact]
     public void AC1_CityModules_All_lists_the_eleven_modules_as_before_then_Emergency()
         => Assert.Equal(
-            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment"], // restated by spec 045 (B1): Transport fourteenth; restated by spec 046 (B1): Leisure fifteenth; restated by spec 047 (A1): Environment sixteenth
+            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism"], // restated by spec 045 (B1): Transport fourteenth; restated by spec 046 (B1): Leisure fifteenth; restated by spec 047 (A1): Environment sixteenth; restated by spec 048 (A1): Tourism seventeenth
             CityModules.All.Select(module => module.Name).ToArray());
 
     [Fact]
@@ -662,8 +662,8 @@ public class EmergencyDescriptionsAndTuningTests
         { "Emergency", "incident_id", "The id of the emergency at this place in the order fire trucks are sent (0 is the first). Returns 0 if none." },
         { "Emergency", "incident_stage", "How big a fire is, from 1 to 3. Returns 0 if the emergency is over." }, // spec 042 AC-21
         { "Emergency", "incident_has_truck", "Whether a fire truck is on its way to this emergency or fighting it." },
-        { "Population", "happiness", "How happy people are, from 0 to 100. Telecom signal raises it; long waits for a hospital, crime and fires lower it." },
-        { "Economy", "expenses", "The money the city spent last month: building upkeep, health care, police, fire service and utility bought by itself." },
+        { "Population", "happiness", "How happy people are, from 0 to 100. Services raise it; hospital waits, crime, fires and too many tourists lower it." }, // restated by spec 048 (D5)
+        { "Economy", "expenses", "The money the city spent last month: building upkeep, services, utility bought by itself and marketing campaigns." }, // restated by spec 048 (D5)
     };
 
     [Theory]

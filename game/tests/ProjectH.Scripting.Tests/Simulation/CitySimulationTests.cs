@@ -13,6 +13,11 @@ namespace ProjectH.Scripting.Tests.Simulation;
 /// Every city has enough houses for its people, Population.Growth 0 and Health BaseCost, BaseSalary, Budget 0 unless
 /// the criterion says otherwise; when a criterion steps more than once, Population.Count and Growth are set back
 /// before each step. Each test checks only the values its criterion names.
+///
+/// Restated by spec 048 (B5, its note for the qa-agent): every city with 20 people or more receives organic day visitors,
+/// floor(count x 0.05), with no hotel, and Economy.income adds Tourism.revenue = 20 for each (untaxed). City B's 100 people
+/// bring 5, so its income, profit and budget are 100 higher after each step (AC-1, AC-2, AC-9, AC-10); the 20 people of
+/// AC-3 and AC-4 bring 1, so 20 higher. Their day visitors buy nothing: there is no stock or selling limit left for them.
 /// </summary>
 public class CitySimulationTests
 {
@@ -101,11 +106,11 @@ public class CitySimulationTests
             .Number("Commercial.Revenue", city.Commercial.Revenue, 3000)
             .Number("Industry.Revenue", city.Industry.Revenue, 2400)
             .Number("Economy.TaxRevenue", city.Economy.TaxRevenue, 780)
-            .Number("Economy.Income", city.Economy.Income, 780)
+            .Number("Economy.Income (restated by spec 048: 780 + 5 day visitors x 20)", city.Economy.Income, 880)
             .Number("Economy.MaintenanceCost", city.Economy.MaintenanceCost, 180)
             .Number("Economy.Expenses", city.Economy.Expenses, 180)
-            .Number("Economy.Profit", city.Economy.Profit, 600)
-            .Number("Economy.Budget", city.Economy.Budget, 1600)
+            .Number("Economy.Profit (restated by spec 048)", city.Economy.Profit, 700)
+            .Number("Economy.Budget (restated by spec 048)", city.Economy.Budget, 1700)
             .Number("Population.EmploymentRate", city.Population.EmploymentRate, 24)
             // Spec 023: Commercial target 20 (40 of 50 wanted can be sold), Industry target 76; each eased halfway from 0.
             .Number("Commercial.Demand", city.Commercial.Demand, 10)
@@ -122,10 +127,11 @@ public class CitySimulationTests
     {
         // After step, Industry.Jobs, Commercial.Jobs, Production, Commercial.Revenue, TaxRevenue, Budget, EmploymentRate, Industry.Demand
         // Spec 023: Industry.Demand eases toward the targets 76, 52, 50, 50 (was the target itself).
-        { 1, 20, 4, 20, 3000, 780, 1600, 24, 38 },
-        { 2, 40, 8, 40, 6000, 1560, 2980, 48, 45 },
-        { 3, 40, 10, 40, 6000, 1580, 4380, 50, 48 },
-        { 4, 40, 10, 40, 6000, 1580, 5780, 50, 49 },
+        // Restated by spec 048 (B5): the budget gains 100 of tourism revenue each step (1600, 2980, 4380, 5780 before).
+        { 1, 20, 4, 20, 3000, 780, 1700, 24, 38 },
+        { 2, 40, 8, 40, 6000, 1560, 3180, 48, 45 },
+        { 3, 40, 10, 40, 6000, 1580, 4680, 50, 48 },
+        { 4, 40, 10, 40, 6000, 1580, 6180, 50, 49 },
     };
 
     [Theory]
@@ -184,7 +190,7 @@ public class CitySimulationTests
             .Number("Industry.Revenue", city.Industry.Revenue, 2900)
             .Number("Economy.TaxRevenue", city.Economy.TaxRevenue, 490)
             .Number("Economy.MaintenanceCost", city.Economy.MaintenanceCost, 70)
-            .Number("Economy.Budget", city.Economy.Budget, 420)
+            .Number("Economy.Budget (restated by spec 048: 420 + 1 day visitor x 20)", city.Economy.Budget, 440)
             .Number("Population.EmploymentRate", city.Population.EmploymentRate, 100)
             // Spec 023: Commercial target 100 (no shop workers), eased halfway from 0.
             .Number("Commercial.Demand", city.Commercial.Demand, 50)
@@ -214,7 +220,7 @@ public class CitySimulationTests
             .Number("Industry.Revenue", city.Industry.Revenue, 3400)
             .Number("Economy.TaxRevenue", city.Economy.TaxRevenue, 540)
             .Number("Economy.MaintenanceCost", city.Economy.MaintenanceCost, 50)
-            .Number("Economy.Budget", city.Economy.Budget, 490)
+            .Number("Economy.Budget (restated by spec 048: 490 + 1 day visitor x 20)", city.Economy.Budget, 510)
             // Spec 023: Commercial target 100, eased halfway from 0.
             .Number("Commercial.Demand", city.Commercial.Demand, 50)
             .Number("Industry.Demand", city.Industry.Demand, 0)
@@ -380,25 +386,27 @@ public class CitySimulationTests
 
         new Expectations("City B with tax rates 0, Health BaseCost 200 and Budget 50, after one step")
             .Number("Economy.TaxRevenue", city.Economy.TaxRevenue, 0)
-            .Number("Economy.Income", city.Economy.Income, 0)
+            .Number("Economy.Income (restated by spec 048: the 5 day visitors' 100, untaxed)", city.Economy.Income, 100)
             .Number("Economy.Expenses", city.Economy.Expenses, 430)
-            .Number("Economy.Profit", city.Economy.Profit, -430)
-            .Number("Economy.Budget", city.Economy.Budget, 570)
+            .Number("Economy.Profit (restated by spec 048)", city.Economy.Profit, -330)
+            .Number("Economy.Budget (restated by spec 048)", city.Economy.Budget, 670)
             .Check();
     }
 
     // ---- AC-10 ----
 
+    /// <summary>Restated by spec 048 (its note for the qa-agent): the city starts at budget 0, not 100, so with the 100 of
+    /// tourism revenue it still ends at −80.</summary>
     [Fact]
     public void AC10_debt_is_allowed()
     {
         var city = Step(CityB(city =>
         {
             TaxRates(city, 0);
-            city.Economy.Budget = 100;
+            city.Economy.Budget = 0;
         }));
 
-        new Expectations("City B with tax rates 0 and Budget 100, after one step")
+        new Expectations("City B with tax rates 0 and Budget 0 (restated by spec 048), after one step")
             .Number("Economy.Budget", city.Economy.Budget, -80)
             .Check();
     }

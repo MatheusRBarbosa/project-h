@@ -17,27 +17,32 @@ extends "res://tests/godot/spec046_sandbox_boxes.gd"
 ## Like spec014_window_fit.gd, this script runs only its own checks (`_run_all` below).
 ##
 ##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec047_sandbox_boxes.gd
+##
+## Restated by spec 048 (D2, AC-15, D-167): seventeen boxes, still in six rows; Tourism is the seventeenth, beside
+## Environment in the middle of the sixth row, so Environment is no longer alone there: the third cell of the sixth row is
+## empty and the second holds Tourism (spec048_sandbox_boxes.gd checks Tourism's place). The checks named after sixteen
+## boxes are renamed after seventeen, and those naming Environment "alone" are renamed with Environment sixteenth.
 
 ## The last variable of Environment (spec 047 AC-1), its 10th row.
 const ENVIRONMENT_LAST_ROW := "build_cost"
 
 const ENVIRONMENT_BOX_CHECKS: Array[String] = [
-	"AC14_at_1920_by_1080_sixteen_boxes_in_tree_order_the_fifteen_of_today_then_Environment_alone_at_row_6_column_1",
-	"AC14_at_1920_by_1080_all_sixteen_boxes_have_the_same_size_fill_the_G3a_area_in_six_rows_and_stay_inside_the_window",
+	"AC14_at_1920_by_1080_seventeen_boxes_in_tree_order_Environment_sixteenth_at_row_6_column_1",
+	"AC14_at_1920_by_1080_all_seventeen_boxes_have_the_same_size_fill_the_G3a_area_in_six_rows_and_stay_inside_the_window",
 	"AC14_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC14_at_1920_by_1080_the_rows_of_every_box_are_4_units_apart",
 	"AC14_at_1920_by_1080_scrolled_to_its_end_Environment_shows_build_cost_fully_inside_its_scroll_area_under_its_title",
-	"AC14_at_1152_by_648_sixteen_boxes_in_tree_order_the_fifteen_of_today_then_Environment_alone_at_row_6_column_1",
-	"AC14_at_1152_by_648_all_sixteen_boxes_have_the_same_size_fill_the_G3a_area_in_six_rows_and_stay_inside_the_window",
+	"AC14_at_1152_by_648_seventeen_boxes_in_tree_order_Environment_sixteenth_at_row_6_column_1",
+	"AC14_at_1152_by_648_all_seventeen_boxes_have_the_same_size_fill_the_G3a_area_in_six_rows_and_stay_inside_the_window",
 	"AC14_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC14_at_1152_by_648_the_rows_of_every_box_are_4_units_apart",
 	"AC14_at_1152_by_648_scrolled_to_its_end_Environment_shows_build_cost_fully_inside_its_scroll_area_under_its_title",
-	"AC14_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_sixteen_boxes_ends_4_units_left_of_it_Environment_included",
-	"AC14_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_sixteen_boxes_ends_within_1_unit_of_the_edge_Environment_included",
-	"AC14_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_sixteen_boxes_Environment_included",
-	"AC14_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_sixteen_boxes_ends_4_units_left_of_it_Environment_included",
-	"AC14_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_sixteen_boxes_ends_within_1_unit_of_the_edge_Environment_included",
-	"AC14_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_sixteen_boxes_Environment_included",
+	"AC14_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_seventeen_boxes_ends_4_units_left_of_it_Environment_included",
+	"AC14_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_seventeen_boxes_ends_within_1_unit_of_the_edge_Environment_included",
+	"AC14_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_seventeen_boxes_Environment_included",
+	"AC14_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_seventeen_boxes_ends_4_units_left_of_it_Environment_included",
+	"AC14_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_seventeen_boxes_ends_within_1_unit_of_the_edge_Environment_included",
+	"AC14_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_seventeen_boxes_Environment_included",
 ]
 
 
@@ -62,73 +67,73 @@ func _run_all() -> void:
 	quit(1 if _failed > 0 else 0)
 
 
-func AC14_at_1920_by_1080_sixteen_boxes_in_tree_order_the_fifteen_of_today_then_Environment_alone_at_row_6_column_1() -> void:
+func AC14_at_1920_by_1080_seventeen_boxes_in_tree_order_Environment_sixteenth_at_row_6_column_1() -> void:
 	await _expect_sixteenth_box(BIG)
 
 
-func AC14_at_1920_by_1080_all_sixteen_boxes_have_the_same_size_fill_the_G3a_area_in_six_rows_and_stay_inside_the_window() -> void:
-	await _expect_sixteen_then(BIG, "g3a")
+func AC14_at_1920_by_1080_all_seventeen_boxes_have_the_same_size_fill_the_G3a_area_in_six_rows_and_stay_inside_the_window() -> void:
+	await _expect_seventeen_then(BIG, "g3a")
 
 
 func AC14_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling() -> void:
-	await _expect_sixteen_then(BIG, "title")
+	await _expect_seventeen_then(BIG, "title")
 
 
 func AC14_at_1920_by_1080_the_rows_of_every_box_are_4_units_apart() -> void:
-	await _expect_sixteen_then(BIG, "separation")
+	await _expect_seventeen_then(BIG, "separation")
 
 
 func AC14_at_1920_by_1080_scrolled_to_its_end_Environment_shows_build_cost_fully_inside_its_scroll_area_under_its_title() -> void:
 	await _expect_environment_scrolled_to_its_end(BIG)
 
 
-func AC14_at_1152_by_648_sixteen_boxes_in_tree_order_the_fifteen_of_today_then_Environment_alone_at_row_6_column_1() -> void:
+func AC14_at_1152_by_648_seventeen_boxes_in_tree_order_Environment_sixteenth_at_row_6_column_1() -> void:
 	await _expect_sixteenth_box(SMALL)
 
 
-func AC14_at_1152_by_648_all_sixteen_boxes_have_the_same_size_fill_the_G3a_area_in_six_rows_and_stay_inside_the_window() -> void:
-	await _expect_sixteen_then(SMALL, "g3a")
+func AC14_at_1152_by_648_all_seventeen_boxes_have_the_same_size_fill_the_G3a_area_in_six_rows_and_stay_inside_the_window() -> void:
+	await _expect_seventeen_then(SMALL, "g3a")
 
 
 func AC14_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling() -> void:
-	await _expect_sixteen_then(SMALL, "title")
+	await _expect_seventeen_then(SMALL, "title")
 
 
 func AC14_at_1152_by_648_the_rows_of_every_box_are_4_units_apart() -> void:
-	await _expect_sixteen_then(SMALL, "separation")
+	await _expect_seventeen_then(SMALL, "separation")
 
 
 func AC14_at_1152_by_648_scrolled_to_its_end_Environment_shows_build_cost_fully_inside_its_scroll_area_under_its_title() -> void:
 	await _expect_environment_scrolled_to_its_end(SMALL)
 
 
-func AC14_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_sixteen_boxes_ends_4_units_left_of_it_Environment_included() -> void:
-	if await _sixteen_starting_boxes_with_environment(BIG):
+func AC14_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_seventeen_boxes_ends_4_units_left_of_it_Environment_included() -> void:
+	if await _seventeen_starting_boxes_with_environment(BIG):
 		await _expect_values_clear_of_the_bar(BIG)
 
 
-func AC14_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_sixteen_boxes_ends_within_1_unit_of_the_edge_Environment_included() -> void:
-	if await _sixteen_starting_boxes_with_environment(BIG):
+func AC14_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_seventeen_boxes_ends_within_1_unit_of_the_edge_Environment_included() -> void:
+	if await _seventeen_starting_boxes_with_environment(BIG):
 		await _expect_values_at_the_edge(BIG)
 
 
-func AC14_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_sixteen_boxes_Environment_included() -> void:
-	if await _sixteen_starting_boxes_with_environment(BIG):
+func AC14_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_seventeen_boxes_Environment_included() -> void:
+	if await _seventeen_starting_boxes_with_environment(BIG):
 		await _expect_values_in_full(BIG)
 
 
-func AC14_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_sixteen_boxes_ends_4_units_left_of_it_Environment_included() -> void:
-	if await _sixteen_starting_boxes_with_environment(SMALL):
+func AC14_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_seventeen_boxes_ends_4_units_left_of_it_Environment_included() -> void:
+	if await _seventeen_starting_boxes_with_environment(SMALL):
 		await _expect_values_clear_of_the_bar(SMALL)
 
 
-func AC14_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_sixteen_boxes_ends_within_1_unit_of_the_edge_Environment_included() -> void:
-	if await _sixteen_starting_boxes_with_environment(SMALL):
+func AC14_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_seventeen_boxes_ends_within_1_unit_of_the_edge_Environment_included() -> void:
+	if await _seventeen_starting_boxes_with_environment(SMALL):
 		await _expect_values_at_the_edge(SMALL)
 
 
-func AC14_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_sixteen_boxes_Environment_included() -> void:
-	if await _sixteen_starting_boxes_with_environment(SMALL):
+func AC14_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_seventeen_boxes_Environment_included() -> void:
+	if await _seventeen_starting_boxes_with_environment(SMALL):
 		await _expect_values_in_full(SMALL)
 
 
@@ -136,20 +141,21 @@ func AC14_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_
 
 ## D2: sixteen boxes, the fifteen of today in their order then Environment; Environment in the first column of the sixth
 ## row, under Education, 8 units from the sandbox's left and bottom edges; the second and third cells of the sixth row are
-## empty.
+## empty. Restated by spec 048 (D2): seventeen boxes, Tourism after Environment; the second cell of the sixth row holds
+## Tourism and only Tourism, the third stays empty.
 func _expect_sixteenth_box(window: Vector2i) -> void:
 	var sandbox: Control = await _boxes_sandbox(window)
 	if sandbox == null:
 		return
 	var boxes := _boxes(sandbox)
-	expect_eq(boxes.size(), 16, "In a %d x %d window, the boxes under %%ModuleBoxes" % [window.x, window.y])
-	if boxes.size() != 16:
+	expect_eq(boxes.size(), 17, "In a %d x %d window, the boxes under %%ModuleBoxes" % [window.x, window.y])
+	if boxes.size() != 17:
 		return
 	var titles: Array[String] = []
 	for box in boxes:
 		titles.append(_title_of(box))
 	expect_eq(titles, ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities",
-			"Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment"] as Array[String],
+			"Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism"] as Array[String],
 			"In a %d x %d window, the titles of the boxes in tree order" % [window.x, window.y])
 	var area := sandbox.get_global_rect()
 	var width := (area.size.x - 4 * GAP) / 3.0
@@ -164,18 +170,21 @@ func _expect_sixteenth_box(window: Vector2i) -> void:
 	_expect_near(area.end.y - environment.end.y, GAP, "%s, bottom edge (8 units above the sandbox's bottom edge)" % what)
 	_expect_near(environment.size.x, width, "%s, width" % what)
 	_expect_near(environment.size.y, height, "%s, height" % what)
-	# "alone at the left of the sixth row": no other box lies in its second or third cell.
+	# Restated by spec 048: no box but Tourism (the seventeenth) lies in the second cell of the sixth row, and none in the third.
 	for column in [1, 2]:
 		var cell := Rect2(area.position + Vector2(GAP + column * (width + GAP), TOP_BAND + 5 * (height + GAP)), Vector2(width, height))
 		for index in boxes.size():
+			if column == 1 and index == 16:
+				continue
 			var rect := boxes[index].get_global_rect()
 			expect(not rect.grow(-1.0).intersects(cell),
-					"In a %d x %d window, box %d (%s, %s) lies in cell %d of the sixth row (%s), which stays empty." % [window.x, window.y, index + 1, titles[index], rect, column + 1, cell])
+					"In a %d x %d window, box %d (%s, %s) lies in cell %d of the sixth row (%s), which holds %s." % [window.x, window.y, index + 1, titles[index], rect, column + 1, cell, "only Tourism" if column == 1 else "no box"])
 
 
-## Spec 039's checks of G3a, G3b and G3d, run on the sixteen boxes (they fail, and say so, when there are not sixteen).
-func _expect_sixteen_then(window: Vector2i, which: String) -> void:
-	expect_eq(MODULES.size(), 16, "Setup: the modules the boxes follow (spec011's MODULES)")
+## Spec 039's checks of G3a, G3b and G3d, run on the seventeen boxes (they fail, and say so, when there are not
+## seventeen). Restated by spec 048: seventeen, renamed after them.
+func _expect_seventeen_then(window: Vector2i, which: String) -> void:
+	expect_eq(MODULES.size(), 17, "Setup: the modules the boxes follow (spec011's MODULES)")
 	await _expect_thirteen_then(window, which)
 
 
@@ -212,14 +221,14 @@ func _expect_environment_scrolled_to_its_end(window: Vector2i) -> void:
 	expect(_encloses(box.get_global_rect(), title.get_global_rect()), "%s scrolled to its end: the title is no longer inside the box." % what)
 
 
-## AC-14's last bullet is about all sixteen boxes: true when the starting sandbox has them, the Environment box among them
+## AC-14's last bullet is about all the boxes (restated by spec 048: seventeen): true when the starting sandbox has them, the Environment box among them
 ## with a value label for each of its ten variables; false, with the problem reported, otherwise.
-func _sixteen_starting_boxes_with_environment(window: Vector2i) -> bool:
+func _seventeen_starting_boxes_with_environment(window: Vector2i) -> bool:
 	var sandbox: Control = await _starting_sandbox(window)
 	if sandbox == null:
 		return false
 	var count := _boxes(sandbox).size()
-	expect_eq(count, 16, "In a %d x %d window, the boxes of the starting sandbox" % [window.x, window.y])
+	expect_eq(count, 17, "In a %d x %d window, the boxes of the starting sandbox" % [window.x, window.y])
 	var box := _box(sandbox, "Environment")
 	if box == null:
 		return false
@@ -228,4 +237,4 @@ func _sixteen_starting_boxes_with_environment(window: Vector2i) -> bool:
 	for child in root.get_children():
 		child.queue_free()
 	await process_frame
-	return count == 16 and values.size() == 10
+	return count == 17 and values.size() == 10

@@ -42,7 +42,7 @@ public class SecurityCodeAssistTests
 
     [Fact]
     public void AC29_import_lines_offer_the_eleven_modules_Security_last()
-        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment", "import |"); // restated by spec 041: Emergency twelfth; restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment
+        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism", "import |"); // restated by spec 041: Emergency twelfth; restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism
 
     [Fact]
     public void AC29_once_imported_Security_is_not_offered_again_on_an_import_line()
@@ -50,7 +50,7 @@ public class SecurityCodeAssistTests
         // Only meaningful once Security exists: without its import it is offered.
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "Security" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Emergency Education Transport Leisure Environment", "import Security\nimport |"); // restated by spec 041: Emergency; restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Emergency Education Transport Leisure Environment Tourism", "import Security\nimport |"); // restated by spec 041: Emergency; restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism
     }
 
     [Fact]

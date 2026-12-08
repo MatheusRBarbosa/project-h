@@ -137,7 +137,7 @@ public class HealthModuleTests
         { "Health", "unattended_patients", "How many sick people are waiting for a free hospital room." },
         { "Health", "hire_staff", "Hires one more health care worker. Gives back false when no hospital job is free or nobody is out of work." },
         // Restated by spec 040 (G6): the happiness text names Telecom signal and crime.
-        { "Population", "happiness", "How happy people are, from 0 to 100. Telecom signal raises it; long waits for a hospital, crime and fires lower it." }, // restated by spec 041 (G6): fires
+        { "Population", "happiness", "How happy people are, from 0 to 100. Services raise it; hospital waits, crime, fires and too many tourists lower it." }, // restated by spec 041 (G6): fires; restated by spec 048 (D5)
     };
 
     [Theory]

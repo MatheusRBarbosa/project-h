@@ -54,6 +54,10 @@ const VARIABLES := {
 	# Spec 047 A1, D1: the sixteenth section, as a new CityState has it (A3: the qualities 100, build_cost 2500, every other 0).
 	"Environment": ["air_quality", "water_quality", "air_emissions", "water_emissions", "cleaning", "leisure_cleaning", "capacity",
 			"sickness_bonus", "building_count", "build_cost"],
+	# Spec 048 A1, D1: the seventeenth section, as a new CityState has it (A3: every value 0 but build_cost 2000 and hotel_cost 1500).
+	"Tourism": ["tourists", "potential_tourists", "organic_tourists", "paid_tourists", "attraction_tourists", "beds", "revenue",
+			"crowding", "happiness_penalty", "campaign_count", "campaign_spending", "capacity", "building_count", "hotel_count",
+			"build_cost", "hotel_cost"],
 }
 
 ## Spec 035 A2: the Utilities values of a new CityState that are not 0 (plant_cost is the constant UtilityPlantCost).
@@ -63,13 +67,16 @@ const NOT_ZERO_TEXTS := {"plant_cost": "2000", "surplus_mode": "SurplusMode.WAST
 		# Spec 045 B4: Transport's four constants.
 		"bus_stop_cost": "200", "metro_station_cost": "2000", "bus_stop_radius": "3", "metro_station_radius": "6",
 		# Spec 047 A3: a new city is clean.
-		"air_quality": "100", "water_quality": "100"}
+		"air_quality": "100", "water_quality": "100",
+		# Spec 048 A3: Tourism's hotel_cost (HotelCost).
+		"hotel_cost": "1500"}
 
 ## Spec 017 B2, B5: build_cost is not a value of the city; it is always the module's build cost, with or without a city.
 ## Spec 039 A2: and Offices' OfficeCost. Spec 040 A2: and Security's StationCost (prison_cost 4000 is in NOT_ZERO_TEXTS).
-## Spec 041 A2: and Emergency's FireStationCost. Spec 047 A3: and Environment's CleaningStationCost.
+## Spec 041 A2: and Emergency's FireStationCost. Spec 047 A3: and Environment's CleaningStationCost. Spec 048 A3: and
+## Tourism's AttractionCost.
 const BUILD_COST_TEXTS := {"Housing": "500", "Commercial": "1000", "Industry": "1500", "Health": "3000", "Offices": "2500",
-		"Security": "2500", "Emergency": "2500", "Environment": "2500"}
+		"Security": "2500", "Emergency": "2500", "Environment": "2500", "Tourism": "2000"}
 
 
 func AC6_the_editor_alone_applies_without_a_city() -> void:

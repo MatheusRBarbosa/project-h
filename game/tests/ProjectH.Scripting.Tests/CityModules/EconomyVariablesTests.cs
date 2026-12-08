@@ -98,9 +98,9 @@ public class EconomyVariablesTests
         { "Commercial", "stock", "How many items the shops have in store, waiting to be sold." },
         { "Industry", "revenue", "The money industry made last month: its workers' output plus the goods sold to other cities." },
         // D2. Spec 035 F5 (AC-24) replaces the income and expenses texts.
-        { "Economy", "income", "The money that came into the city last month, from taxes and utility sold." },
+        { "Economy", "income", "The money that came into the city last month, from taxes, utility sold and tourists." }, // restated by spec 048 (D5)
         // Restated by spec 040 (G6): expenses name the police.
-        { "Economy", "expenses", "The money the city spent last month: building upkeep, health care, police, fire service and utility bought by itself." }, // restated by spec 041 (G6): fire service
+        { "Economy", "expenses", "The money the city spent last month: building upkeep, services, utility bought by itself and marketing campaigns." }, // restated by spec 041 (G6): fire service; restated by spec 048 (D5)
         { "Economy", "maintenance_cost", "What the city pays every month to keep its buildings standing." },
         // Spec 023 R8 replaces the three demand texts.
         { "Commercial", "demand", "How much the city wants new shops, 0 to 100. High when shops cannot serve everyone or have no room for goods." },

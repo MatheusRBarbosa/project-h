@@ -26,6 +26,8 @@ extends "res://tests/godot/spec040_sandbox_boxes.gd"
 ##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec041_sandbox_boxes.gd
 ## Restated by spec 047 (D2, AC-14, D-167): sixteen boxes in six rows; Environment is the sixteenth, alone at the left of
 ## the sixth row, and every row is a sixth of the height. The checks named after fifteen boxes are renamed after sixteen.
+## Restated by spec 048 (D2, AC-15, D-167): seventeen boxes, still in six rows; Tourism is the seventeenth, beside
+## Environment in the middle of the sixth row. The checks named after sixteen boxes are renamed after seventeen.
 
 ## The last variable of Emergency (spec 041 A2), its 12th row.
 const EMERGENCY_LAST_ROW := "build_cost"
@@ -41,12 +43,12 @@ const SCROLLING_AT_BIG: Array[String] = ["Economy", "Emergency"]
 const STARTING_VALUES := {"Economy": {"budget": "10000"}, "Emergency": {"build_cost": "2500"}}
 
 const EMERGENCY_BOX_CHECKS: Array[String] = [
-	"AC26_at_1920_by_1080_sixteen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3",
-	"AC26_at_1920_by_1080_all_sixteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
+	"AC26_at_1920_by_1080_seventeen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3",
+	"AC26_at_1920_by_1080_all_seventeen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
 	"AC26_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC26_at_1920_by_1080_scrolled_to_its_end_Emergency_shows_build_cost_fully_inside_its_scroll_area_and_the_title_at_the_top",
-	"AC26_at_1152_by_648_sixteen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3",
-	"AC26_at_1152_by_648_all_sixteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
+	"AC26_at_1152_by_648_seventeen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3",
+	"AC26_at_1152_by_648_all_seventeen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window",
 	"AC26_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC26_at_1152_by_648_scrolled_to_its_end_Emergency_shows_build_cost_fully_inside_its_scroll_area_and_the_title_at_the_top",
 	"AC33_at_1920_by_1080_Economy_and_Emergency_show_their_vertical_scroll_bars",
@@ -80,11 +82,11 @@ func _run_all() -> void:
 	quit(1 if _failed > 0 else 0)
 
 
-func AC26_at_1920_by_1080_sixteen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3() -> void:
+func AC26_at_1920_by_1080_seventeen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3() -> void:
 	await _expect_twelfth_box(BIG)
 
 
-func AC26_at_1920_by_1080_all_sixteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
+func AC26_at_1920_by_1080_all_seventeen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
 	await _expect_eleven_then(BIG, "g3a")
 
 
@@ -96,11 +98,11 @@ func AC26_at_1920_by_1080_scrolled_to_its_end_Emergency_shows_build_cost_fully_i
 	await _expect_emergency_scrolled_to_its_end(BIG)
 
 
-func AC26_at_1152_by_648_sixteen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3() -> void:
+func AC26_at_1152_by_648_seventeen_boxes_in_tree_order_Emergency_twelfth_at_row_4_column_3() -> void:
 	await _expect_twelfth_box(SMALL)
 
 
-func AC26_at_1152_by_648_all_sixteen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
+func AC26_at_1152_by_648_all_seventeen_boxes_have_the_same_size_fill_the_G3a_area_and_stay_inside_the_window() -> void:
 	await _expect_eleven_then(SMALL, "g3a")
 
 
@@ -160,14 +162,14 @@ func _expect_twelfth_box(window: Vector2i) -> void:
 	if sandbox == null:
 		return
 	var boxes := _boxes(sandbox)
-	expect_eq(boxes.size(), 16, "In a %d x %d window, the boxes under %%ModuleBoxes" % [window.x, window.y])
-	if boxes.size() != 16:
+	expect_eq(boxes.size(), 17, "In a %d x %d window, the boxes under %%ModuleBoxes" % [window.x, window.y])
+	if boxes.size() != 17:
 		return
 	var titles: Array[String] = []
 	for box in boxes:
 		titles.append(_title_of(box))
 	expect_eq(titles, ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities",
-			"Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment"] as Array[String], "In a %d x %d window, the titles of the boxes in tree order" % [window.x, window.y])
+			"Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism"] as Array[String], "In a %d x %d window, the titles of the boxes in tree order" % [window.x, window.y])
 	var area := sandbox.get_global_rect()
 	var width := (area.size.x - 4 * GAP) / 3.0
 	var height := (area.size.y - TOP_BAND - 6 * GAP) / 6.0

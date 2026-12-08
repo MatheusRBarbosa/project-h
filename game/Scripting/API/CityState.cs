@@ -56,6 +56,9 @@ public sealed class CityState
     /// <summary>Spec 047: the city's air and water quality and its cleaning stations. Contract written by the qa-agent at RED.</summary>
     public EnvironmentState Environment { get; } = new();
 
+    /// <summary>Spec 048: the city's tourists, attractions, hotels and marketing campaigns. Contract written by the qa-agent at RED.</summary>
+    public TourismState Tourism { get; } = new();
+
     /// <summary>
     /// Spec 037 A1: the building grid (CityGrid.DefaultSize), owned by the city; the City stage draws from it. It follows
     /// the counts, the plants and the towers whenever it is synced (A2) and is never saved.

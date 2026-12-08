@@ -96,7 +96,7 @@ public class PopulationGrowthTests
             .Number("Population.EmploymentRate", city.Population.EmploymentRate, 0)
             .Whole("Population.Growth (spec 046: 5 + round(40 x 0.1 x (30 - 50) / 100) = 5 + round(-0.8))", city.Population.Growth, 4)
             .Number("Housing.Demand (spec 023: all 10 newcomers housed, target 0)", city.Housing.Demand, 0)
-            .Number("Economy.Budget (upkeep of 10 houses)", city.Economy.Budget, -50)
+            .Number("Economy.Budget (upkeep of 10 houses; restated by spec 048: plus 2 day visitors x 20, floor(40 x 0.05))", city.Economy.Budget, -10)
             .Verify();
     }
 

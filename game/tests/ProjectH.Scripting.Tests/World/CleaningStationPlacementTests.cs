@@ -36,13 +36,13 @@ public class CleaningStationPlacementTests
 
     // ---- Contract ----
 
+    /// <summary>Restated by spec 048 (Contract): Attraction and Hotel come after CleaningStation, so it is no longer the last.</summary>
     [Fact]
-    public void Contract_BuildingType_CleaningStation_comes_after_the_last_existing_value()
+    public void Contract_BuildingType_CleaningStation_comes_after_Plaza_and_before_Attraction()
     {
         var names = Enum.GetNames<BuildingType>();
 
-        Assert.Equal("CleaningStation", names[^1]);
-        Assert.Equal("Plaza", names[^2]);
+        Assert.Equal(["Plaza", "CleaningStation", "Attraction"], names[^4..^1]);
     }
 
     // ---- C1 / AC-12: the cell ----
