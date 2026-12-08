@@ -40,17 +40,23 @@ public class ModuleDescriptionTests
     /// Restated by spec 056 (A1, C, AC-19): the build methods of A1 take an optional cell (x?, z?, after level for
     /// build_school), and houses_in_range is added last to Administration (x, z, radius), Telecom (x, z), Transport
     /// (mode, x, z) and Leisure (type, x, z).
+    /// Restated by spec 050 (AC-1, G3): Economy gains basic_export_price, intermediate_export_price and high_tech_export_price
+    /// last; Industry's methods are expand(tier?), contract(tier?), buildings(tier), workers(tier), output(tier),
+    /// exported(tier), tier_demand(tier), cost(tier); Commercial gains stock_of(tier) and sold(tier).
     /// </summary>
     private static readonly (string Name, string[] Variables, (string Name, string[] Parameters)[] Methods)[] M1 =
     [
         ("Population", ["count", "growth", "happiness", "employment_rate"], []),
         ("Economy",
             ["budget", "income", "expenses", "profit", "housing_tax_rate", "commercial_tax_rate", "industry_tax_rate", "office_tax_rate", "tax_revenue", "maintenance_cost",
-                "utility_import_price", "utility_export_price"],
+                "utility_import_price", "utility_export_price", "basic_export_price", "intermediate_export_price", "high_tech_export_price"],
             [("set_tax_rate", ["module", "rate"]), ("set_budget", ["module", "amount"])]),
         ("Housing", ["demand", "capacity", "building_count", "availability", "build_cost"], [("expand", []), ("contract", [])]),
-        ("Commercial", ["demand", "capacity", "building_count", "jobs", "revenue", "stock", "build_cost"], [("expand", []), ("contract", [])]),
-        ("Industry", ["demand", "capacity", "building_count", "production", "jobs", "revenue", "build_cost"], [("expand", []), ("contract", [])]),
+        ("Commercial", ["demand", "capacity", "building_count", "jobs", "revenue", "stock", "build_cost"],
+            [("expand", []), ("contract", []), ("stock_of", ["tier"]), ("sold", ["tier"])]),
+        ("Industry", ["demand", "capacity", "building_count", "production", "jobs", "revenue", "build_cost"],
+            [("expand", ["tier?"]), ("contract", ["tier?"]), ("buildings", ["tier"]), ("workers", ["tier"]), ("output", ["tier"]),
+                ("exported", ["tier"]), ("tier_demand", ["tier"]), ("cost", ["tier"])]),
         ("Health",
             ["demand", "capacity", "building_count", "staff_count", "waiting_time", "unattended_patients", "budget", "operational_cost",
                 "rooms", "treatment_rate", "build_cost"],
@@ -226,11 +232,11 @@ public class ModuleDescriptionTests
         // So the check cannot pass on a short list: spec 006 M1 has 33 variables, spec 016 adds 3, spec 017 adds 4, spec 018 adds 2,
         // spec 019 adds 1, spec 033 adds 1, spec 035 adds 16 (2 prices, 14 Utilities variables), spec 037 adds 6, spec 039
         // adds 7 (office_tax_rate and the 6 of Offices) spec 040 adds 14 (Security), spec 041 adds 12 (Emergency) and spec 043
-        // adds 10 (Education) (AC-1 checks which). Restated by spec 045: Transport adds 9. Restated by spec 046: Leisure adds 4. Restated by spec 047: Environment adds 10. Restated by spec 048: Tourism adds 16. Restated by spec 049: NaturalEvents adds 6.
+        // adds 10 (Education) (AC-1 checks which). Restated by spec 045: Transport adds 9. Restated by spec 046: Leisure adds 4. Restated by spec 047: Environment adds 10. Restated by spec 048: Tourism adds 16. Restated by spec 049: NaturalEvents adds 6. Restated by spec 050: Economy adds its 3 export prices.
         var count = all.Sum(module => module.Variables.Count);
-        if (count != 154)
+        if (count != 157)
         {
-            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019, 033, 035, 037, 039, 040, 041, 043, 045, 046, 047, 048 and 049 have 154.");
+            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019, 033, 035, 037, 039, 040, 041, 043, 045, 046, 047, 048, 049 and 050 have 157.");
         }
 
         foreach (var module in all)
@@ -260,11 +266,11 @@ public class ModuleDescriptionTests
 
         // Spec 006 M1 has 12 methods; spec 033 adds create_district and set_zones, spec 035 the four of Utilities, spec 037
         // the four of Telecom, spec 039 the two of Offices, spec 040 the six of Security, spec 041 the eight of Emergency and spec
-        // 043 the nine of Education (AC-1 checks which). Restated by spec 045: Transport adds nine. Restated by spec 046: Leisure adds seven. Restated by spec 047: Environment adds two. Restated by spec 048: Tourism adds five. Restated by spec 056: the four houses_in_range. Spec 049: NaturalEvents adds none.
+        // 043 the nine of Education (AC-1 checks which). Restated by spec 045: Transport adds nine. Restated by spec 046: Leisure adds seven. Restated by spec 047: Environment adds two. Restated by spec 048: Tourism adds five. Restated by spec 056: the four houses_in_range. Spec 049: NaturalEvents adds none. Restated by spec 050: Industry adds six readings and Commercial two.
         var count = all.Sum(module => module.Methods.Count);
-        if (count != 74)
+        if (count != 82)
         {
-            problems.Add($"CityModules.All lists {count} methods in all; spec 006 M1, spec 033, spec 035, spec 037, spec 039, spec 040, spec 041, spec 043, spec 045, spec 046, spec 047, spec 048 and spec 056 have 74.");
+            problems.Add($"CityModules.All lists {count} methods in all; spec 006 M1, spec 033, spec 035, spec 037, spec 039, spec 040, spec 041, spec 043, spec 045, spec 046, spec 047, spec 048, spec 050 and spec 056 have 82.");
         }
 
         foreach (var module in all)
@@ -304,6 +310,9 @@ public class ModuleDescriptionTests
                     "houses_in_range" when module.Name == "Administration" => "0, 0, 1",
                     "houses_in_range" when module.Name == "Transport" => "TransportMode.BUS, 0, 0",
                     "houses_in_range" when module.Name == "Telecom" => "0, 0",
+                    // Spec 050: the readings take an IndustryTier (expand and contract may too; without one they act on basic).
+                    "buildings" or "workers" or "output" or "exported" or "tier_demand" or "cost" when module.Name == "Industry" => "IndustryTier.HIGH_TECH",
+                    "stock_of" or "sold" when module.Name == "Commercial" => "IndustryTier.INTERMEDIATE",
                     _ => "",
                 };
 

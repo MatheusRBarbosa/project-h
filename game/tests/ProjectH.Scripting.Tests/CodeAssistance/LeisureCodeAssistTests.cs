@@ -15,7 +15,7 @@ public class LeisureCodeAssistTests
 {
     private const string ValueStart = "Keyword: true false null not; Function: print wait_month";
 
-    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType";
+    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType IndustryTier"; // restated by spec 050 (G3): and IndustryTier
 
     /// <summary>AC-1's 11 members: 4 variables and 7 methods. Restated by spec 056 (AC-20): houses_in_range makes 12.</summary>
     private const string LeisureMembers =

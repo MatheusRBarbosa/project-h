@@ -43,7 +43,7 @@ public class TourismPlacementTests
     {
         var names = Enum.GetNames<BuildingType>();
 
-        Assert.Equal(["CleaningStation", "Attraction", "Hotel"], names[^3..]);
+        Assert.Equal(["CleaningStation", "Attraction", "Hotel"], names[^5..^2]); // restated by spec 050 (Contract): IndustryIntermediate and IndustryHighTech follow
     }
 
     // ---- C1 / AC-12: the cells ----

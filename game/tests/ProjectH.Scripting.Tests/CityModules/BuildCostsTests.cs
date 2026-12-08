@@ -387,7 +387,7 @@ public class BuildCostsTests
         // D2
         { "Housing", "expand", "Builds one more house for its build_cost. Gives back false when the budget is too small." },
         { "Commercial", "expand", "Builds one more commercial building for its build_cost. Gives back false when the budget is too small." },
-        { "Industry", "expand", "Builds one more industry building for its build_cost. Gives back false when the budget is too small." },
+        { "Industry", "expand", "Builds one more workshop of the given kind (basic if you give none). Returns false if the city cannot pay its cost." }, // restated by spec 050 (G4)
         { "Health", "expand", "Builds one hospital, on grid cell (x, z) if given. Returns false if the cell is taken or money is short." }, // restated by spec 056 (D2)
     };
 
@@ -404,11 +404,11 @@ public class BuildCostsTests
 
     [Fact]
     public void AC9_after_Commercial_dot_suggestions_offer_build_cost()
-        => Suggests("Attribute: demand capacity building_count jobs revenue stock build_cost; Method: expand contract", "import Commercial\nCommercial.|");
+        => Suggests("Attribute: demand capacity building_count jobs revenue stock build_cost; Method: expand contract stock_of sold", "import Commercial\nCommercial.|"); // restated by spec 050 (AC-1)
 
     [Fact]
     public void AC9_after_Industry_dot_suggestions_offer_build_cost()
-        => Suggests("Attribute: demand capacity building_count production jobs revenue build_cost; Method: expand contract", "import Industry\nIndustry.|");
+        => Suggests("Attribute: demand capacity building_count production jobs revenue build_cost; Method: expand contract buildings workers output exported tier_demand cost", "import Industry\nIndustry.|"); // restated by spec 050 (AC-1)
 
     [Fact]
     public void AC9_after_Health_dot_suggestions_offer_build_cost()

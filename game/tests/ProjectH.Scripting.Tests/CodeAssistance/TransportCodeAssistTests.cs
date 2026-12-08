@@ -16,7 +16,7 @@ public class TransportCodeAssistTests
 {
     private const string ValueStart = "Keyword: true false null not; Function: print wait_month";
 
-    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType"; // restated by spec 046 (E3): and LeisureType
+    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType IndustryTier"; // restated by spec 046 (E3): and LeisureType; restated by spec 050 (G3): and IndustryTier
 
     /// <summary>AC-1's 18 members: 9 variables and 9 methods. Restated by spec 056 (AC-20): houses_in_range makes 19.</summary>
     private const string TransportMembers =

@@ -862,6 +862,56 @@ public class TourismMonthStepTests
             .Check();
     }
 
+    /// <summary>
+    /// AC-22's tiered part, left untested until spec 050 existed: "With spec 050 built and stocks of 100 per tier: sold 60, 12
+    /// and 6 for B, I and H, Commercial.revenue 16200." Spec 050 D4 (note of D-123): after the three resident tiers have
+    /// bought (50, 10, 5), the 20 tourists buy floor(20 x 0.5) = 10, floor(20 x 0.1) = 2 and floor(20 x 0.05) = 1, basic
+    /// first, from the stock and the selling limit left (100 - 65); their sales count in sold(tier) and Commercial.revenue.
+    /// </summary>
+    [Fact]
+    public void AC22_with_spec_050_tourists_buy_each_tier_after_the_residents_60_12_6_and_revenue_16200()
+    {
+        var city = ShopCity(people: 100, houses: 20, stock: 100);
+        city.Commercial.IntermediateStock = 100;
+        city.Commercial.HighTechStock = 100;
+
+        Step(city);
+
+        new Expect("AC-22 with stocks of 100 per tier set by the host, after the Step")
+            .Number("Tourism.Tourists (setup)", () => city.Tourism.Tourists, 20)
+            .Number("Commercial.SoldBasic (50 to residents, 10 to tourists)", () => city.Commercial.SoldBasic, 60)
+            .Number("Commercial.SoldIntermediate (10 and 2)", () => city.Commercial.SoldIntermediate, 12)
+            .Number("Commercial.SoldHighTech (5 and 1)", () => city.Commercial.SoldHighTech, 6)
+            .Number("Commercial.Stock", () => city.Commercial.Stock, 40)
+            .Number("Commercial.IntermediateStock", () => city.Commercial.IntermediateStock, 88)
+            .Number("Commercial.HighTechStock", () => city.Commercial.HighTechStock, 94)
+            .Number("Commercial.Revenue (60 x 150 + 12 x 300 + 6 x 600)", () => city.Commercial.Revenue, 16200)
+            .Check();
+    }
+
+    /// <summary>
+    /// Spec 050 D4 with spec 048 B6: the tourists buy "from the stock and the selling limit left", and the limit is shared by
+    /// the three tiers, basic first. 150 people and 1 shop with 10 workers (limit 100): the residents take 75 + 15 + 7 = 97;
+    /// the 22 tourists want 11, 2 and 1, and get 3 basic goods, the limit left, and nothing else.
+    /// </summary>
+    [Fact]
+    public void AC22_with_spec_050_tourists_share_the_selling_limit_left_basic_first()
+    {
+        var city = ShopCity(people: 150, houses: 30, stock: 100);
+        city.Commercial.IntermediateStock = 100;
+        city.Commercial.HighTechStock = 100;
+
+        Step(city);
+
+        new Expect("150 people, 30 houses, 1 shop with 10 workers (limit 100), stocks of 100 per tier, 1 attraction, 1 hotel, after the Step")
+            .Number("Tourism.Tourists (setup: 7 day visitors and 15 overnight)", () => city.Tourism.Tourists, 22)
+            .Number("Commercial.SoldBasic (75 to residents, 3 to tourists)", () => city.Commercial.SoldBasic, 78)
+            .Number("Commercial.SoldIntermediate (15 to residents)", () => city.Commercial.SoldIntermediate, 15)
+            .Number("Commercial.SoldHighTech (7 to residents)", () => city.Commercial.SoldHighTech, 7)
+            .Number("Commercial.Revenue (78 x 150 + 15 x 300 + 7 x 600)", () => city.Commercial.Revenue, 20400)
+            .Check();
+    }
+
     // ---- AC-23 ----
 
     [Fact]

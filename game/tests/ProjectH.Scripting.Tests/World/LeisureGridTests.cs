@@ -29,8 +29,9 @@ public class LeisureGridTests
     {
         var names = Enum.GetNames<BuildingType>();
 
-        Assert.Equal(["Park", "SportsCourt", "Plaza", "CleaningStation", "Attraction", "Hotel"], names[^6..]);
-        Assert.Equal("University", names[^7]);
+        // Restated by spec 050 (Contract): IndustryIntermediate and IndustryHighTech come last.
+        Assert.Equal(["Park", "SportsCourt", "Plaza", "CleaningStation", "Attraction", "Hotel", "IndustryIntermediate", "IndustryHighTech"], names[^8..]);
+        Assert.Equal("University", names[^9]);
     }
 
     /// <summary>A1, contract: Sync places each place on its cell, with the building type of its LeisureType.</summary>

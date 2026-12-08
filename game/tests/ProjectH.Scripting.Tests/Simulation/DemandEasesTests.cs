@@ -371,7 +371,7 @@ public class DemandEasesTests
     [Theory]
     [InlineData("Housing", "How much the city needs new houses, 0 to 100. High when newcomers find no home; it eases as houses are built.")]
     [InlineData("Commercial", "How much the city wants new shops, 0 to 100. High when shops cannot serve everyone or have no room for goods.")]
-    [InlineData("Industry", "How much the city wants new industry, 0 to 100. High when people have no job or shops run out of goods.")]
+    [InlineData("Industry", "Demand for basic workshops, from 0 to 100.")] // restated by spec 050 (G4)
     public void AC9_the_demand_descriptions_are_R8s_and_at_most_120_characters(string module, string text)
     {
         Assert.Equal(text, CityModules.Describe(module, "demand"));

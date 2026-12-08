@@ -25,7 +25,8 @@ const PROGRAM := "import Housing\nHousing.expand()\nprint(Housing.building_count
 const VARIABLES := {
 	"Population": ["count", "growth", "happiness", "employment_rate"],
 	"Economy": ["budget", "income", "expenses", "profit", "housing_tax_rate", "commercial_tax_rate", "industry_tax_rate",
-			"office_tax_rate", "tax_revenue", "maintenance_cost", "utility_import_price", "utility_export_price"],
+			"office_tax_rate", "tax_revenue", "maintenance_cost", "utility_import_price", "utility_export_price",
+			"basic_export_price", "intermediate_export_price", "high_tech_export_price"], # spec 050 A5
 	"Housing": ["demand", "capacity", "building_count", "availability", "build_cost"],
 	"Commercial": ["demand", "capacity", "building_count", "jobs", "revenue", "stock", "build_cost"],
 	"Industry": ["demand", "capacity", "building_count", "production", "jobs", "revenue", "build_cost"],
@@ -77,7 +78,9 @@ const NOT_ZERO_TEXTS := {"plant_cost": "2000", "surplus_mode": "SurplusMode.WAST
 		# Spec 048 A3: Tourism's hotel_cost (HotelCost).
 		"hotel_cost": "1500",
 		# Spec 049 A2: a new city has had no earthquake and none is forecast.
-		"earthquake": "false", "earthquake_forecast": "false"}
+		"earthquake": "false", "earthquake_forecast": "false",
+		# Spec 050 A5: every city, new CityState() included, starts its export prices at 50, 120 and 300.
+		"basic_export_price": "50", "intermediate_export_price": "120", "high_tech_export_price": "300"}
 
 ## Spec 017 B2, B5: build_cost is not a value of the city; it is always the module's build cost, with or without a city.
 ## Spec 039 A2: and Offices' OfficeCost. Spec 040 A2: and Security's StationCost (prison_cost 4000 is in NOT_ZERO_TEXTS).

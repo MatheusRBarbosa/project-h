@@ -13,7 +13,7 @@ public class TourismCodeAssistTests
 {
     private const string ValueStart = "Keyword: true false null not; Function: print wait_month";
 
-    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType";
+    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType IndustryTier"; // restated by spec 050 (G3): and IndustryTier
 
     /// <summary>AC-1's 21 members: 16 variables and 5 methods.</summary>
     private const string TourismMembers =

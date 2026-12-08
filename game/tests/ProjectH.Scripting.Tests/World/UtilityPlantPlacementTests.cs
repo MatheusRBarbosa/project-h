@@ -44,7 +44,7 @@ public class UtilityPlantPlacementTests
     /// <summary>Restated by spec 037 (Contract): BuildingType.TelecomTower comes after UtilityPlant. Restated by spec 039 (Contract): Office after TelecomTower. Restated by spec 040 (Contract): PoliceStation and Prison after Office. Restated by spec 041 (Contract): FireStation after Prison. Restated by spec 043 (Contract): School, HighSchool and University after FireStation. Restated by spec 046 (Contract): Park, SportsCourt and Plaza after University. Restated by spec 047 (Contract): CleaningStation after Plaza. Restated by spec 048 (Contract): Attraction and Hotel after CleaningStation.</summary>
     [Fact]
     public void E1_BuildingType_lists_the_utility_plant_after_Health()
-        => Assert.Equal(["Housing", "Commercial", "Industry", "Health", "UtilityPlant", "TelecomTower", "Office", "PoliceStation", "Prison", "FireStation", "School", "HighSchool", "University", "Park", "SportsCourt", "Plaza", "CleaningStation", "Attraction", "Hotel"], Enum.GetNames<BuildingType>());
+        => Assert.Equal(["Housing", "Commercial", "Industry", "Health", "UtilityPlant", "TelecomTower", "Office", "PoliceStation", "Prison", "FireStation", "School", "HighSchool", "University", "Park", "SportsCourt", "Plaza", "CleaningStation", "Attraction", "Hotel", "IndustryIntermediate", "IndustryHighTech"], Enum.GetNames<BuildingType>()); // restated by spec 050 (Contract): the two upper-tier workshops are added last (their placing order is CityGrid's, G1)
 
     [Fact]
     public void E1_a_new_grid_has_no_plant_placed_or_unplaced()

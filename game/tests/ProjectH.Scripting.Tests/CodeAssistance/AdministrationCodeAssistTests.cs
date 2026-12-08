@@ -19,7 +19,7 @@ public class AdministrationCodeAssistTests
     // Restated by spec 039 (E2, G4): ZoneType gains OFFICE, fourth.
     private const string ZoneMembers = "EnumMember: HOUSING COMMERCIAL INDUSTRY OFFICE";
     // Restated by spec 035 (F4): SurplusMode too.
-    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType"; // restated by spec 045 (E3): and TransportMode; restated by spec 046 (E3): and LeisureType
+    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType IndustryTier"; // restated by spec 045 (E3): and TransportMode; restated by spec 046 (E3): and LeisureType; restated by spec 050 (G3): and IndustryTier
 
     // ---- AC-24: import lines ----
 

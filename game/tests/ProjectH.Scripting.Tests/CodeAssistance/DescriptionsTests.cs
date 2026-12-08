@@ -63,6 +63,10 @@ public class DescriptionsTests
         ("Economy", "maintenance_cost", "What the city pays every month to keep its buildings standing."),
         ("Economy", "utility_import_price", "Money paid for each unit of utility bought from outside."),
         ("Economy", "utility_export_price", "Money received for each unit of utility sold."),
+        // Spec 050 G4: the three export prices.
+        ("Economy", "basic_export_price", "Money the city gets for each basic good sold to other cities."),
+        ("Economy", "intermediate_export_price", "Money the city gets for each processed good sold to other cities."),
+        ("Economy", "high_tech_export_price", "Money the city gets for each high-tech product sold to other cities."),
         ("Economy", "set_tax_rate", "Sets a tax rate, 0 to 100, for one TaxType. Example: Economy.set_tax_rate(TaxType.HOUSING, 8)"),
         ("Economy", "set_budget", "Puts extra money, 0 or more, into a service. Example: Economy.set_budget(ServiceType.HEALTH, 250)"),
         ("Housing", "", "The houses where the people of the city live."),
@@ -79,20 +83,29 @@ public class DescriptionsTests
         ("Commercial", "building_count", "How many commercial buildings the city has."),
         ("Commercial", "jobs", "How many people have a job in commercial buildings."),
         ("Commercial", "revenue", "The money the shops made last month from what they sold."),
-        ("Commercial", "stock", "How many items the shops have in store, waiting to be sold."),
+        ("Commercial", "stock", "Goods of every kind in the shops."), // restated by spec 050 (G4)
         ("Commercial", "build_cost", "What one more commercial building costs. Commercial.expand() needs at least this much in Economy.budget."),
         ("Commercial", "expand", "Builds one more commercial building for its build_cost. Gives back false when the budget is too small."),
         ("Commercial", "contract", "Removes one commercial building. Gives back false and changes nothing when there are none left."),
+        ("Commercial", "stock_of", "Goods of the given kind in the shops."), // spec 050 (G4)
+        ("Commercial", "sold", "Goods of the given kind the shops sold last month."), // spec 050 (G4)
         ("Industry", "", "Industry buildings, which produce goods and give people jobs."),
-        ("Industry", "demand", "How much the city wants new industry, 0 to 100. High when people have no job or shops run out of goods."),
+        ("Industry", "demand", "Demand for basic workshops, from 0 to 100."), // restated by spec 050 (G4)
         ("Industry", "capacity", "How hard industry works, as a percentage. It follows the utility supply."), // restated by spec 044 (table C)
-        ("Industry", "building_count", "How many industry buildings the city has."),
-        ("Industry", "production", "How many items industry made last month."),
+        ("Industry", "building_count", "Workshops of every kind."), // restated by spec 050 (G4)
+        ("Industry", "production", "Goods of every kind made last month."), // restated by spec 050 (G4)
         ("Industry", "jobs", "How many people have a job in industry."),
         ("Industry", "revenue", "The money industry made last month: its workers' output plus the goods sold to other cities."),
         ("Industry", "build_cost", "What one more industry building costs. Industry.expand() needs at least this much in Economy.budget."),
-        ("Industry", "expand", "Builds one more industry building for its build_cost. Gives back false when the budget is too small."),
-        ("Industry", "contract", "Removes one industry building. Gives back false and changes nothing when there are none left."),
+        ("Industry", "expand", "Builds one more workshop of the given kind (basic if you give none). Returns false if the city cannot pay its cost."), // restated by spec 050 (G4)
+        ("Industry", "contract", "Removes one workshop of the given kind (basic if you give none). No money back."), // restated by spec 050 (G4)
+        // Spec 050 G4: the six readings.
+        ("Industry", "buildings", "Workshops of the given kind."),
+        ("Industry", "workers", "People working in workshops of the given kind."),
+        ("Industry", "output", "Goods of the given kind made last month."),
+        ("Industry", "exported", "Goods of the given kind sold to other cities last month: what the city did not use or store."),
+        ("Industry", "tier_demand", "Demand for workshops of the given kind, from 0 to 100."),
+        ("Industry", "cost", "What one workshop of the given kind costs to build."),
         ("Health", "", "Hospitals and the staff who take care of sick people."),
         ("Health", "demand", "The percentage of people who fell ill this month."),
         ("Health", "capacity", "How hard health care works, as a percentage. It follows the utility supply of essential buildings, served first."), // spec 040 G6

@@ -19,7 +19,7 @@ public class EnumCodeAssistTests
     private const string TaxMembers = "EnumMember: HOUSING COMMERCIAL INDUSTRY OFFICE";
     // Spec 033 D3: ZoneType is offered wherever TaxType and ServiceType are.
     // Spec 035 F4: and SurplusMode. Spec 043 E4: and EducationLevel.
-    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType"; // restated by spec 045 (E3): and TransportMode; restated by spec 046 (E3): and LeisureType
+    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType IndustryTier"; // restated by spec 045 (E3): and TransportMode; restated by spec 046 (E3): and LeisureType; restated by spec 050 (G3): and IndustryTier
     // Spec 025 K1: Function wait_month is suggested wherever print is.
     private const string ValueStart = "Keyword: true false null not; Function: print wait_month";
 
@@ -207,7 +207,7 @@ public class EnumCodeAssistTests
         var enums = result.Where(suggestion => suggestion.Kind == SuggestionKind.Enum).ToArray();
         Assert.True(
             // Spec 033 D3: and ZoneType. Restated by spec 043 (E4): and EducationLevel.
-            enums.Select(suggestion => suggestion.Name).Order(StringComparer.Ordinal).SequenceEqual(["EducationLevel", "LeisureType", "ServiceType", "SurplusMode", "TaxType", "TransportMode", "ZoneType"]), // restated by spec 045 (E3): and TransportMode; restated by spec 046 (E3): and LeisureType
+            enums.Select(suggestion => suggestion.Name).Order(StringComparer.Ordinal).SequenceEqual(["EducationLevel", "IndustryTier", "LeisureType", "ServiceType", "SurplusMode", "TaxType", "TransportMode", "ZoneType"]), // restated by spec 045 (E3): and TransportMode; restated by spec 046 (E3): and LeisureType; restated by spec 050 (G3): and IndustryTier
             $"Suggest in {fileName} = {Show(marked)}: expected Enum {{EducationLevel, ServiceType, SurplusMode, TaxType, ZoneType}}, got {Show(result)}");
         foreach (var suggestion in enums)
         {

@@ -14,7 +14,7 @@ public class NaturalEventsCodeAssistTests
 {
     private const string ValueStart = "Keyword: true false null not; Function: print wait_month";
 
-    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType";
+    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType IndustryTier"; // restated by spec 050 (G3): and IndustryTier
 
     /// <summary>AC-1's six variables, and no method.</summary>
     private const string EventsMembers =

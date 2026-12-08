@@ -91,8 +91,9 @@ public class UtilitiesModuleAndEnumTests
     {
         var economy = CityModules.All.Single(module => module.Name == "Economy");
 
-        Assert.Equal(["maintenance_cost", "utility_import_price", "utility_export_price"], economy.Variables.TakeLast(3).ToArray());
-        Assert.Equal(12, economy.Variables.Count); // restated by spec 039 (D1): office_tax_rate
+        // Restated by spec 050 (AC-1): the three export prices follow the two utility prices.
+        Assert.Equal(["maintenance_cost", "utility_import_price", "utility_export_price"], economy.Variables.SkipLast(3).TakeLast(3).ToArray());
+        Assert.Equal(15, economy.Variables.Count); // restated by spec 039 (D1): office_tax_rate; restated by spec 050 (AC-1): 15
     }
 
     // ---- AC-2 ----
@@ -103,7 +104,7 @@ public class UtilitiesModuleAndEnumTests
     {
         var all = BuiltinEnums.All;
 
-        Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode", "EducationLevel", "TransportMode", "LeisureType"], all.Select(info => info.Name).ToArray()); // restated by spec 045 (B2): TransportMode sixth; restated by spec 046 (B2): LeisureType seventh
+        Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode", "EducationLevel", "TransportMode", "LeisureType", "IndustryTier"], all.Select(info => info.Name).ToArray()); // restated by spec 050 (A1, Contract): IndustryTier last; // restated by spec 045 (B2): TransportMode sixth; restated by spec 046 (B2): LeisureType seventh
         Assert.Equal(["WASTE", "SELL"], all[3].Members.ToArray());
     }
 

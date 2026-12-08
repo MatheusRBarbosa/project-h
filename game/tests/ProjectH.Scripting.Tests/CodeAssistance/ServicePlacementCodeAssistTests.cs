@@ -82,11 +82,19 @@ public class ServicePlacementCodeAssistTests
     /// <summary>A1, "Out of scope": houses, shops, workshops and offices keep the fill order: their expand takes no cell.</summary>
     [Theory]
     [InlineData("Housing")]
-    [InlineData("Commercial")]
-    [InlineData("Industry")]
     [InlineData("Offices")]
     public void AC19_houses_shops_workshops_and_offices_still_take_no_cell(string module)
         => Assert.Equal(["expand []", "contract []"], MethodsOf(module));
+
+    /// <summary>Restated by spec 050 (AC-1): shops still take no cell; Commercial gains stock_of(tier) and sold(tier) after them.</summary>
+    [Fact]
+    public void AC19_shops_still_take_no_cell()
+        => Assert.Equal(["expand []", "contract []", "stock_of [tier]", "sold [tier]"], MethodsOf("Commercial"));
+
+    /// <summary>Restated by spec 050 (A2, G3): workshops still take no cell; Industry's expand and contract take an optional tier.</summary>
+    [Fact]
+    public void AC19_workshops_still_take_no_cell_their_expand_and_contract_take_an_optional_tier()
+        => Assert.Equal(["expand [tier?]", "contract [tier?]"], MethodsOf("Industry").Take(2).ToArray());
 
     /// <summary>D1: only the A1 build methods have optional parameters; every other parameter is plain.</summary>
     [Fact]
@@ -96,6 +104,7 @@ public class ServicePlacementCodeAssistTests
         [
             "Health.expand", "Utilities.build_plant", "Security.expand", "Security.build_prison", "Emergency.expand",
             "Education.build_school", "Environment.expand", "Tourism.expand", "Tourism.build_hotel",
+            "Industry.expand", "Industry.contract", // restated by spec 050 (A2, G3): the optional tier
         ];
         var optional = CityModules.All
             .SelectMany(module => module.Methods.Where(method => method.Parameters.Any(parameter => parameter.EndsWith('?'))).Select(method => $"{module.Name}.{method.Name}"))

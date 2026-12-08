@@ -95,7 +95,7 @@ public class EconomyVariablesTests
     {
         // D1
         { "Population", "employment_rate", "The percentage of people who have a job." },
-        { "Commercial", "stock", "How many items the shops have in store, waiting to be sold." },
+        { "Commercial", "stock", "Goods of every kind in the shops." }, // restated by spec 050 (G4)
         { "Industry", "revenue", "The money industry made last month: its workers' output plus the goods sold to other cities." },
         // D2. Spec 035 F5 (AC-24) replaces the income and expenses texts.
         { "Economy", "income", "The money that came into the city last month, from taxes, utility sold and tourists." }, // restated by spec 048 (D5)
@@ -106,9 +106,9 @@ public class EconomyVariablesTests
         { "Commercial", "demand", "How much the city wants new shops, 0 to 100. High when shops cannot serve everyone or have no room for goods." },
         { "Commercial", "capacity", "How hard the shops work, as a percentage. It follows the utility supply." }, // restated by spec 044 (table C)
         { "Commercial", "revenue", "The money the shops made last month from what they sold." },
-        { "Industry", "demand", "How much the city wants new industry, 0 to 100. High when people have no job or shops run out of goods." },
+        { "Industry", "demand", "Demand for basic workshops, from 0 to 100." }, // restated by spec 050 (G4)
         { "Industry", "capacity", "How hard industry works, as a percentage. It follows the utility supply." }, // restated by spec 044 (table C)
-        { "Industry", "production", "How many items industry made last month." },
+        { "Industry", "production", "Goods of every kind made last month." }, // restated by spec 050 (G4)
         // Restated by spec 040 (G6): Health.capacity follows the essential supply (D-114).
         { "Health", "capacity", "How hard health care works, as a percentage. It follows the utility supply of essential buildings, served first." },
     };
@@ -126,11 +126,11 @@ public class EconomyVariablesTests
 
     [Fact]
     public void AC18_after_Commercial_dot_suggestions_offer_stock()
-        => Suggests("Attribute: demand capacity building_count jobs revenue stock build_cost; Method: expand contract", "import Commercial\nCommercial.|");
+        => Suggests("Attribute: demand capacity building_count jobs revenue stock build_cost; Method: expand contract stock_of sold", "import Commercial\nCommercial.|"); // restated by spec 050 (AC-1)
 
     [Fact]
     public void AC18_after_Industry_dot_suggestions_offer_revenue()
-        => Suggests("Attribute: demand capacity building_count production jobs revenue build_cost; Method: expand contract", "import Industry\nIndustry.|");
+        => Suggests("Attribute: demand capacity building_count production jobs revenue build_cost; Method: expand contract buildings workers output exported tier_demand cost", "import Industry\nIndustry.|"); // restated by spec 050 (AC-1)
 
     [Theory]
     [InlineData("Population", "employment_rate")]

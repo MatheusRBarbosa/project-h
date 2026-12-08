@@ -41,11 +41,12 @@ public static class Utility
     public const double PerAttraction = 4;
     public const double PerHotel = 3;
 
-    /// <summary>D1 step 1: what the city's buildings use in a month. Spec 039 C2 adds the offices, spec 040 F2 the police stations and prisons, spec 041 F5 the fire stations, spec 043 D5 the schools, spec 047 B4 the cleaning stations, spec 048 B4 the attractions and hotels.</summary>
+    /// <summary>D1 step 1: what the city's buildings use in a month. Spec 039 C2 adds the offices, spec 040 F2 the police stations and prisons, spec 041 F5 the fire stations, spec 043 D5 the schools, spec 047 B4 the cleaning stations, spec 048 B4 the attractions and hotels, spec 050 F the intermediate and high-tech workshops.</summary>
     public static double Consumption(CityState city)
         => city.Housing.BuildingCount * PerHouse
             + city.Commercial.BuildingCount * PerShop
             + city.Industry.BuildingCount * PerWorkshop
+            + (city.Industry.IntermediateBuildingCount + city.Industry.HighTechBuildingCount) * PerWorkshop // restated by spec 050 (F): every tier uses a workshop's utility
             + city.Health.BuildingCount * PerHospital
             + city.Offices.BuildingCount * PerOffice // spec 039 C2
             + city.Security.BuildingCount * PerStation // spec 040 F2

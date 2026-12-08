@@ -199,7 +199,7 @@ public class EducationModuleTests
     {
         var all = BuiltinEnums.All;
 
-        Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode", "EducationLevel", "TransportMode", "LeisureType"], all.Select(info => info.Name).ToArray()); // restated by spec 045 (B2): TransportMode sixth; restated by spec 046 (B2): LeisureType seventh
+        Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode", "EducationLevel", "TransportMode", "LeisureType", "IndustryTier"], all.Select(info => info.Name).ToArray()); // restated by spec 050 (A1, Contract): IndustryTier last; // restated by spec 045 (B2): TransportMode sixth; restated by spec 046 (B2): LeisureType seventh
         Assert.Equal(["NONE", "BASIC", "MIDDLE", "ADVANCED"], all[4].Members.ToArray());
     }
 

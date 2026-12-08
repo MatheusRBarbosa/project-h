@@ -14,7 +14,7 @@ public class EnvironmentCodeAssistTests
 {
     private const string ValueStart = "Keyword: true false null not; Function: print wait_month";
 
-    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType";
+    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType IndustryTier"; // restated by spec 050 (G3): and IndustryTier
 
     /// <summary>AC-1's 12 members: 10 variables and 2 methods.</summary>
     private const string EnvironmentMembers =

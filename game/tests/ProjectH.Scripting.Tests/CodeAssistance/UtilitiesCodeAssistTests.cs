@@ -20,7 +20,7 @@ public class UtilitiesCodeAssistTests
         "plant_count plant_cost surplus_mode export_revenue; Method: build_plant remove_plant buy set_surplus";
 
     private const string SurplusMembers = "EnumMember: WASTE SELL";
-    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType"; // restated by spec 045 (E3): and TransportMode; restated by spec 046 (E3): and LeisureType
+    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType IndustryTier"; // restated by spec 045 (E3): and TransportMode; restated by spec 046 (E3): and LeisureType; restated by spec 050 (G3): and IndustryTier
 
     // ---- AC-23: import lines ----
 
@@ -117,12 +117,12 @@ public class UtilitiesCodeAssistTests
         }
     }
 
-    /// <summary>Restated by spec 039 (D1): office_tax_rate comes right after industry_tax_rate.</summary>
+    /// <summary>Restated by spec 039 (D1): office_tax_rate comes right after industry_tax_rate. Restated by spec 050 (AC-1): the three export prices last.</summary>
     [Fact]
-    public void AC23_after_Economy_dot_the_offers_are_exactly_its_11_variables_and_2_methods()
+    public void AC23_after_Economy_dot_the_offers_are_exactly_its_15_variables_and_2_methods()
         => Suggests(
             "Attribute: budget income expenses profit housing_tax_rate commercial_tax_rate industry_tax_rate office_tax_rate tax_revenue maintenance_cost " +
-            "utility_import_price utility_export_price; Method: set_tax_rate set_budget",
+            "utility_import_price utility_export_price basic_export_price intermediate_export_price high_tech_export_price; Method: set_tax_rate set_budget",
             "import Economy\nEconomy.|");
 
     // ---- AC-23: after SurplusMode. ----

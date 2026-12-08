@@ -26,7 +26,7 @@ public class SuggestionsTests
     /// </summary>
     // Spec 033 D3: ZoneType is offered wherever the enum names are.
     // Spec 035 F4: and SurplusMode.
-    private const string EnumNames = "; Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType"; // restated by spec 045 (E3): and TransportMode; restated by spec 046 (E3): and LeisureType
+    private const string EnumNames = "; Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType IndustryTier"; // restated by spec 045 (E3): and TransportMode; restated by spec 046 (E3): and LeisureType; restated by spec 050 (G3): and IndustryTier
 
     private static readonly (string Name, string Text)[] BankFile = [("Bank.ai", Assist.Bank)];
     private static readonly (string Name, string Text)[] BankAndTraffic = [("Bank.ai", Assist.Bank), ("Traffic.ai", Assist.Traffic)];

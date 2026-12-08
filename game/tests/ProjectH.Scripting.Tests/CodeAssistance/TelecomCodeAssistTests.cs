@@ -14,7 +14,7 @@ public class TelecomCodeAssistTests
 {
     private const string ValueStart = "Keyword: true false null not; Function: print wait_month";
 
-    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType"; // restated by spec 045 (E3): and TransportMode; restated by spec 046 (E3): and LeisureType
+    private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType IndustryTier"; // restated by spec 045 (E3): and TransportMode; restated by spec 046 (E3): and LeisureType; restated by spec 050 (G3): and IndustryTier
 
     private const string TelecomMembers =
         "Attribute: tower_count tower_cost tower_radius covered_houses coverage happiness_bonus; Method: expand contract build_tower remove_tower houses_in_range"; // restated by spec 056 (AC-20): houses_in_range

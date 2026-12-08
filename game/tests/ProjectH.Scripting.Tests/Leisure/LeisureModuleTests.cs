@@ -181,7 +181,7 @@ public class LeisureModuleTests
     {
         var all = BuiltinEnums.All;
 
-        Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode", "EducationLevel", "TransportMode", "LeisureType"], all.Select(info => info.Name).ToArray());
+        Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode", "EducationLevel", "TransportMode", "LeisureType", "IndustryTier"], all.Select(info => info.Name).ToArray()); // restated by spec 050 (A1, Contract): IndustryTier last;
         Assert.Equal(["PARK", "SPORTS_COURT", "PLAZA"], all[6].Members.ToArray());
     }
 

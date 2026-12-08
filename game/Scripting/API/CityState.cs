@@ -177,6 +177,19 @@ public sealed class EconomyState
     public double UtilityExportPrice { get; set; }
 
     /// <summary>
+    /// Spec 050 A5: money per basic good exported (Economy.basic_export_price). A city value, kept here so events can change
+    /// it later; every city, new CityState() included, starts it at Tuning.ExportPrice. Contract written by the qa-agent at
+    /// RED (plain value; its starting value is the game-agent's).
+    /// </summary>
+    public double BasicExportPrice { get; set; }
+
+    /// <summary>Spec 050 A5: money per intermediate good exported; starts at Tuning.IntermediateExportPrice. Contract written by the qa-agent at RED.</summary>
+    public double IntermediateExportPrice { get; set; }
+
+    /// <summary>Spec 050 A5: money per high-tech good exported; starts at Tuning.HighTechExportPrice. Contract written by the qa-agent at RED.</summary>
+    public double HighTechExportPrice { get; set; }
+
+    /// <summary>
     /// Spec 035 C2: sets both utility prices to the starting prices of the game's city (Tuning.UtilityImportPrice and
     /// Tuning.UtilityExportPrice). A new City node calls it; new CityState() keeps 0.
     /// </summary>
@@ -211,10 +224,30 @@ public sealed class CommercialState
 
     public double Revenue { get; set; }
 
-    /// <summary>Spec 016: items in the shops.</summary>
+    /// <summary>Spec 016: items in the shops. Spec 050: the basic goods in the shops (Commercial.stock is the total of the three tiers).</summary>
     public int Stock { get; set; }
+
+    /// <summary>Spec 050 D: intermediate goods in the shops (stock_of(IndustryTier.INTERMEDIATE)). Contract written by the qa-agent at RED.</summary>
+    public int IntermediateStock { get; set; }
+
+    /// <summary>Spec 050 D: high-tech goods in the shops (stock_of(IndustryTier.HIGH_TECH)). Contract written by the qa-agent at RED.</summary>
+    public int HighTechStock { get; set; }
+
+    /// <summary>Spec 050 D4: basic goods the shops sold at the last month step, tourists' included (sold(IndustryTier.BASIC)). Contract written by the qa-agent at RED.</summary>
+    public int SoldBasic { get; set; }
+
+    /// <summary>Spec 050 D4: intermediate goods sold at the last month step (sold(IndustryTier.INTERMEDIATE)). Contract written by the qa-agent at RED.</summary>
+    public int SoldIntermediate { get; set; }
+
+    /// <summary>Spec 050 D4: high-tech goods sold at the last month step (sold(IndustryTier.HIGH_TECH)). Contract written by the qa-agent at RED.</summary>
+    public int SoldHighTech { get; set; }
 }
 
+/// <summary>
+/// Spec 050 A6: Demand, BuildingCount, Production and Jobs are the basic tier's (today's workshops are basic workshops);
+/// Revenue is the total of the three tiers. The script variables building_count, jobs and production are the totals.
+/// The Intermediate* and HighTech* values and Exported: contract written by the qa-agent at RED (plain values).
+/// </summary>
 public sealed class IndustryState
 {
     public double Demand { get; set; }
@@ -227,8 +260,41 @@ public sealed class IndustryState
 
     public int Jobs { get; set; }
 
-    /// <summary>Spec 016: the money industry made last month.</summary>
+    /// <summary>Spec 016: the money industry made last month. Spec 050 D (M7): the total of the three tiers.</summary>
     public double Revenue { get; set; }
+
+    /// <summary>Spec 050 D2: basic goods exported at the last month step (exported(IndustryTier.BASIC)).</summary>
+    public double Exported { get; set; }
+
+    /// <summary>Spec 050: intermediate workshops (buildings(IndustryTier.INTERMEDIATE)).</summary>
+    public int IntermediateBuildingCount { get; set; }
+
+    /// <summary>Spec 050 B: people working in intermediate workshops (workers(IndustryTier.INTERMEDIATE)).</summary>
+    public int IntermediateJobs { get; set; }
+
+    /// <summary>Spec 050 C: intermediate goods made at the last month step (output(IndustryTier.INTERMEDIATE)).</summary>
+    public double IntermediateProduction { get; set; }
+
+    /// <summary>Spec 050 E: demand for intermediate workshops, 0 to 100 (tier_demand(IndustryTier.INTERMEDIATE)).</summary>
+    public double IntermediateDemand { get; set; }
+
+    /// <summary>Spec 050 D2: intermediate goods exported at the last month step (exported(IndustryTier.INTERMEDIATE)).</summary>
+    public double IntermediateExported { get; set; }
+
+    /// <summary>Spec 050: high-tech workshops (buildings(IndustryTier.HIGH_TECH)).</summary>
+    public int HighTechBuildingCount { get; set; }
+
+    /// <summary>Spec 050 B: people working in high-tech workshops (workers(IndustryTier.HIGH_TECH)).</summary>
+    public int HighTechJobs { get; set; }
+
+    /// <summary>Spec 050 C: high-tech goods made at the last month step (output(IndustryTier.HIGH_TECH)).</summary>
+    public double HighTechProduction { get; set; }
+
+    /// <summary>Spec 050 E: demand for high-tech workshops, 0 to 100 (tier_demand(IndustryTier.HIGH_TECH)).</summary>
+    public double HighTechDemand { get; set; }
+
+    /// <summary>Spec 050 D2: high-tech goods exported at the last month step (exported(IndustryTier.HIGH_TECH)).</summary>
+    public double HighTechExported { get; set; }
 }
 
 public sealed class HealthState

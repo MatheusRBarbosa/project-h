@@ -56,7 +56,8 @@ const MODULES: Array[String] = ["Population", "Economy", "Housing", "Commercial"
 const VARIABLES := {
 	"Population": ["count", "growth", "happiness", "employment_rate"],
 	"Economy": ["budget", "income", "expenses", "profit", "housing_tax_rate", "commercial_tax_rate", "industry_tax_rate",
-			"office_tax_rate", "tax_revenue", "maintenance_cost", "utility_import_price", "utility_export_price"],
+			"office_tax_rate", "tax_revenue", "maintenance_cost", "utility_import_price", "utility_export_price",
+			"basic_export_price", "intermediate_export_price", "high_tech_export_price"], # spec 050 A5
 	"Housing": ["demand", "capacity", "building_count", "availability", "build_cost"],
 	"Commercial": ["demand", "capacity", "building_count", "jobs", "revenue", "stock", "build_cost"],
 	"Industry": ["demand", "capacity", "building_count", "production", "jobs", "revenue", "build_cost"],
@@ -111,6 +112,10 @@ const TOURISM_NOT_ZERO_TEXTS := {"hotel_cost": "1500"}
 ## Spec 049 A2: the NaturalEvents values that are not 0 when every property of %City is 0: no earthquake, none forecast.
 const NATURAL_EVENTS_NOT_ZERO_TEXTS := {"earthquake": "false", "earthquake_forecast": "false"}
 
+## Spec 050 A5: the Economy values that are not 0 when every property of %City is 0: the three export prices, which no
+## inspector property holds.
+const ECONOMY_NOT_ZERO_TEXTS := {"basic_export_price": "50", "intermediate_export_price": "120", "high_tech_export_price": "300"}
+
 ## Spec 035 A2: the Utilities values that are not 0 when every property of %City is 0 and no month has passed.
 const UTILITIES_NOT_ZERO_TEXTS := {"plant_cost": "2000", "surplus_mode": "SurplusMode.WASTE", "self_supplied": "false"}
 
@@ -130,8 +135,9 @@ const PROPERTIES := {
 	"Housing": ["HousingDemand", "HousingCapacity", "HousingBuildingCount", "HousingAvailability"],
 	"Commercial": ["CommercialDemand", "CommercialCapacity", "CommercialBuildingCount", "CommercialJobs", "CommercialRevenue",
 			"CommercialStock"],
-	"Industry": ["IndustryDemand", "IndustryCapacity", "IndustryBuildingCount", "IndustryProduction", "IndustryJobs",
-			"IndustryRevenue"],
+	# Restated by spec 050 (G2): the two upper-tier counts right after IndustryBuildingCount.
+	"Industry": ["IndustryDemand", "IndustryCapacity", "IndustryBuildingCount", "IndustryIntermediateCount", "IndustryHighTechCount",
+			"IndustryProduction", "IndustryJobs", "IndustryRevenue"],
 	"Health": ["HealthDemand", "HealthCapacity", "HealthBuildingCount", "HealthStaffCount", "HealthWaitingTime",
 			"HealthUnattendedPatients", "HealthBudget", "HealthBaseCost", "HealthBaseSalary", "HealthRooms", "HealthTreatmentRate"],
 	"Utilities": ["UtilitiesPlantCount"],
@@ -156,7 +162,7 @@ const WHOLE: Array[String] = ["PopulationCount", "PopulationGrowth", "HousingBui
 		"OfficesBuildingCount", "OfficesJobs", "SecurityBuildingCount", "SecurityStaffCount", "SecurityPrisonCount",
 		"EmergencyBuildingCount", "EmergencyStaffCount", "EducationBasicSchools", "EducationMiddleSchools", "EducationAdvancedSchools",
 		"EducationBasicTeachers", "EducationMiddleTeachers", "EducationAdvancedTeachers", "EnvironmentStationCount",
-		"TourismAttractionCount", "TourismHotelCount"]
+		"TourismAttractionCount", "TourismHotelCount", "IndustryIntermediateCount", "IndustryHighTechCount"]
 
 ## The city of spec 006 AC-1, as the node's properties.
 const SPEC006_AC1_CITY := {
@@ -190,13 +196,16 @@ const SPEC006_AC1_CITY := {
 	"EnvironmentStationCount": 0,
 	# Spec 048: not in spec 006 AC-1's city either, so 0.
 	"TourismAttractionCount": 0, "TourismHotelCount": 0,
+	# Spec 050: not in spec 006 AC-1's city either, so 0.
+	"IndustryIntermediateCount": 0, "IndustryHighTechCount": 0,
 }
 
 ## CityModules.ReadText of each variable of the city of spec 006 AC-1, in the order of VARIABLES (the print form of
 ## spec 001 R4). profit = 900 - 650; operational_cost = 1000 + 14 x 50 + 200.
 const SPEC006_AC1_TEXTS := {
 	"Population": ["1200", "15", "72.5", "0"],
-	"Economy": ["5000", "900", "650", "250", "10", "12.5", "8", "0", "300", "120", "0", "0"],
+	# Spec 050 A5: the export prices are a new city's, 50, 120 and 300.
+	"Economy": ["5000", "900", "650", "250", "10", "12.5", "8", "0", "300", "120", "0", "0", "50", "120", "300"],
 	"Housing": ["40", "85", "30", "0", "500"],
 	"Commercial": ["25", "60", "12", "340", "410.5", "0", "1000"],
 	"Industry": ["18", "70", "6", "950", "210", "0", "1500"],
@@ -1676,6 +1685,8 @@ func _text_at_zero(module: String, variable: String) -> String:
 		return TRANSPORT_NOT_ZERO_TEXTS.get(variable, "0")
 	if module == "Environment" and ENVIRONMENT_NOT_ZERO_TEXTS.has(variable):
 		return ENVIRONMENT_NOT_ZERO_TEXTS[variable]
+	if module == "Economy" and ECONOMY_NOT_ZERO_TEXTS.has(variable):
+		return ECONOMY_NOT_ZERO_TEXTS[variable]
 	if module == "Tourism" and TOURISM_NOT_ZERO_TEXTS.has(variable):
 		return TOURISM_NOT_ZERO_TEXTS[variable]
 	if module == "NaturalEvents" and NATURAL_EVENTS_NOT_ZERO_TEXTS.has(variable):

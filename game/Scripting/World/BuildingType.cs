@@ -52,4 +52,13 @@ public enum BuildingType
 
     /// <summary>Spec 048 C1: a hotel, after attractions, on the first free cell (districts ignored). Contract written by the qa-agent at RED.</summary>
     Hotel,
+
+    /// <summary>
+    /// Spec 050 G1: an intermediate workshop, placed like a workshop (ZoneType.INDUSTRY), right after the basic workshops in
+    /// the grid's placing order. Contract written by the qa-agent at RED.
+    /// </summary>
+    IndustryIntermediate,
+
+    /// <summary>Spec 050 G1: a high-tech workshop, placed right after the intermediate workshops. Contract written by the qa-agent at RED.</summary>
+    IndustryHighTech,
 }

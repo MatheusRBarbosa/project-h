@@ -19,6 +19,11 @@ extends "res://tests/godot/checks.gd"
 ## AC-20 checks that set the city to 0) build a copy of the sandbox and use its %City and the editor inside it,
 ## %CodeEditor, reached through %CodeEditorWindow. The checks that do not touch the city still build the code editor on its own (spec 011 C4).
 ##
+## Restated by spec 050 (G2, G3, A5): the Industry group gains IndustryIntermediateCount and IndustryHighTechCount right
+## after IndustryBuildingCount; the Modules panel's Economy section gains the three export prices (a new city's 50, 120
+## and 300, which no inspector property holds), Commercial's stock_of(tier) and sold(tier), and Industry's methods become
+## expand(tier?), contract(tier?) and the six readings.
+##
 ## Restated by spec 049 (D2, AC-23; D1, AC-22): eighteen modules, NaturalEvents eighteenth, at the right of the sixth row of
 ## boxes and last in the Modules panel; the checks named after seventeen boxes or sections are renamed after eighteen.
 ##
@@ -64,8 +69,9 @@ const PROPERTIES := {
 	"Housing": ["HousingDemand", "HousingCapacity", "HousingBuildingCount", "HousingAvailability"],
 	"Commercial": ["CommercialDemand", "CommercialCapacity", "CommercialBuildingCount", "CommercialJobs", "CommercialRevenue",
 			"CommercialStock"],
-	"Industry": ["IndustryDemand", "IndustryCapacity", "IndustryBuildingCount", "IndustryProduction", "IndustryJobs",
-			"IndustryRevenue"],
+	# Restated by spec 050 (G2): the two upper-tier counts right after IndustryBuildingCount.
+	"Industry": ["IndustryDemand", "IndustryCapacity", "IndustryBuildingCount", "IndustryIntermediateCount", "IndustryHighTechCount",
+			"IndustryProduction", "IndustryJobs", "IndustryRevenue"],
 	"Health": ["HealthDemand", "HealthCapacity", "HealthBuildingCount", "HealthStaffCount", "HealthWaitingTime",
 			"HealthUnattendedPatients", "HealthBudget", "HealthBaseCost", "HealthBaseSalary", "HealthRooms", "HealthTreatmentRate"],
 	"Utilities": ["UtilitiesPlantCount"],
@@ -94,7 +100,7 @@ const WHOLE: Array[String] = ["PopulationCount", "PopulationGrowth", "HousingBui
 		"OfficesBuildingCount", "OfficesJobs", "SecurityBuildingCount", "SecurityStaffCount", "SecurityPrisonCount",
 		"EmergencyBuildingCount", "EmergencyStaffCount", "EducationBasicSchools", "EducationMiddleSchools", "EducationAdvancedSchools",
 		"EducationBasicTeachers", "EducationMiddleTeachers", "EducationAdvancedTeachers", "EnvironmentStationCount",
-		"TourismAttractionCount", "TourismHotelCount"]
+		"TourismAttractionCount", "TourismHotelCount", "IndustryIntermediateCount", "IndustryHighTechCount"]
 
 ## N2: the `float` properties the inspector cannot set below 0. Spec 035 F1: the two utility prices, "not below 0 with no
 ## upper limit, like Health's base cost and base salary".
@@ -114,13 +120,19 @@ const SECTION_TEXTS := {
 	"Economy": ["budget", "0", "income", "0", "expenses", "0", "profit", "0", "housing_tax_rate", "0",
 			"commercial_tax_rate", "0", "industry_tax_rate", "0", "office_tax_rate", "0", "tax_revenue", "0", "maintenance_cost", "0",
 			"utility_import_price", "0", "utility_export_price", "0",
+			# Spec 050 A5, G3: the three export prices, which no inspector property holds: a new city's.
+			"basic_export_price", "50", "intermediate_export_price", "120", "high_tech_export_price", "300",
 			"set_tax_rate(module, rate)", "set_budget(module, amount)"],
 	"Housing": ["demand", "0", "capacity", "0", "building_count", "0", "availability", "0", "build_cost", "500", "expand()",
 			"contract()"],
 	"Commercial": ["demand", "0", "capacity", "0", "building_count", "0", "jobs", "0", "revenue", "0", "stock", "0",
-			"build_cost", "1000", "expand()", "contract()"],
+			"build_cost", "1000", "expand()", "contract()",
+			"stock_of(tier)", "sold(tier)"], # spec 050 G3
 	"Industry": ["demand", "0", "capacity", "0", "building_count", "0", "production", "0", "jobs", "0", "revenue", "0",
-			"build_cost", "1500", "expand()", "contract()"],
+			"build_cost", "1500",
+			# Spec 050 G3: the tier parameter, optional on expand and contract.
+			"expand(tier?)", "contract(tier?)", "buildings(tier)", "workers(tier)", "output(tier)", "exported(tier)",
+			"tier_demand(tier)", "cost(tier)"],
 	"Health": ["demand", "0", "capacity", "0", "building_count", "0", "staff_count", "0", "waiting_time", "0",
 			"unattended_patients", "0", "budget", "0", "operational_cost", "0", "rooms", "0", "treatment_rate", "0",
 			"build_cost", "3000",
@@ -187,7 +199,7 @@ const SECTION_TEXTS := {
 ## spec 016, plus build_cost for Housing, Commercial, Industry and Health from spec 017, plus rooms and treatment_rate
 ## for Health from spec 018, plus availability for Housing from spec 019): the first 2 x that many labels of a section are name, value, name, value ...; the labels
 ## after them are methods.
-const VARIABLE_COUNT := {"Population": 4, "Economy": 12, "Housing": 5, "Commercial": 7, "Industry": 7, "Health": 11, "Administration": 1,
+const VARIABLE_COUNT := {"Population": 4, "Economy": 15, "Housing": 5, "Commercial": 7, "Industry": 7, "Health": 11, "Administration": 1,
 		"Utilities": 14, "Telecom": 6, "Offices": 6, "Security": 14, "Emergency": 12, "Education": 10,
 		"Transport": 9, "Leisure": 4, "Environment": 10, "Tourism": 16, "NaturalEvents": 6}
 
@@ -223,6 +235,8 @@ const SPEC006_AC1_CITY := {
 	"EnvironmentStationCount": 0,
 	# Spec 048: not in spec 006 AC-1's city either, so 0.
 	"TourismAttractionCount": 0, "TourismHotelCount": 0,
+	# Spec 050: not in spec 006 AC-1's city either, so 0.
+	"IndustryIntermediateCount": 0, "IndustryHighTechCount": 0,
 }
 
 # Look values (spec 003's named colours and spec 007's table).

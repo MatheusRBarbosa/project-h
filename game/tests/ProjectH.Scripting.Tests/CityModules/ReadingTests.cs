@@ -110,15 +110,25 @@ public class ReadingTests
         var city = new CityState();
         var problems = new List<string>();
 
+        // Restated by spec 050 (A5): "Every city, new CityState() included, starts them at ExportPrice, IntermediateExportPrice
+        // and HighTechExportPrice": the three export prices are the settable values that are not 0.
+        var starting = new Dictionary<string, double>
+        {
+            ["Economy.BasicExportPrice"] = 50,
+            ["Economy.IntermediateExportPrice"] = 120,
+            ["Economy.HighTechExportPrice"] = 300,
+        };
+
         foreach (var module in City.Modules)
         {
             var moduleObject = City.Module(city, module);
             foreach (var property in City.PropertiesOf(moduleObject).Where(property => property.SetMethod?.IsPublic == true))
             {
                 var value = Convert.ToDouble(property.GetValue(moduleObject), System.Globalization.CultureInfo.InvariantCulture);
-                if (value != 0)
+                var expected = starting.GetValueOrDefault($"{module}.{property.Name}");
+                if (value != expected)
                 {
-                    problems.Add($"new CityState().{module}.{property.Name} is {value}, expected 0.");
+                    problems.Add($"new CityState().{module}.{property.Name} is {value}, expected {expected}.");
                 }
             }
         }
@@ -137,6 +147,8 @@ public class ReadingTests
         // Utilities values are on CityState.Utilities, a module object of its own (tested in Utilities/).
         // Spec 039 (D1, Contract) adds Economy.OfficeTaxRate, 0 in a new CityState. Its Offices values are on
         // CityState.Offices, a module object of its own (tested in Offices/).
+        // Spec 050 (Contract) adds Economy's three export prices (A5), Commercial's IntermediateStock, HighTechStock, SoldBasic,
+        // SoldIntermediate and SoldHighTech, and Industry's Exported and the five values of each upper tier.
         var expected = new[]
         {
             "Population.Count", "Population.Growth", "Population.Happiness", "Population.EmploymentRate",
@@ -150,6 +162,11 @@ public class ReadingTests
             "Health.UnattendedPatients", "Health.Budget", "Health.BaseCost", "Health.BaseSalary",
             "Health.Rooms", "Health.TreatmentRate",
             "Housing.Availability",
+            "Economy.BasicExportPrice", "Economy.IntermediateExportPrice", "Economy.HighTechExportPrice",
+            "Commercial.IntermediateStock", "Commercial.HighTechStock", "Commercial.SoldBasic", "Commercial.SoldIntermediate", "Commercial.SoldHighTech",
+            "Industry.Exported",
+            "Industry.IntermediateBuildingCount", "Industry.IntermediateJobs", "Industry.IntermediateProduction", "Industry.IntermediateDemand", "Industry.IntermediateExported",
+            "Industry.HighTechBuildingCount", "Industry.HighTechJobs", "Industry.HighTechProduction", "Industry.HighTechDemand", "Industry.HighTechExported",
         };
 
         var city = new CityState();

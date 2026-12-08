@@ -685,6 +685,11 @@ public class BuiltinEnumsListTests
         ("LeisureType", "PARK", "A green park. Every kind of place costs, reaches and gives the same; only its look differs."),
         ("LeisureType", "SPORTS_COURT", "An open sports court. Every kind of place costs, reaches and gives the same; only its look differs."),
         ("LeisureType", "PLAZA", "A small paved plaza. Every kind of place costs, reaches and gives the same; only its look differs."),
+        // Spec 050 G4: the eighth built-in enum, IndustryTier (A1).
+        ("IndustryTier", "", "The three kinds of industry. Each one needs the goods of the one below."),
+        ("IndustryTier", "BASIC", "Basic industry: raw goods such as grain, ore and wood. Anyone can work there."),
+        ("IndustryTier", "INTERMEDIATE", "Processing industry: turns basic goods into processed goods. Needs workers who finished at least high school."),
+        ("IndustryTier", "HIGH_TECH", "High-tech industry: turns processed goods into high-value products. Needs workers who finished university."),
     ];
 
     /// <summary>N7 "Changed" (CityModules.Describe). The same texts are in DescriptionsTests.TableD.</summary>
@@ -728,7 +733,7 @@ public class BuiltinEnumsListTests
 
         Assert.NotNull(all);
         // Restated by spec 035 (B1): SurplusMode comes fourth. Restated by spec 043 (A1): EducationLevel fifth.
-        Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode", "EducationLevel", "TransportMode", "LeisureType"], all.Select(info => info.Name).ToArray()); // restated by spec 045 (B2): TransportMode sixth; restated by spec 046 (B2): LeisureType seventh
+        Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode", "EducationLevel", "TransportMode", "LeisureType", "IndustryTier"], all.Select(info => info.Name).ToArray()); // restated by spec 050 (A1, Contract): IndustryTier last; // restated by spec 045 (B2): TransportMode sixth; restated by spec 046 (B2): LeisureType seventh
         // Restated by spec 039 (E1, E2): TaxType and ZoneType end with OFFICE.
         Assert.Equal(["HOUSING", "COMMERCIAL", "INDUSTRY", "OFFICE"], all[0].Members.ToArray());
         Assert.Equal(["HEALTH"], all[1].Members.ToArray());
@@ -737,6 +742,7 @@ public class BuiltinEnumsListTests
         Assert.Equal(["NONE", "BASIC", "MIDDLE", "ADVANCED"], all[4].Members.ToArray());
         Assert.Equal(["BUS", "METRO"], all[5].Members.ToArray()); // spec 045 (B2)
         Assert.Equal(["PARK", "SPORTS_COURT", "PLAZA"], all[6].Members.ToArray()); // spec 046 (B2)
+        Assert.Equal(["BASIC", "INTERMEDIATE", "HIGH_TECH"], all[7].Members.ToArray()); // spec 050 (A1)
     }
 
     [Fact]

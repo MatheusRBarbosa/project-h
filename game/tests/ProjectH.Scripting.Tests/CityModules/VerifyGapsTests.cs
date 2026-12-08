@@ -53,7 +53,7 @@ public class CityVerifyGapsTests
     [
         ["Housing", "expand"], ["Housing", "contract"],
         ["Commercial", "expand"], ["Commercial", "contract"],
-        ["Industry", "expand"], ["Industry", "contract"],
+        // Restated by spec 050 (A2): Industry's expand and contract take an optional tier, so (1) is the wrong-tier error below.
         ["Health", "expand"], ["Health", "contract"], ["Health", "hire_staff"], ["Health", "fire_staff"],
     ];
 
@@ -76,6 +76,32 @@ public class CityVerifyGapsTests
                 city.Industry.BuildingCount = 5;
                 city.Health.BuildingCount = 5;
                 city.Health.StaffCount = 5;
+            },
+            Afterwards = [],
+        });
+    }
+
+    /// <summary>
+    /// Restated by spec 050 (A2): "An argument that is not an IndustryTier is a Runtime error at the method name that lists
+    /// BASIC, INTERMEDIATE, HIGH_TECH, and nothing changes" - Industry.expand(1) and contract(1) no longer give the
+    /// "takes no argument" error of M5.
+    /// </summary>
+    [Theory]
+    [InlineData("expand")]
+    [InlineData("contract")]
+    public void M5_Industry_expand_and_contract_refuse_a_number_with_the_tier_error_and_change_nothing(string method)
+    {
+        var line2 = $"Industry.{method}(1)";
+        Check(new CityFailingProgram($"006 verify M5 {line2} (spec 050)", [MainAi(Script.Joined("import Industry", line2))])
+        {
+            Kind = ScriptErrorKind.Runtime,
+            Line = 2,
+            Column = 10,
+            MessageContains = ["BASIC", "INTERMEDIATE", "HIGH_TECH"],
+            City = city =>
+            {
+                city.Industry.BuildingCount = 5;
+                city.Economy.Budget = 10000;
             },
             Afterwards = [],
         });

@@ -42,7 +42,7 @@ public class CleaningStationPlacementTests
     {
         var names = Enum.GetNames<BuildingType>();
 
-        Assert.Equal(["Plaza", "CleaningStation", "Attraction"], names[^4..^1]);
+        Assert.Equal(["Plaza", "CleaningStation", "Attraction"], names[^6..^3]); // restated by spec 050 (Contract): IndustryIntermediate and IndustryHighTech come last
     }
 
     // ---- C1 / AC-12: the cell ----
