@@ -85,6 +85,7 @@ const TRANSPORT_CHECKS: Array[String] = [
 	"AC34_A_and_B_follow_their_centre_lines_side_by_side_on_their_shared_edge",
 	"AC34_the_points_of_the_criterion_lie_in_A_or_B_as_it_says",
 	"AC34_A_lies_at_0_06_B_at_0_065_and_no_point_of_either_is_drawn_twice",
+	"D2_a_line_that_goes_over_an_edge_twice_counts_once_there_and_is_drawn_once",
 	"AC35_the_metro_station_stands_on_corner_4_0_not_turned",
 	"AC35_the_shelter_beside_it_stands_at_67_25_0_minus4_turned_90_degrees_at_scale_1_with_nothing_inside_it_moved",
 	"AC35_Azuls_stop_on_4_3_alone_on_its_corner_stands_on_it_not_turned",
@@ -92,6 +93,9 @@ const TRANSPORT_CHECKS: Array[String] = [
 	"AC35_a_last_stop_reached_from_minus_X_puts_the_shelter_at_64_0_minus12_75_not_turned",
 	"AC35_a_line_with_the_single_stop_puts_the_shelter_at_76_0_minus12_75_not_turned",
 	"AC35_Rosa_created_first_decides_and_the_shelter_stands_at_67_25_0_minus16_turned_90_degrees",
+	"D1_a_last_stop_reached_along_Z_puts_the_shelter_back_along_its_last_edge_at_67_25_0_minus16_turned_90",
+	"D1_a_middle_stop_heads_toward_its_next_stop_not_its_previous_one",
+	"D1_a_first_stop_heading_minus_X_puts_the_shelter_at_64_0_minus12_75_not_turned",
 	"AC36_a_line_with_one_stop_raises_nobody_so_Y_lies_at_0_06",
 	"AC36_P_and_Q_cross_at_10_110_each_centred_on_its_edges_at_0_065_and_0_07",
 	"AC36_after_remove_line_Y_P_and_Q_lie_at_0_06_and_0_065",
@@ -390,6 +394,33 @@ func AC34_A_lies_at_0_06_B_at_0_065_and_no_point_of_either_is_drawn_twice() -> v
 	_expect_drawn_once(_triangles_of_strip(overlay, PALETTE[1]), "AC-34, B's strip")
 
 
+# --- Added at VERIFY: D2, an edge the path goes over twice -------------------------------------------------
+
+## A has stops (0, 2), (2, 2), (1, 2): its path (0, 2), (1, 2), (2, 2), (1, 2) goes over the edge (1, 2)-(2, 2) twice and
+## turns back on (2, 2). B, created after it, has stops (1, 2) and (2, 2). D2: "A line counts once per edge, even when its
+## path goes over it twice", so that edge holds n = 2 lines: A at z = 29, B at z = 31. "Each of its points is drawn exactly
+## once ... on an edge the path goes over twice."
+const D2_TWICE_A_CENTRE: Array[Vector2] = [Vector2(-10, 30), Vector2(10, 30), Vector2(10, 29), Vector2(30, 29), Vector2(30, 29), Vector2(10, 29)]
+const D2_TWICE_B_CENTRE: Array[Vector2] = [Vector2(10, 31), Vector2(30, 31)]
+
+
+func D2_a_line_that_goes_over_an_edge_twice_counts_once_there_and_is_drawn_once() -> void:
+	var stage := open_city_stage()
+	if _transport_overlay(stage) == null:
+		return
+	var program := "import Transport\n" + _line_program("A", "BUS", [Vector2i(0, 2), Vector2i(2, 2), Vector2i(1, 2)]) \
+			+ _line_program("B", "BUS", [Vector2i(1, 2), Vector2i(2, 2)])
+	if not _run_quiet(stage, program, "D2 twice"):
+		return
+	var overlay := _transport_overlay(stage)
+	_expect_strip(overlay, PALETTE[0], 0.06, D2_TWICE_A_CENTRE, "D2, A's strip over the edge it goes over twice")
+	_expect_strip(overlay, PALETTE[1], 0.065, D2_TWICE_B_CENTRE, "D2, B's strip beside it")
+	_expect_drawn_once(_triangles_of_strip(overlay, PALETTE[0]), "D2, A's strip")
+	var strips := _strips_by_name(overlay, {"A": PALETTE[0], "B": PALETTE[1]})
+	_expect_only_in(strips, Vector2(20, 28.2), "A", "D2, (20, 28.2)")
+	_expect_only_in(strips, Vector2(20, 31.8), "B", "D2, (20, 31.8)")
+
+
 # --- AC-35: the shelter beside a station ----------------------------------------------------------------
 
 ## Corner (4, 0) is (70, -10).
@@ -455,6 +486,35 @@ func AC35_Rosa_created_first_decides_and_the_shelter_stands_at_67_25_0_minus16_t
 	var overlay := _transport_overlay(stage)
 	_expect_model(overlay, BUS_STOP, Vector3(67.25, 0, -16), 90.0, "AC-35, the shelter on (4, 0), decided by Rosa")
 	expect_eq(_models_near(overlay, BUS_STOP, CORNER_4_0, 10.0).size(), 1, "Bus stop models within 10 m of corner (4, 0), shared by Rosa and Azul")
+
+
+# --- Added at VERIFY: D1 "Which way", the cases AC-35 does not reach -------------------------------------------
+
+## Azul with stops (2, -2), then (4, 0), its last: the path runs along x on z = -2, then along z on x = 4, so its last edge
+## is (4, -1)-(4, 0) and d points from the corner back toward (4, -1): -Z. The node stands at (70, -10) + 6 x (0, -1) +
+## 2.75 x (-1, 0) = (67.25, -16), turned +90°.
+func D1_a_last_stop_reached_along_Z_puts_the_shelter_back_along_its_last_edge_at_67_25_0_minus16_turned_90() -> void:
+	var stage := _ran_ac35("Azul", [Vector2i(2, -2), Vector2i(4, 0)])
+	if stage == null:
+		return
+	_expect_model(_transport_overlay(stage), BUS_STOP, Vector3(67.25, 0, -16), 90.0, "D1, the shelter of Azul's last stop (4, 0), reached along +Z")
+
+
+## Azul with stops (4, 3), (4, 0), (2, 0): on (4, 0), its middle stop, d is along the first edge toward its next stop
+## (2, 0): -X. The node stands at (70, -10) + 6 x (-1, 0) + 2.75 x (0, -1) = (64, -12.75), not turned.
+func D1_a_middle_stop_heads_toward_its_next_stop_not_its_previous_one() -> void:
+	var stage := _ran_ac35("Azul", [Vector2i(4, 3), Vector2i(4, 0), Vector2i(2, 0)])
+	if stage == null:
+		return
+	_expect_model(_transport_overlay(stage), BUS_STOP, Vector3(64, 0, -12.75), 0.0, "D1, the shelter of Azul's middle stop (4, 0), heading -X")
+
+
+## Azul with stops (4, 0), (2, 0): d is -X, so the node stands at (64, -12.75), not turned.
+func D1_a_first_stop_heading_minus_X_puts_the_shelter_at_64_0_minus12_75_not_turned() -> void:
+	var stage := _ran_ac35("Azul", [Vector2i(4, 0), Vector2i(2, 0)])
+	if stage == null:
+		return
+	_expect_model(_transport_overlay(stage), BUS_STOP, Vector3(64, 0, -12.75), 0.0, "D1, the shelter of Azul's first stop (4, 0), heading -X")
 
 
 # --- AC-36: one height per strip -------------------------------------------------------------------------
