@@ -648,4 +648,16 @@ public static class Tuning
 
     /// <summary>Month steps in a row ending below DebtLimit that make the city fail (spec 068 A1).</summary>
     public const int DebtFailMonths = 6;
+
+    /// <summary>Percent chance per house per month that it catches fire by chance (spec 057, user).</summary>
+    public const double FireChancePerHouse = 0.5;
+
+    /// <summary>Percent chance per house per month while a city that has had a plant is short of utility (spec 057, D-118).</summary>
+    public const double FireChancePerHouseShortage = 1;
+
+    /// <summary>Utilities.supply below which a city that has had a plant is short, for chance fires (spec 057, D-122).</summary>
+    public const double FireShortageSupplyBelow = 50;
+
+    /// <summary>Upper limit of the chance fire draw; the limit itself means no fire (spec 057).</summary>
+    public const int FireDrawMax = 1_000_000;
 }

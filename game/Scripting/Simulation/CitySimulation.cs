@@ -435,6 +435,43 @@ public sealed class CitySimulation
         emergency.ClockStore = Math.Max(0, emergency.ClockStore - Tuning.EmergencyTick);
         emergency.MonthTicks++;
         Tick(city);
+        ChanceFire(city);
+    }
+
+    /// <summary>
+    /// Spec 057 A: at the end of a tick, with chance events on, one draw from 1 to FireDrawMax decides whether one of the
+    /// houses standing and not on fire catches fire; on a hit a second draw picks the k-th of them in grid order, which
+    /// catches fire as StartFire starts it (dispatch check included). No eligible house, no draw.
+    /// </summary>
+    private void ChanceFire(CityState city)
+    {
+        if (!city.ChanceEventsOn)
+        {
+            return;
+        }
+
+        var houses = city.Grid.Buildings
+            .Where(building => building.Type == BuildingType.Housing && !city.Emergency.HasIncidentOn(building.Cell.X, building.Cell.Z))
+            .ToArray();
+        if (houses.Length == 0)
+        {
+            return;
+        }
+
+        var utilities = city.Utilities;
+        var chance = utilities.SelfSupplied && utilities.Supply < Tuning.FireShortageSupplyBelow
+            ? Tuning.FireChancePerHouseShortage
+            : Tuning.FireChancePerHouse;
+        var threshold = Math.Round(
+            Math.Round(houses.Length * chance * Tuning.FireDrawMax / Percent / TicksPerMonth, 9),
+            MidpointRounding.AwayFromZero);
+        if (_random.Next(1, Tuning.FireDrawMax) > threshold)
+        {
+            return;
+        }
+
+        var house = houses[_random.Next(1, houses.Length) - 1];
+        StartFire(city, house.Cell.X, house.Cell.Z);
     }
 
     /// <summary>Spec 042 B, one emergency tick, in its order. With no incident it does nothing and draws nothing.</summary>
