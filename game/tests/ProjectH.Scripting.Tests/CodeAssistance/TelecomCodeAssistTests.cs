@@ -38,14 +38,14 @@ public class TelecomCodeAssistTests
 
     [Fact]
     public void AC28_import_lines_offer_every_module_Telecom_ninth() // restated by spec 039: Offices tenth
-        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure", "import |"); // spec 040: Security eleventh; spec 041: Emergency twelfth; restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure
+        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment", "import |"); // spec 040: Security eleventh; spec 041: Emergency twelfth; restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment
 
     [Fact]
     public void AC28_once_imported_Telecom_is_not_offered_again_on_an_import_line()
     {
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "Telecom" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Offices Security Emergency Education Transport Leisure", "import Telecom\nimport |"); // spec 040: Security; spec 041: Emergency; restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Offices Security Emergency Education Transport Leisure Environment", "import Telecom\nimport |"); // spec 040: Security; spec 041: Emergency; restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment
     }
 
     // ---- E3: where a name is typed ----

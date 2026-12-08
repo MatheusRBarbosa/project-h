@@ -157,7 +157,7 @@ public class EducationModuleTests
     [Fact]
     public void AC1_CityModules_All_lists_the_twelve_modules_as_before_then_Education()
         => Assert.Equal(
-            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure"], // restated by spec 045 (B1): Transport fourteenth; restated by spec 046 (B1): Leisure fifteenth
+            ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment"], // restated by spec 045 (B1): Transport fourteenth; restated by spec 046 (B1): Leisure fifteenth; restated by spec 047 (A1): Environment sixteenth
             CityModules.All.Select(module => module.Name).ToArray());
 
     [Fact]

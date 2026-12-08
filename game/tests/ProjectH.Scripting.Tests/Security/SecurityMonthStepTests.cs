@@ -207,8 +207,11 @@ public class SecurityMonthStepTests
         // half from 0: 39 (38.5 away from zero).
         // Restated by spec 046 (C2): no leisure either, so happiness 80 − 10 − 2 = 68; raw = 50 + 0.3 x 32 + 20 = 79.6, target
         // 80, half from 0: 40.
+        // Restated by spec 047 (its note for the qa-agent): 5000 people pollute the ground water (5000 x 0.04 = 200, target
+        // clamped to 100, half the gap: water quality 50), so sickness_bonus is 1 and 5000 x 2 % = 100 new patients wait:
+        // happiness 80 − 10 − 2 x 2 = 66; raw = 50 + 0.3 x 34 + 20 = 80.2, target 80, crime still 40.
         new Expect("5000 people, 1000 houses, no jobs, no hospital, after one Step")
-            .Number("Population.Happiness", city.Population.Happiness, 68)
+            .Number("Population.Happiness", city.Population.Happiness, 66)
             .Number("Security.Crime", city.Security.Crime, 40)
             .Check();
     }

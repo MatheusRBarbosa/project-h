@@ -43,4 +43,7 @@ public enum BuildingType
 
     /// <summary>Spec 046 A1: a plaza, on its chosen cell. Contract written by the qa-agent at RED.</summary>
     Plaza,
+
+    /// <summary>Spec 047 C1: a cleaning station, after universities, on the first free cell (districts ignored). Contract written by the qa-agent at RED.</summary>
+    CleaningStation,
 }

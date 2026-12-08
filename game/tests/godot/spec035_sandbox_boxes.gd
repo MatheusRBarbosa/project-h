@@ -23,13 +23,15 @@ extends "res://tests/godot/spec033_sandbox_boxes.gd"
 ## Restated by spec 045 (E2, AC-29, D-167): fourteen boxes; Transport is the fourteenth, in the middle of the fifth row.
 ## Restated by spec 046 (E2, AC-29, D-167): fifteen boxes; Leisure is the fifteenth, at the right of the fifth row, so the
 ## five rows are full. The checks named after fourteen boxes are renamed after fifteen.
+## Restated by spec 047 (D2, AC-14, D-167): sixteen boxes in six rows; Environment is the sixteenth, alone at the left of
+## the sixth row, and every row is a sixth of the height. The checks named after fifteen boxes are renamed after sixteen.
 
 const UTILITY_BOX_CHECKS: Array[String] = [
 	"AC22_at_1920_by_1080_Utilities_is_the_eighth_box_in_the_middle_of_the_third_row",
-	"AC22_at_1920_by_1080_all_fifteen_boxes_are_the_same_size",
+	"AC22_at_1920_by_1080_all_sixteen_boxes_are_the_same_size",
 	"AC22_at_1920_by_1080_every_box_shows_its_title_and_every_row_in_the_box_or_its_scroll_area",
 	"AC22_at_1152_by_648_Utilities_is_the_eighth_box_in_the_middle_of_the_third_row",
-	"AC22_at_1152_by_648_all_fifteen_boxes_are_the_same_size",
+	"AC22_at_1152_by_648_all_sixteen_boxes_are_the_same_size",
 	"AC22_at_1152_by_648_every_box_shows_its_title_and_every_row_in_the_box_or_its_scroll_area",
 ]
 
@@ -59,7 +61,7 @@ func AC22_at_1920_by_1080_Utilities_is_the_eighth_box_in_the_middle_of_the_third
 	await _expect_eighth_box(BIG)
 
 
-func AC22_at_1920_by_1080_all_fifteen_boxes_are_the_same_size() -> void:
+func AC22_at_1920_by_1080_all_sixteen_boxes_are_the_same_size() -> void:
 	await _expect_same_size(BIG)
 
 
@@ -71,7 +73,7 @@ func AC22_at_1152_by_648_Utilities_is_the_eighth_box_in_the_middle_of_the_third_
 	await _expect_eighth_box(SMALL)
 
 
-func AC22_at_1152_by_648_all_fifteen_boxes_are_the_same_size() -> void:
+func AC22_at_1152_by_648_all_sixteen_boxes_are_the_same_size() -> void:
 	await _expect_same_size(SMALL)
 
 
@@ -86,8 +88,8 @@ func _expect_eighth_box(window: Vector2i) -> void:
 	if sandbox == null:
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 15:
-		problem("In a %d x %d window: expected fifteen boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
+	if boxes.size() != 16:
+		problem("In a %d x %d window: expected sixteen boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
 		return
 	var labels := _labels_in(boxes[7])
 	expect_eq(labels[0].text if not labels.is_empty() else "(no visible label)", "Utilities", "The title of the eighth box")
@@ -102,8 +104,8 @@ func _expect_eighth_box(window: Vector2i) -> void:
 	_expect_near(eighth.position.y, seventh.position.y, "%s, top edge (the same row as the Administration box)" % what)
 	_expect_near(eighth.position.y - fifth.end.y, GAP, "%s, gap to the Industry box above it" % what)
 	_expect_near(eighth.size.y, first.size.y, "%s, height (as tall as the first box)" % what)
-	_expect_near(first.size.y, (area.size.y - TOP_BAND - 5 * GAP) / 5.0,
-			"In a %d x %d window, each box's height (a fifth of what the top band, the gaps and the bottom edge leave)" % [window.x, window.y])
+	_expect_near(first.size.y, (area.size.y - TOP_BAND - 6 * GAP) / 6.0,
+			"In a %d x %d window, each box's height (a sixth of what the top band, the gaps and the bottom edge leave)" % [window.x, window.y])
 
 
 func _expect_same_size(window: Vector2i) -> void:
@@ -111,8 +113,8 @@ func _expect_same_size(window: Vector2i) -> void:
 	if sandbox == null:
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 15:
-		problem("In a %d x %d window: expected fifteen boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
+	if boxes.size() != 16:
+		problem("In a %d x %d window: expected sixteen boxes under %%ModuleBoxes, found %d." % [window.x, window.y, boxes.size()])
 		return
 	var size := boxes[0].get_global_rect().size
 	for index in boxes.size():

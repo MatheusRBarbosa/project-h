@@ -23,27 +23,29 @@ extends "res://tests/godot/spec041_sandbox_boxes.gd"
 ## Like spec014_window_fit.gd, this script runs only its own checks (`_run_all` below).
 ##
 ##   ./game/tools/godot.sh --headless --path game --script res://tests/godot/spec043_sandbox_boxes.gd
+## Restated by spec 047 (D2, AC-14, D-167): sixteen boxes in six rows; Environment is the sixteenth, alone at the left of
+## the sixth row, and every row is a sixth of the height. The checks named after fifteen boxes are renamed after sixteen.
 
 ## The last variable of Education (spec 043 AC-1), its 10th row.
 const EDUCATION_LAST_ROW := "operational_cost"
 
 const EDUCATION_BOX_CHECKS: Array[String] = [
-	"AC26_at_1920_by_1080_fifteen_boxes_in_tree_order_Education_thirteenth_at_row_5_column_1",
-	"AC26_at_1920_by_1080_all_fifteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window",
+	"AC26_at_1920_by_1080_sixteen_boxes_in_tree_order_Education_thirteenth_at_row_5_column_1",
+	"AC26_at_1920_by_1080_all_sixteen_boxes_have_the_same_size_fill_the_G3a_area_in_six_rows_and_stay_inside_the_window",
 	"AC26_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC26_at_1920_by_1080_the_rows_of_every_box_are_4_units_apart",
 	"AC26_at_1920_by_1080_scrolled_to_its_end_Education_shows_operational_cost_fully_inside_its_scroll_area_and_the_title_at_the_top",
-	"AC26_at_1152_by_648_fifteen_boxes_in_tree_order_Education_thirteenth_at_row_5_column_1",
-	"AC26_at_1152_by_648_all_fifteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window",
+	"AC26_at_1152_by_648_sixteen_boxes_in_tree_order_Education_thirteenth_at_row_5_column_1",
+	"AC26_at_1152_by_648_all_sixteen_boxes_have_the_same_size_fill_the_G3a_area_in_six_rows_and_stay_inside_the_window",
 	"AC26_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
 	"AC26_at_1152_by_648_the_rows_of_every_box_are_4_units_apart",
 	"AC26_at_1152_by_648_scrolled_to_its_end_Education_shows_operational_cost_fully_inside_its_scroll_area_and_the_title_at_the_top",
-	"AC26_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_fifteen_boxes_ends_4_units_left_of_it",
-	"AC26_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_fifteen_boxes_ends_within_1_unit_of_the_edge",
-	"AC26_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_fifteen_boxes",
-	"AC26_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_fifteen_boxes_ends_4_units_left_of_it",
-	"AC26_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_fifteen_boxes_ends_within_1_unit_of_the_edge",
-	"AC26_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_fifteen_boxes",
+	"AC26_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_sixteen_boxes_ends_4_units_left_of_it",
+	"AC26_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_sixteen_boxes_ends_within_1_unit_of_the_edge",
+	"AC26_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_sixteen_boxes",
+	"AC26_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_sixteen_boxes_ends_4_units_left_of_it",
+	"AC26_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_sixteen_boxes_ends_within_1_unit_of_the_edge",
+	"AC26_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_sixteen_boxes",
 ]
 
 
@@ -68,11 +70,11 @@ func _run_all() -> void:
 	quit(1 if _failed > 0 else 0)
 
 
-func AC26_at_1920_by_1080_fifteen_boxes_in_tree_order_Education_thirteenth_at_row_5_column_1() -> void:
+func AC26_at_1920_by_1080_sixteen_boxes_in_tree_order_Education_thirteenth_at_row_5_column_1() -> void:
 	await _expect_thirteenth_box(BIG)
 
 
-func AC26_at_1920_by_1080_all_fifteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window() -> void:
+func AC26_at_1920_by_1080_all_sixteen_boxes_have_the_same_size_fill_the_G3a_area_in_six_rows_and_stay_inside_the_window() -> void:
 	await _expect_thirteen_then(BIG, "g3a")
 
 
@@ -88,11 +90,11 @@ func AC26_at_1920_by_1080_scrolled_to_its_end_Education_shows_operational_cost_f
 	await _expect_education_scrolled_to_its_end(BIG)
 
 
-func AC26_at_1152_by_648_fifteen_boxes_in_tree_order_Education_thirteenth_at_row_5_column_1() -> void:
+func AC26_at_1152_by_648_sixteen_boxes_in_tree_order_Education_thirteenth_at_row_5_column_1() -> void:
 	await _expect_thirteenth_box(SMALL)
 
 
-func AC26_at_1152_by_648_all_fifteen_boxes_have_the_same_size_fill_the_G3a_area_in_five_rows_and_stay_inside_the_window() -> void:
+func AC26_at_1152_by_648_all_sixteen_boxes_have_the_same_size_fill_the_G3a_area_in_six_rows_and_stay_inside_the_window() -> void:
 	await _expect_thirteen_then(SMALL, "g3a")
 
 
@@ -108,32 +110,32 @@ func AC26_at_1152_by_648_scrolled_to_its_end_Education_shows_operational_cost_fu
 	await _expect_education_scrolled_to_its_end(SMALL)
 
 
-func AC26_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_fifteen_boxes_ends_4_units_left_of_it() -> void:
+func AC26_AC33_at_1920_by_1080_where_a_scroll_bar_shows_every_value_of_the_sixteen_boxes_ends_4_units_left_of_it() -> void:
 	if await _thirteen_starting_boxes(BIG):
 		await _expect_values_clear_of_the_bar(BIG)
 
 
-func AC26_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_fifteen_boxes_ends_within_1_unit_of_the_edge() -> void:
+func AC26_AC33_at_1920_by_1080_where_no_scroll_bar_shows_every_value_of_the_sixteen_boxes_ends_within_1_unit_of_the_edge() -> void:
 	if await _thirteen_starting_boxes(BIG):
 		await _expect_values_at_the_edge(BIG)
 
 
-func AC26_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_fifteen_boxes() -> void:
+func AC26_AC33_at_1920_by_1080_every_value_of_the_starting_city_shows_in_full_in_the_sixteen_boxes() -> void:
 	if await _thirteen_starting_boxes(BIG):
 		await _expect_values_in_full(BIG)
 
 
-func AC26_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_fifteen_boxes_ends_4_units_left_of_it() -> void:
+func AC26_AC33_at_1152_by_648_where_a_scroll_bar_shows_every_value_of_the_sixteen_boxes_ends_4_units_left_of_it() -> void:
 	if await _thirteen_starting_boxes(SMALL):
 		await _expect_values_clear_of_the_bar(SMALL)
 
 
-func AC26_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_fifteen_boxes_ends_within_1_unit_of_the_edge() -> void:
+func AC26_AC33_at_1152_by_648_where_no_scroll_bar_shows_every_value_of_the_sixteen_boxes_ends_within_1_unit_of_the_edge() -> void:
 	if await _thirteen_starting_boxes(SMALL):
 		await _expect_values_at_the_edge(SMALL)
 
 
-func AC26_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_fifteen_boxes() -> void:
+func AC26_AC33_at_1152_by_648_every_value_of_the_starting_city_shows_in_full_in_the_sixteen_boxes() -> void:
 	if await _thirteen_starting_boxes(SMALL):
 		await _expect_values_in_full(SMALL)
 
@@ -147,18 +149,18 @@ func _expect_thirteenth_box(window: Vector2i) -> void:
 	if sandbox == null:
 		return
 	var boxes := _boxes(sandbox)
-	expect_eq(boxes.size(), 15, "In a %d x %d window, the boxes under %%ModuleBoxes" % [window.x, window.y])
-	if boxes.size() != 15:
+	expect_eq(boxes.size(), 16, "In a %d x %d window, the boxes under %%ModuleBoxes" % [window.x, window.y])
+	if boxes.size() != 16:
 		return
 	var titles: Array[String] = []
 	for box in boxes:
 		titles.append(_title_of(box))
 	expect_eq(titles, ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities",
-			"Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure"] as Array[String],
+			"Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment"] as Array[String],
 			"In a %d x %d window, the titles of the boxes in tree order" % [window.x, window.y])
 	var area := sandbox.get_global_rect()
 	var width := (area.size.x - 4 * GAP) / 3.0
-	var height := (area.size.y - TOP_BAND - 5 * GAP) / 5.0
+	var height := (area.size.y - TOP_BAND - 6 * GAP) / 6.0
 	var offices := boxes[9].get_global_rect()
 	var education := boxes[12].get_global_rect()
 	var what := "In a %d x %d window, the Education box" % [window.x, window.y]
@@ -166,7 +168,8 @@ func _expect_thirteenth_box(window: Vector2i) -> void:
 	_expect_near(education.position.x, offices.position.x, "%s, left edge (under the Offices box)" % what)
 	_expect_near(education.position.y - offices.end.y, GAP, "%s, gap to the Offices box above it" % what)
 	_expect_near(education.position.y - area.position.y, TOP_BAND + 4 * (height + GAP), "%s, top edge (row 5)" % what)
-	_expect_near(area.end.y - education.end.y, GAP, "%s, bottom edge (8 units above the sandbox's bottom edge)" % what)
+	# Restated by spec 047 (D2): a sixth row follows, so the box ends 8 units above its top.
+	_expect_near(area.position.y + TOP_BAND + 5 * (height + GAP) - education.end.y, GAP, "%s, bottom edge (8 units above the sixth row)" % what)
 	_expect_near(education.size.x, width, "%s, width" % what)
 	_expect_near(education.size.y, height, "%s, height" % what)
 	# Restated by spec 045: Transport takes the second cell of the fifth row. Restated by spec 046 (E2): Leisure takes the
@@ -184,7 +187,7 @@ func _expect_thirteenth_box(window: Vector2i) -> void:
 
 ## Spec 039's checks of G3a, G3b and G3d, run on the thirteen boxes (they fail, and say so, when there are not thirteen).
 func _expect_thirteen_then(window: Vector2i, which: String) -> void:
-	expect_eq(MODULES.size(), 15, "Setup: the modules the boxes follow (spec011's MODULES)")
+	expect_eq(MODULES.size(), 16, "Setup: the modules the boxes follow (spec011's MODULES)")
 	if which == "g3a":
 		await _expect_g3a(window)
 	elif which == "title":

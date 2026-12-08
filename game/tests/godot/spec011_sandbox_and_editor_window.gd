@@ -44,8 +44,9 @@ const TOGGLE_ACTION := "toggle_code_editor"
 ## Spec 043 B1, E3 adds Education thirteenth; E2 gives it seven inspector properties, EducationCapacity and the six counts.
 ## Spec 045 B1, E2 adds Transport fourteenth, with no inspector property (B7).
 ## Spec 046 B1, E2 adds Leisure fifteenth, with no inspector property (B6).
+## Spec 047 A1, D2 adds Environment sixteenth; C2 gives it one inspector property, EnvironmentStationCount.
 const MODULES: Array[String] = ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities",
-		"Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure"]
+		"Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment"]
 const VARIABLES := {
 	"Population": ["count", "growth", "happiness", "employment_rate"],
 	"Economy": ["budget", "income", "expenses", "profit", "housing_tax_rate", "commercial_tax_rate", "industry_tax_rate",
@@ -73,6 +74,9 @@ const VARIABLES := {
 			"covered_houses", "coverage", "happiness_bonus"],
 	# Spec 046 B1, B3: Leisure fifteenth.
 	"Leisure": ["building_count", "covered_houses", "coverage", "happiness_bonus"],
+	# Spec 047 A1, A3: Environment sixteenth.
+	"Environment": ["air_quality", "water_quality", "air_emissions", "water_emissions", "cleaning", "leisure_cleaning", "capacity",
+			"sickness_bonus", "building_count", "build_cost"],
 }
 
 ## Spec 040 A2: the Security values that are not 0 when every value of %City is 0: the prison cost (build_cost is below).
@@ -84,14 +88,19 @@ const TELECOM_NOT_ZERO_TEXTS := {"tower_cost": "800", "tower_radius": "5"}
 ## Spec 045 B4: the Transport values that are not 0 in a city with no line: the four constants.
 const TRANSPORT_NOT_ZERO_TEXTS := {"bus_stop_cost": "200", "metro_station_cost": "2000", "bus_stop_radius": "3", "metro_station_radius": "6"}
 
+## Spec 047 A3: the Environment values that are not 0 when every property of %City is 0: pollution is no property, so the
+## city is clean (build_cost is below).
+const ENVIRONMENT_NOT_ZERO_TEXTS := {"air_quality": "100", "water_quality": "100"}
+
 ## Spec 035 A2: the Utilities values that are not 0 when every property of %City is 0 and no month has passed.
 const UTILITIES_NOT_ZERO_TEXTS := {"plant_cost": "2000", "surplus_mode": "SurplusMode.WASTE", "self_supplied": "false"}
 
 ## Spec 017 B2, B5: build_cost is not a value of the city, so it shows the module's build cost even when every value of
 ## %City is 0.
 ## Spec 039 A2: and Offices' OfficeCost. Spec 040 A2: and Security's StationCost. Spec 041 A2: and Emergency's FireStationCost.
+## Spec 047 A3: and Environment's CleaningStationCost.
 const BUILD_COST_TEXTS := {"Housing": "500", "Commercial": "1000", "Industry": "1500", "Health": "3000", "Offices": "2500",
-		"Security": "2500", "Emergency": "2500"}
+		"Security": "2500", "Emergency": "2500", "Environment": "2500"}
 
 ## Spec 007 N2: the exported properties of %City, per module.
 const PROPERTIES := {
@@ -115,6 +124,8 @@ const PROPERTIES := {
 	# Spec 043 E2.
 	"Education": ["EducationCapacity", "EducationBasicSchools", "EducationMiddleSchools", "EducationAdvancedSchools",
 			"EducationBasicTeachers", "EducationMiddleTeachers", "EducationAdvancedTeachers"],
+	# Spec 047 C2.
+	"Environment": ["EnvironmentStationCount"],
 }
 
 ## The whole values of spec 006 M1 (and of specs 016, 018, 019, 035): `int`. Every other property is a `float`.
@@ -123,7 +134,7 @@ const WHOLE: Array[String] = ["PopulationCount", "PopulationGrowth", "HousingBui
 		"HealthUnattendedPatients", "CommercialStock", "HealthRooms", "HousingAvailability", "UtilitiesPlantCount",
 		"OfficesBuildingCount", "OfficesJobs", "SecurityBuildingCount", "SecurityStaffCount", "SecurityPrisonCount",
 		"EmergencyBuildingCount", "EmergencyStaffCount", "EducationBasicSchools", "EducationMiddleSchools", "EducationAdvancedSchools",
-		"EducationBasicTeachers", "EducationMiddleTeachers", "EducationAdvancedTeachers"]
+		"EducationBasicTeachers", "EducationMiddleTeachers", "EducationAdvancedTeachers", "EnvironmentStationCount"]
 
 ## The city of spec 006 AC-1, as the node's properties.
 const SPEC006_AC1_CITY := {
@@ -153,6 +164,8 @@ const SPEC006_AC1_CITY := {
 	# Spec 043: not in spec 006 AC-1's city either, so 0.
 	"EducationCapacity": 0.0, "EducationBasicSchools": 0, "EducationMiddleSchools": 0, "EducationAdvancedSchools": 0,
 	"EducationBasicTeachers": 0, "EducationMiddleTeachers": 0, "EducationAdvancedTeachers": 0,
+	# Spec 047: not in spec 006 AC-1's city either, so 0.
+	"EnvironmentStationCount": 0,
 }
 
 ## CityModules.ReadText of each variable of the city of spec 006 AC-1, in the order of VARIABLES (the print form of
@@ -182,6 +195,9 @@ const SPEC006_AC1_TEXTS := {
 	"Transport": ["0", "0", "200", "2000", "3", "6", "0", "0", "0"],
 	# Spec 046: no leisure place: every Leisure value is 0.
 	"Leisure": ["0", "0", "0", "0"],
+	# Spec 047: no station and no month step yet: the city is clean (A3); build_cost is the constant 2500. Its 6 workshops
+	# pollute only at a month step.
+	"Environment": ["100", "100", "0", "0", "0", "0", "0", "0", "0", "2500"],
 }
 
 ## AC-12: a value too long for its row, and its print form.
@@ -381,8 +397,9 @@ func AC5_after_the_run_the_housing_box_and_the_modules_panel_show_5_at_their_nex
 
 ## Restated by spec 033 (D2): seven boxes. Restated by spec 035 (F3): eight boxes. Restated by spec 037 (E2): nine.
 ## Restated by spec 039 (G3): ten. Restated by spec 040 (G4): eleven. Restated by spec 041 (G4): twelve. Restated by
-## spec 043 (E3): thirteen. Restated by spec 045 (E2): fourteen. Restated by spec 046 (E2): fifteen.
-func AC7_ModuleBoxes_has_exactly_fifteen_direct_children_each_a_PanelContainer() -> void:
+## spec 043 (E3): thirteen. Restated by spec 045 (E2): fourteen. Restated by spec 046 (E2): fifteen. Restated by spec 047
+## (D2): sixteen.
+func AC7_ModuleBoxes_has_exactly_sixteen_direct_children_each_a_PanelContainer() -> void:
 	var holder := _in_sandbox(open_sandbox(), "ModuleBoxes")
 	if holder == null:
 		return
@@ -391,10 +408,10 @@ func AC7_ModuleBoxes_has_exactly_fifteen_direct_children_each_a_PanelContainer()
 		kinds.append("%s (%s)" % [child.name, child.get_class()])
 		if not child is PanelContainer:
 			problem("%%ModuleBoxes has the direct child %s, a %s: every direct child is a box, a PanelContainer." % [child.name, child.get_class()])
-	expect_eq(holder.get_child_count(), 15, "Number of direct children of %%ModuleBoxes (%s)" % [kinds])
+	expect_eq(holder.get_child_count(), 16, "Number of direct children of %%ModuleBoxes (%s)" % [kinds])
 
 
-func AC7_fifteen_boxes_titled_like_the_modules_in_order() -> void:
+func AC7_sixteen_boxes_titled_like_the_modules_in_order() -> void:
 	var sandbox := open_sandbox()
 	if _in_sandbox(sandbox, "ModuleBoxes") == null:
 		return
@@ -613,15 +630,17 @@ func AC14_values_are_jetbrains_mono_regular_13_secondary_and_right_aligned() -> 
 ## share the height equally (a fifth of what the top band and the gaps leave).
 ## Restated by spec 045 (E2, AC-29, D-167): fourteen boxes, Transport beside Education in the middle of the fifth row.
 ## Restated by spec 046 (E2, AC-29, D-167): fifteen boxes, Leisure at the right of the fifth row, so five full rows.
-func AC15_B5_fifteen_equal_boxes_in_three_columns_and_five_rows_8px_apart_below_the_top_band() -> void:
+## Restated by spec 047 (D2, AC-14, D-167): sixteen boxes in six rows, Environment alone at the left of the sixth, which
+## ends 8 px above the bottom edge; the rows share the height equally (a sixth of what the top band and the gaps leave).
+func AC15_B5_sixteen_equal_boxes_in_three_columns_and_six_rows_8px_apart_below_the_top_band() -> void:
 	var sandbox := open_sandbox()
 	if sandbox == null or _in_sandbox(sandbox, "ModuleBoxes") == null:
 		return
 	if not _laid_out_at_default_size(sandbox):
 		return
 	var boxes := _boxes(sandbox)
-	if boxes.size() != 15:
-		problem("Expected fifteen boxes under %%ModuleBoxes, found %d." % boxes.size())
+	if boxes.size() != 16:
+		problem("Expected sixteen boxes under %%ModuleBoxes, found %d." % boxes.size())
 		return
 	var area := sandbox.get_global_rect()
 	var rects: Array[Rect2] = []
@@ -631,9 +650,9 @@ func AC15_B5_fifteen_equal_boxes_in_three_columns_and_five_rows_8px_apart_below_
 		rects.append(rect)
 	var size := rects[0].size
 	_expect_near(size.x, (area.size.x - 4 * GAP) / 3.0, "Box 1's width (a third of what the 8 px edges and gaps leave)")
-	_expect_near(size.y, (area.size.y - TOP_BAND - 5 * GAP) / 5.0,
-			"Box 1's height (a fifth of what the top band, the gaps and the bottom edge leave)")
-	for index in 15:
+	_expect_near(size.y, (area.size.y - TOP_BAND - 6 * GAP) / 6.0,
+			"Box 1's height (a sixth of what the top band, the gaps and the bottom edge leave)")
+	for index in 16:
 		var rect := rects[index]
 		var what := "Box %d (%s)" % [index + 1, MODULES[index]]
 		_expect_near(rect.size.x, size.x, "%s, width (the same as the first box's)" % what)
@@ -651,7 +670,7 @@ func AC15_B5_fifteen_equal_boxes_in_three_columns_and_five_rows_8px_apart_below_
 			_expect_near(rect.position.y, TOP_BAND, "%s, top edge (right below the 48 px top band)" % what)
 		else:
 			_expect_near(rect.position.y - rects[index - 3].end.y, GAP, "%s, gap to the box above it" % what)
-		if row == 4:
+		if row == 5:
 			_expect_near(area.size.y - rect.end.y, GAP, "%s, bottom edge (8 px from the sandbox's bottom edge)" % what)
 
 
@@ -1624,6 +1643,8 @@ func _text_at_zero(module: String, variable: String) -> String:
 		return TELECOM_NOT_ZERO_TEXTS.get(variable, "0")
 	if module == "Transport":
 		return TRANSPORT_NOT_ZERO_TEXTS.get(variable, "0")
+	if module == "Environment" and ENVIRONMENT_NOT_ZERO_TEXTS.has(variable):
+		return ENVIRONMENT_NOT_ZERO_TEXTS[variable]
 	if module == "Security" and SECURITY_NOT_ZERO_TEXTS.has(variable):
 		return SECURITY_NOT_ZERO_TEXTS[variable]
 	return BUILD_COST_TEXTS[module] if variable == "build_cost" else "0"

@@ -38,6 +38,7 @@ public class DescriptionsTests
     /// Spec 043 (table E5): the Education module and its nineteen members are added.
     /// Spec 045 (table E4): the Transport module and its eighteen members are added.
     /// Spec 046 (table E4): the Leisure module and its eleven members are added.
+    /// Spec 047 (table D4): the Environment module and its twelve members are added.
     /// </summary>
     public static readonly (string Module, string Member, string Text)[] TableD =
     [
@@ -243,6 +244,20 @@ public class DescriptionsTests
         ("Leisure", "count", "How many places of the given type the city has."),
         ("Leisure", "cost", "What one place of the given type costs to build."),
         ("Leisure", "radius", "How far a place of the given type reaches, in grid cells, in every direction."),
+        // Spec 047 (table D4).
+        ("Environment", "", "The quality of the city's air and ground water. Pollution makes more people ill; cleaning stations clean it."),
+        ("Environment", "air_quality", "How clean the air is, from 0 (very polluted) to 100 (clean)."),
+        ("Environment", "water_quality", "How clean the ground water is, from 0 (very polluted) to 100 (clean)."),
+        ("Environment", "air_emissions", "Air pollution made this month by workshops. It falls when they work less."),
+        ("Environment", "water_emissions", "Water pollution made this month by workshops and the people's sewage."),
+        ("Environment", "cleaning", "Pollution points the cleaning stations removed this month, from the air and from the water."),
+        ("Environment", "leisure_cleaning", "Pollution points parks, sports courts and plazas removed from the air this month."),
+        ("Environment", "capacity", "How hard the cleaning stations work, in percent. It drops when the city is short of utility."),
+        ("Environment", "sickness_bonus", "Extra percentage of people falling ill this month because of polluted air and water."),
+        ("Environment", "building_count", "Number of cleaning stations."),
+        ("Environment", "build_cost", "What one cleaning station costs to build."),
+        ("Environment", "expand", "Builds one cleaning station, which cleans both air and ground water. Returns false if the budget is too small."),
+        ("Environment", "contract", "Removes one cleaning station. Returns false if there is none."),
     ];
 
     public static TheoryData<string, string, string> TableDRows()

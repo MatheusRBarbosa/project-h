@@ -42,7 +42,7 @@ public class EmergencyCodeAssistTests
 
     [Fact]
     public void AC27_import_lines_offer_the_twelve_modules_Emergency_last()
-        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure", "import |"); // restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure
+        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment", "import |"); // restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment
 
     [Fact]
     public void AC27_once_imported_Emergency_is_not_offered_again_on_an_import_line()
@@ -50,7 +50,7 @@ public class EmergencyCodeAssistTests
         // Only meaningful once Emergency exists: without its import it is offered.
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "Emergency" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Education Transport Leisure", "import Emergency\nimport |"); // restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Education Transport Leisure Environment", "import Emergency\nimport |"); // restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment
     }
 
     [Fact]

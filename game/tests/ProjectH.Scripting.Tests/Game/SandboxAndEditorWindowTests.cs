@@ -78,8 +78,8 @@ public class SandboxAndEditorWindowTests
 
     // --- Module boxes ---
 
-    [Fact] public void AC7_ModuleBoxes_has_exactly_fifteen_direct_children_each_a_PanelContainer() => Check();
-    [Fact] public void AC7_fifteen_boxes_titled_like_the_modules_in_order() => Check();
+    [Fact] public void AC7_ModuleBoxes_has_exactly_sixteen_direct_children_each_a_PanelContainer() => Check();
+    [Fact] public void AC7_sixteen_boxes_titled_like_the_modules_in_order() => Check();
     [Fact] public void AC8_with_every_value_0_each_box_lists_its_variables_and_nothing_else() => Check();
     [Fact] public void AC8_with_the_city_of_spec_006_AC1_each_box_shows_every_value_as_print_does() => Check();
     [Fact] public void AC8_no_box_shows_a_method_or_the_hidden_health_values() => Check();
@@ -99,7 +99,7 @@ public class SandboxAndEditorWindowTests
 
     // --- Module boxes: B5's geometry at the default window size (the rest of AC-15 is a person's check) ---
 
-    [Fact] public void AC15_B5_fifteen_equal_boxes_in_three_columns_and_five_rows_8px_apart_below_the_top_band() => Check();
+    [Fact] public void AC15_B5_sixteen_equal_boxes_in_three_columns_and_six_rows_8px_apart_below_the_top_band() => Check();
     [Fact] public void AC15_G3_every_row_is_inside_its_box_or_in_its_boxs_scroll_area() => Check();
 
     // --- The editor window ---
@@ -309,15 +309,24 @@ public class SandboxAndEditorWindowFilesTests
         Assert.True(found.Count == 0, "The module list of spec 006 M1 is written out under game/Stages/; it must come from CityModules:\n" + Lines(found));
     }
 
-    /// <summary>Guard: the module names come from CityModules (game/UI/ is guarded by spec 008 AC-28's test).</summary>
+    /// <summary>
+    /// Guard: the module names come from CityModules (game/UI/ is guarded by spec 008 AC-28's test).
+    /// Restated by spec 047 (its note for the qa-agent): the module's name, Environment, is also Godot's own resource type
+    /// and the name of spec 027's WorldEnvironment node on the City stage. Neither is a copy of the module list, so the guard
+    /// leaves out exactly those two: <c>[sub_resource type="Environment"</c> and <c>[node name="Environment" type="WorldEnvironment"</c>.
+    /// </summary>
     [Fact]
     public void AC30_no_built_in_module_name_written_out_as_a_string_under_Stages()
     {
         Assert.NotEmpty(CityModules.All);
         var names = string.Join("|", CityModules.All.Select(module => Regex.Escape(module.Name)));
         var pattern = new Regex($@"""(?i:{names})""");
+        string[] godotOwn = ["[sub_resource type=\"Environment\"", "[node name=\"Environment\" type=\"WorldEnvironment\""];
 
-        var found = Matches(pattern, "Stages", ".cs", ".tscn", ".tres", ".gd");
+        var found = Matches(pattern, "Stages", ".cs", ".tscn", ".tres", ".gd")
+            .Where(line => !(line.StartsWith("game/Stages/", StringComparison.Ordinal) && line.EndsWith(": \"Environment\"", StringComparison.Ordinal)
+                && godotOwn.Any(own => SourceLineOf(line).StartsWith(own, StringComparison.Ordinal))))
+            .ToList();
 
         Assert.True(found.Count == 0, "A built-in module name is written out as a string under game/Stages/; it must come from CityModules:\n" + Lines(found));
     }
@@ -384,6 +393,13 @@ public class SandboxAndEditorWindowFilesTests
         }
 
         return found;
+    }
+
+    /// <summary>Spec 047: the source line a <see cref="Matches"/> entry ("game/file:line: match") was found on, without its indentation.</summary>
+    private static string SourceLineOf(string found)
+    {
+        var parts = found["game/".Length..].Split(':');
+        return File.ReadAllLines(GameFiles.PathOf(parts[0]))[int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture) - 1].TrimStart();
     }
 
     private static bool IsComment(string line)

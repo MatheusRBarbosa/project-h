@@ -39,15 +39,17 @@ const CITY_SCRIPT := "res://Entities/City/CityNode.cs"
 ## Spec 043 E2 adds the seven Education properties "with the types and hints of their Health counterparts", in a group
 ## "Education" after Emergency's; since Emergency's place is not specified, Education is left out of that order too
 ## (spec043_education.gd checks that it comes right after Emergency's).
+## Spec 047 C2, AC-9 adds EnvironmentStationCount, alone in a group "Environment" in module order (after Education's);
+## left out of that order like Education (spec047_environment.gd checks that it comes right after Education's).
 const MODULES: Array[String] = ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Utilities", "Offices",
-		"Security", "Emergency", "Education"]
+		"Security", "Emergency", "Education", "Environment"]
 ## Spec 033 D1: the Modules panel's sections, the modules of CityModules.All in order: the six inspector groups and then
 ## Administration, which has no inspector property (A6). Spec 035 F2: then Utilities. Spec 037 E1: then Telecom, which
 ## has no inspector property either (B5). Spec 039 G2: then Offices. Spec 040 G3: then Security. Spec 041 G4: then Emergency.
 ## Spec 043 E3: then Education. Spec 045 E1: then Transport, which has no inspector property (B7). Spec 046 E1: then Leisure,
-## which has none either (B6).
+## which has none either (B6). Spec 047 D1: then Environment.
 const SECTIONS: Array[String] = ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities",
-		"Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure"]
+		"Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment"]
 const PROPERTIES := {
 	"Population": ["PopulationCount", "PopulationGrowth", "PopulationHappiness", "PopulationEmploymentRate"],
 	"Economy": ["EconomyBudget", "EconomyIncome", "EconomyExpenses", "EconomyHousingTaxRate", "EconomyCommercialTaxRate",
@@ -70,6 +72,8 @@ const PROPERTIES := {
 	# Spec 043 E2.
 	"Education": ["EducationCapacity", "EducationBasicSchools", "EducationMiddleSchools", "EducationAdvancedSchools",
 			"EducationBasicTeachers", "EducationMiddleTeachers", "EducationAdvancedTeachers"],
+	# Spec 047 C2, AC-9.
+	"Environment": ["EnvironmentStationCount"],
 }
 
 ## The whole values of spec 006 M1, spec 016 (Commercial.Stock), spec 018 (Health.Rooms), spec 019
@@ -81,7 +85,7 @@ const WHOLE: Array[String] = ["PopulationCount", "PopulationGrowth", "HousingBui
 		"HealthUnattendedPatients", "CommercialStock", "HealthRooms", "HousingAvailability", "UtilitiesPlantCount",
 		"OfficesBuildingCount", "OfficesJobs", "SecurityBuildingCount", "SecurityStaffCount", "SecurityPrisonCount",
 		"EmergencyBuildingCount", "EmergencyStaffCount", "EducationBasicSchools", "EducationMiddleSchools", "EducationAdvancedSchools",
-		"EducationBasicTeachers", "EducationMiddleTeachers", "EducationAdvancedTeachers"]
+		"EducationBasicTeachers", "EducationMiddleTeachers", "EducationAdvancedTeachers", "EnvironmentStationCount"]
 
 ## N2: the `float` properties the inspector cannot set below 0. Spec 035 F1: the two utility prices, "not below 0 with no
 ## upper limit, like Health's base cost and base salary".
@@ -149,6 +153,11 @@ const SECTION_TEXTS := {
 	# Spec 046 E1, AC-28: a new city's values (B3): every one 0.
 	"Leisure": ["building_count", "0", "covered_houses", "0", "coverage", "0", "happiness_bonus", "0",
 			"build(type, x, z)", "remove(x, z)", "expand(type)", "contract(type)", "count(type)", "cost(type)", "radius(type)"],
+	# Spec 047 D1, AC-13: a new city's values (A3): the qualities 100 (pollution is no property, so setting every value to 0
+	# leaves the city clean), build_cost the constant 2500, every other value 0.
+	"Environment": ["air_quality", "100", "water_quality", "100", "air_emissions", "0", "water_emissions", "0", "cleaning", "0",
+			"leisure_cleaning", "0", "capacity", "0", "sickness_bonus", "0", "building_count", "0", "build_cost", "2500",
+			"expand()", "contract()"],
 }
 
 ## How many variables each module has (spec 006 M1, plus one each for Population, Commercial and Industry from
@@ -157,7 +166,7 @@ const SECTION_TEXTS := {
 ## after them are methods.
 const VARIABLE_COUNT := {"Population": 4, "Economy": 12, "Housing": 5, "Commercial": 7, "Industry": 7, "Health": 11, "Administration": 1,
 		"Utilities": 14, "Telecom": 6, "Offices": 6, "Security": 14, "Emergency": 12, "Education": 10,
-		"Transport": 9, "Leisure": 4}
+		"Transport": 9, "Leisure": 4, "Environment": 10}
 
 ## The city of spec 006 AC-1, as the node's properties.
 const SPEC006_AC1_CITY := {
@@ -187,6 +196,8 @@ const SPEC006_AC1_CITY := {
 	# Spec 043: not in spec 006 AC-1's city either, so 0.
 	"EducationCapacity": 0.0, "EducationBasicSchools": 0, "EducationMiddleSchools": 0, "EducationAdvancedSchools": 0,
 	"EducationBasicTeachers": 0, "EducationMiddleTeachers": 0, "EducationAdvancedTeachers": 0,
+	# Spec 047: not in spec 006 AC-1's city either, so 0.
+	"EnvironmentStationCount": 0,
 }
 
 # Look values (spec 003's named colours and spec 007's table).
@@ -260,7 +271,8 @@ func AC4_whole_values_are_int_and_the_others_float() -> void:
 ## whose place the spec does not state: the seven keep their order, and "Offices" is there once. Restated by spec 040 (G2):
 ## a ninth group, "Security", whose place is not stated either: likewise there once and left out of the order. Restated by
 ## spec 041 (G3): a tenth group, "Emergency", likewise. Restated by spec 043 (E2): an eleventh, "Education", after
-## Emergency's (spec043_education.gd checks that), likewise left out of the order here.
+## Emergency's (spec043_education.gd checks that), likewise left out of the order here. Restated by spec 047 (C2, AC-9): a
+## twelfth, "Environment", after Education's (spec047_environment.gd checks that), likewise left out of the order here.
 func AC4_properties_sit_in_groups_named_and_ordered_like_the_modules() -> void:
 	var city := _city(_open_sandbox())
 	if city == null:
@@ -279,7 +291,8 @@ func AC4_properties_sit_in_groups_named_and_ordered_like_the_modules() -> void:
 	expect_eq(order.count("Security"), 1, "Inspector groups named Security among %s" % [order])
 	expect_eq(order.count("Emergency"), 1, "Inspector groups named Emergency among %s" % [order])
 	expect_eq(order.count("Education"), 1, "Inspector groups named Education among %s" % [order])
-	var unplaced: Array[String] = ["Offices", "Security", "Emergency", "Education"]
+	expect_eq(order.count("Environment"), 1, "Inspector groups named Environment among %s" % [order])
+	var unplaced: Array[String] = ["Offices", "Security", "Emergency", "Education", "Environment"]
 	var without_offices: Array[String] = []
 	for group in order:
 		if not unplaced.has(group):
@@ -288,7 +301,7 @@ func AC4_properties_sit_in_groups_named_and_ordered_like_the_modules() -> void:
 	for group in MODULES:
 		if not unplaced.has(group):
 			modules_without_offices.append(group)
-	expect_eq(without_offices, modules_without_offices, "The inspector groups of %City's exported properties other than Offices, Security, Emergency and Education, in order")
+	expect_eq(without_offices, modules_without_offices, "The inspector groups of %City's exported properties other than Offices, Security, Emergency, Education and Environment, in order")
 
 
 func AC4_profit_and_operational_cost_have_no_exported_property() -> void:
@@ -551,8 +564,8 @@ func AC12_the_other_scene_unique_names_keep_their_node_types() -> void:
 ## spec 039 (G2, AC-21): ten, Offices after Telecom. Restated by spec 040 (G3, AC-28): eleven, Security after Offices.
 ## Restated by spec 041 (G4, AC-26): twelve, Emergency after Security. Restated by spec 043 (E3, AC-26): thirteen,
 ## Education after Emergency. Restated by spec 045 (E1, AC-28): fourteen, Transport after Education. Restated by spec 046
-## (E1, AC-28): fifteen, Leisure after Transport.
-func AC13_fifteen_folded_sections_titled_like_the_modules_in_order() -> void:
+## (E1, AC-28): fifteen, Leisure after Transport. Restated by spec 047 (D1, AC-13): sixteen, Environment after Leisure.
+func AC13_sixteen_folded_sections_titled_like_the_modules_in_order() -> void:
 	var panel := _unique(_open_editor(), "ModulesPanel")
 	if panel == null:
 		return

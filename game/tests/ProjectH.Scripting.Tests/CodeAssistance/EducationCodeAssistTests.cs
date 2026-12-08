@@ -47,7 +47,7 @@ public class EducationCodeAssistTests
 
     [Fact]
     public void AC27_import_lines_offer_the_thirteen_modules_Education_last()
-        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure", "import |"); // restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure
+        => Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment", "import |"); // restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment
 
     [Fact]
     public void AC27_once_imported_Education_is_not_offered_again_on_an_import_line()
@@ -55,7 +55,7 @@ public class EducationCodeAssistTests
         // Only meaningful once Education exists: without its import it is offered.
         Assert.Contains(Suggest("import |"), suggestion => suggestion.Name == "Education" && suggestion.Kind == SuggestionKind.Module);
 
-        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Transport Leisure", "import Education\nimport |"); // restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure
+        Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Transport Leisure Environment", "import Education\nimport |"); // restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment
     }
 
     /// <summary>E4: EducationLevel is an enum, never offered on an import line, not even with a file of that name.</summary>

@@ -34,7 +34,10 @@ public static class Utility
     public const double PerHighSchool = 5;
     public const double PerUniversity = 8;
 
-    /// <summary>D1 step 1: what the city's buildings use in a month. Spec 039 C2 adds the offices, spec 040 F2 the police stations and prisons, spec 041 F5 the fire stations, spec 043 D5 the schools.</summary>
+    /// <summary>Spec 047 table E: utility one cleaning station uses a month (B4).</summary>
+    public const double PerCleaningStation = 6;
+
+    /// <summary>D1 step 1: what the city's buildings use in a month. Spec 039 C2 adds the offices, spec 040 F2 the police stations and prisons, spec 041 F5 the fire stations, spec 043 D5 the schools, spec 047 B4 the cleaning stations.</summary>
     public static double Consumption(CityState city)
         => city.Housing.BuildingCount * PerHouse
             + city.Commercial.BuildingCount * PerShop
@@ -46,7 +49,8 @@ public static class Utility
             + city.Emergency.BuildingCount * PerFireStation // spec 041 F5
             + city.Education.BasicSchools * PerBasicSchool // spec 043 D5
             + city.Education.MiddleSchools * PerHighSchool
-            + city.Education.AdvancedSchools * PerUniversity;
+            + city.Education.AdvancedSchools * PerUniversity
+            + city.Environment.BuildingCount * PerCleaningStation; // spec 047 B4
 
     /// <summary>
     /// AC-18: Utilities.Ordered = the city's consumption (never below 0) and SurplusMode.Waste, set by the host before a
