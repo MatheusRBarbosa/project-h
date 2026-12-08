@@ -60,13 +60,13 @@ public partial class CityStage : Node3D
     private readonly Dictionary<int, Node3D> _flameNodes = new(); // by incident id
     private PackedScene _flameModel = null!;
     private Node3D _fires = null!;
-    private float _roofHeight;
+    private readonly float[] _roofHeights = new float[BuildingLook.VariantCount]; // spec 066 F6: one per house variant
 
     // Spec 016: the one simulation of the stage, seeded at launch.
     private readonly CitySimulation _simulation = new(new SeededRandom(unchecked((int)GD.Randi())));
     private readonly CameraRig _rig = new(CityLayout.HalfExtent(CityGrid.DefaultSize));
     private readonly Dictionary<PlacedBuilding, Node3D> _buildingNodes = new();
-    private readonly Dictionary<BuildingType, PackedScene> _models = new();
+    private readonly Dictionary<(BuildingType Type, int Variant), PackedScene> _models = new();
 
     // The grid's version last drawn: a new version means the grid changed, whoever changed it (the view, a script method,
     // a fire or the month step). Spec 065 R7: ruins appearing or going included.
@@ -178,7 +178,11 @@ public partial class CityStage : Node3D
 
         foreach (var (type, path) in ModelPaths)
         {
-            _models[type] = GD.Load<PackedScene>(path);
+            var variants = BuildingLook.HasVariants(type) ? BuildingLook.VariantCount : 1;
+            for (var variant = 0; variant < variants; variant++)
+            {
+                _models[(type, variant)] = GD.Load<PackedScene>(VariantPath(path, variant));
+            }
         }
 
         _siteModel = GD.Load<PackedScene>(SiteModelPath);
@@ -186,7 +190,10 @@ public partial class CityStage : Node3D
         _charredHouseModel = GD.Load<PackedScene>(CharredHouseModelPath);
         _dustModel = GD.Load<PackedScene>(DustModelPath);
         _flameModel = GD.Load<PackedScene>(FlameModelPath);
-        _roofHeight = RoofHeight(_models[BuildingType.Housing]);
+        for (var variant = 0; variant < BuildingLook.VariantCount; variant++)
+        {
+            _roofHeights[variant] = RoofHeight(_models[(BuildingType.Housing, variant)]);
+        }
         _fires = new Node3D { Name = "Fires" };
         AddChild(_fires);
         _fires.Owner = this;
@@ -551,9 +558,9 @@ public partial class CityStage : Node3D
             }
 
             var site = _sites.IsUnderConstruction(building);
-            var node = (site ? _siteModel : _models[building.Type]).Instantiate<Node3D>();
-            var (x, z) = CityLayout.CellCentre(building.Cell);
-            node.Transform = new Transform3D(Basis.Identity, new Vector3((float)x, 0, (float)z));
+            var model = site ? _siteModel : _models[(building.Type, BuildingLook.VariantOf(building.Type, building.Cell))];
+            var node = model.Instantiate<Node3D>();
+            node.Transform = OnCell(building.Cell);
             _buildings.AddChild(node);
             _buildingNodes[building] = node;
             if (site)
@@ -574,8 +581,20 @@ public partial class CityStage : Node3D
         }
     }
 
+    /// <summary>Spec 066 V1: variant a is the type's model; b and c are the files of the same name ending in _b and _c.</summary>
+    private static string VariantPath(string path, int variant)
+        => variant == 0 ? path : $"{path.GetBaseName()}_{(char)('a' + variant)}.{path.GetExtension()}";
+
+    /// <summary>Spec 066 F3, F4: a node standing on <paramref name="cell"/>: its centre, y = 0, scale 1, turned to its cell's facing.</summary>
+    private static Transform3D OnCell(GridCell cell)
+    {
+        var (x, z) = CityLayout.CellCentre(cell);
+        var yaw = Mathf.DegToRad(BuildingLook.YawDegrees(BuildingLook.FacingOf(cell)));
+        return new Transform3D(new Basis(Vector3.Up, (float)yaw), new Vector3((float)x, 0, (float)z));
+    }
+
     /// <summary>
-    /// Spec 065 R10, R11: makes %Ruins match the grid's ruins, one model per ruin at its cell's centre, unturned, scale 1.
+    /// Spec 065 R10, R11: makes %Ruins match the grid's ruins, one model per ruin at its cell's centre, facing its street (spec 066 F3), scale 1.
     /// A ruin that stays keeps its node. A rubble pile that appears gets a dust cloud on the same spot in %Dust. A ruin the
     /// stage never saw (replaced before this refresh, R12) is never drawn.
     /// </summary>
@@ -601,15 +620,14 @@ public partial class CityStage : Node3D
                 continue;
             }
 
-            var (x, z) = CityLayout.CellCentre(ruin.Cell);
-            var at = new Transform3D(Basis.Identity, new Vector3((float)x, 0, (float)z));
             var node = (ruin.Kind == RuinKind.Rubble ? _rubbleModel : _charredHouseModel).Instantiate<Node3D>();
-            node.Transform = at;
+            node.Transform = OnCell(ruin.Cell);
             _ruins.AddChild(node);
             _ruinNodes[ruin] = node;
             if (ruin.Kind == RuinKind.Rubble)
             {
-                AddDust(at);
+                // Spec 066 F3: a dust cloud does not turn.
+                AddDust(new Transform3D(Basis.Identity, node.Transform.Origin));
             }
         }
     }
@@ -686,9 +704,12 @@ public partial class CityStage : Node3D
             }
 
             active.Add(incident.Id);
-            var (x, z) = CityLayout.CellCentre(new GridCell(incident.X, incident.Z));
+            var cell = new GridCell(incident.X, incident.Z);
+            var (x, z) = CityLayout.CellCentre(cell);
+            // Spec 066 F6: on the roof of the house variant shown on the cell; the marker itself does not turn (F3).
+            var roof = _roofHeights[BuildingLook.VariantOf(BuildingType.Housing, cell)];
             // Spec 042 F2: scale 1, 1.5 and 2 for stages 1, 2 and 3.
-            var transform = new Transform3D(Basis.Identity.Scaled(Vector3.One * FlameScale(incident.Stage)), new Vector3((float)x, _roofHeight, (float)z));
+            var transform = new Transform3D(Basis.Identity.Scaled(Vector3.One * FlameScale(incident.Stage)), new Vector3((float)x, roof, (float)z));
             if (_flameNodes.TryGetValue(incident.Id, out var shown))
             {
                 shown.Transform = transform;
