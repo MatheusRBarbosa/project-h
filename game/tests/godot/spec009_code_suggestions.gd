@@ -49,10 +49,11 @@ const DESCRIPTION_WRAP := 280
 
 ## The entries of AC-25 for an empty main.ai, and for `Housing.`.
 ## Spec 025 K1: wait_month() is offered wherever print() is.
-const LINE_START_ENTRIES := ["var", "if", "while", "for", "function", "import", "print()", "wait_month()"]
+## Restated by spec 070 (Editor): run_once is offered at the start of a top-level line of main.ai, where function is.
+const LINE_START_ENTRIES := ["var", "if", "while", "for", "function", "run_once", "import", "print()", "wait_month()"]
 ## Spec 017 AC-9: build_cost after building_count. Spec 019 AC-10: availability after building_count, before build_cost.
 const HOUSING_ENTRIES := ["demand", "capacity", "building_count", "availability", "build_cost", "expand()", "contract()"]
-const LINE_START_KEYWORDS := ["var", "if", "while", "for", "function", "import"]
+const LINE_START_KEYWORDS := ["var", "if", "while", "for", "function", "run_once", "import"] # restated by spec 070: and run_once
 
 
 # --- Switched on (AC-24) ---------------------------------------------------------------------------

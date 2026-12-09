@@ -549,12 +549,13 @@ func AC23_scene_unique_names_keep_their_node_types() -> void:
 
 ## Spec 008 limits spec 002 AC-5 to the launch, which is when this runs. The entries are now the rows of
 ## %FileList, which the texts below include. Spec 031 B1: the title row also holds %RunButton and %ApplyButton, which
-## read Run and Stop at launch (B2, B9); the entries are still exactly main.ai.
+## read Run and Stop at launch (B2, B9); the entries are still exactly main.ai. Changed by spec 070 (rule 5): the title row
+## also holds %RunOnceButton, which reads run_once at launch.
 func AC23_spec002_AC5_files_panel_lists_exactly_main_ai() -> void:
 	var files := _unique(_open_editor(), "FilesPanel")
 	if files != null:
-		expect_eq(_texts_shown(files), ["Files", "Run", "Stop", "main.ai"] as Array[String],
-				"Texts in the Files panel (its title, its two buttons and its entries, sorted)")
+		expect_eq(_texts_shown(files), ["Files", "Run", "Stop", "main.ai", "run_once"] as Array[String],
+				"Texts in the Files panel (its title, its three buttons and its entries, sorted)")
 
 
 ## Spec 010 limits spec 002 AC-7 to an empty save folder, which is what _open_editor gives every check.
@@ -735,10 +736,11 @@ func AC24_all_texts_on_screen_are_unchanged() -> void:
 		# Spec 040 G3: an eleventh, Security. Spec 041 G4: a twelfth, Emergency. Spec 043 E3: a thirteenth, Education.
 		# Spec 045 E1: a fourteenth, Transport. Spec 046 E1: a fifteenth, Leisure. Spec 047 D1: a sixteenth, Environment.
 		# Spec 048 D1: a seventeenth, Tourism. Spec 049 D1: an eighteenth, NaturalEvents. Spec 051 C1: a nineteenth,
-		# ForeignEvents. Spec 052 C1: a twentieth, InternalEvents.
+		# ForeignEvents. Spec 052 C1: a twentieth, InternalEvents. Spec 070 rule 5: the Files card's title row also holds the
+		# run_once button.
 		expect_eq(_texts_shown(editor),
 				["Administration", "Commercial", "Console", "Economy", "Education", "Emergency", "Environment", "Files", "ForeignEvents", "Health", "Housing", "Industry", "InternalEvents", "Leisure", "Modules", "NaturalEvents", "Offices", "Population", "Run",
-				"Security", "Stop", "Telecom", "Tourism", "Transport", "Utilities", "main.ai", "main.ai"] as Array[String],
+				"Security", "Stop", "Telecom", "Tourism", "Transport", "Utilities", "main.ai", "main.ai", "run_once"] as Array[String],
 				"Texts on the code editor screen (sorted; the code and the console output left out)")
 
 

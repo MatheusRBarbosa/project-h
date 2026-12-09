@@ -67,7 +67,7 @@ public class LeisureCodeAssistTests
 
     [Fact]
     public void AC30_E3_once_imported_Leisure_is_offered_where_a_name_is_typed()
-        => Suggests("Keyword: var if while for function import; Function: print wait_month; Module: Leisure", "import Leisure\n|");
+        => Suggests("Keyword: var if while for function run_once import; Function: print wait_month; Module: Leisure", "import Leisure\n|"); // restated by spec 070 (Editor): run_once at a top-level line start of main.ai
 
     [Fact]
     public void AC30_E3_once_imported_Leisure_and_LeisureType_are_offered_where_a_value_is_typed()

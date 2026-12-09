@@ -54,7 +54,7 @@ public class InternalEventsCodeAssistTests
 
     [Fact]
     public void AC17_C3_once_imported_InternalEvents_is_offered_where_a_name_is_typed()
-        => Suggests("Keyword: var if while for function import; Function: print wait_month; Module: InternalEvents", "import InternalEvents\n|");
+        => Suggests("Keyword: var if while for function run_once import; Function: print wait_month; Module: InternalEvents", "import InternalEvents\n|"); // restated by spec 070 (Editor): run_once at a top-level line start of main.ai
 
     [Fact]
     public void AC17_C3_once_imported_InternalEvents_is_offered_where_a_value_is_typed()

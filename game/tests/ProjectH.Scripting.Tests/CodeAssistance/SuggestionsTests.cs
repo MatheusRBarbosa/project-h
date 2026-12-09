@@ -192,39 +192,39 @@ public class SuggestionsTests
 
     [Fact]
     public void AC6_empty_main_ai_suggests_the_line_start_keywords_and_print()
-        => Suggests("Keyword: var if while for function import; Function: print wait_month", "|");
+        => Suggests("Keyword: var if while for function run_once import; Function: print wait_month", "|"); // restated by spec 070 (Editor): run_once at a top-level line start of main.ai
 
     [Fact]
     public void AC6_below_an_import_and_a_var_suggests_the_module_and_the_variable_but_not_import()
-        => Suggests("Keyword: var if while for function; Function: print wait_month; Module: Housing; Variable: total", "import Housing\nvar total = 1\n|");
+        => Suggests("Keyword: var if while for function run_once; Function: print wait_month; Module: Housing; Variable: total", "import Housing\nvar total = 1\n|"); // restated by spec 070 (Editor): run_once at a top-level line start of main.ai
 
     [Fact]
     public void AC6_letters_typed_do_not_narrow_and_import_is_offered_below_import_lines()
-        => Suggests("Keyword: var if while for function import; Function: print wait_month; Module: Housing", "import Housing\npr|");
+        => Suggests("Keyword: var if while for function run_once import; Function: print wait_month; Module: Housing", "import Housing\npr|"); // restated by spec 070 (Editor): run_once at a top-level line start of main.ai
 
     /// <summary>S4 and S10: comment-only and blank lines do not stop "every line above is an import line".</summary>
     [Fact]
     public void AC6_S4_blank_and_comment_lines_do_not_stop_import_being_offered()
-        => Suggests("Keyword: var if while for function import; Function: print wait_month; Module: Housing", "# setup\nimport Housing\n\n|");
+        => Suggests("Keyword: var if while for function run_once import; Function: print wait_month; Module: Housing", "# setup\nimport Housing\n\n|"); // restated by spec 070 (Editor): run_once at a top-level line start of main.ai
 
     /// <summary>S12: the player's classes the file imports are names, of kind Class.</summary>
     [Fact]
     public void AC6_S12_an_imported_class_is_suggested_as_a_Class()
-        => Suggests("Keyword: var if while for function import; Function: print wait_month; Class: Bank", "import Bank\n|", BankFile);
+        => Suggests("Keyword: var if while for function run_once import; Function: print wait_month; Class: Bank", "import Bank\n|", BankFile); // restated by spec 070 (Editor): run_once at a top-level line start of main.ai
 
     // ---- AC-7: elif and else (S10) ----
 
     [Fact]
     public void AC7_after_an_if_block_elif_and_else_are_added()
-        => Suggests("Keyword: var if while for function elif else; Function: print wait_month", "if true:\n    print(1)\n|");
+        => Suggests("Keyword: var if while for function run_once elif else; Function: print wait_month", "if true:\n    print(1)\n|"); // restated by spec 070 (Editor): run_once at a top-level line start of main.ai
 
     [Fact]
     public void AC7_after_a_line_at_the_same_indentation_that_is_not_if_no_elif_or_else()
-        => Suggests("Keyword: var if while for function; Function: print wait_month", "if true:\n    print(1)\nprint(2)\n|");
+        => Suggests("Keyword: var if while for function run_once; Function: print wait_month", "if true:\n    print(1)\nprint(2)\n|"); // restated by spec 070 (Editor): run_once at a top-level line start of main.ai
 
     [Fact]
     public void AC7_after_a_while_block_no_elif_or_else()
-        => Suggests("Keyword: var if while for function; Function: print wait_month", "while true:\n    print(1)\n|");
+        => Suggests("Keyword: var if while for function run_once; Function: print wait_month", "while true:\n    print(1)\n|"); // restated by spec 070 (Editor): run_once at a top-level line start of main.ai
 
     [Fact]
     public void AC7_an_inner_if_at_the_caret_indentation_gives_elif_and_else()
@@ -233,12 +233,12 @@ public class SuggestionsTests
     /// <summary>S10: the nearest line above at the caret's indentation may be an elif.</summary>
     [Fact]
     public void AC7_S10_after_an_elif_block_elif_and_else_are_added()
-        => Suggests("Keyword: var if while for function elif else; Function: print wait_month", "if true:\n    print(1)\nelif false:\n    print(2)\n|");
+        => Suggests("Keyword: var if while for function run_once elif else; Function: print wait_month", "if true:\n    print(1)\nelif false:\n    print(2)\n|"); // restated by spec 070 (Editor): run_once at a top-level line start of main.ai
 
     /// <summary>S4: blank and comment-only lines between the if block and the caret are ignored.</summary>
     [Fact]
     public void AC7_S4_blank_and_comment_lines_after_the_if_block_are_ignored()
-        => Suggests("Keyword: var if while for function elif else; Function: print wait_month", "if true:\n    print(1)\n\n# then\n|");
+        => Suggests("Keyword: var if while for function run_once elif else; Function: print wait_month", "if true:\n    print(1)\n\n# then\n|"); // restated by spec 070 (Editor): run_once at a top-level line start of main.ai
 
     /// <summary>S10: elif and else "wherever if is in the list", so also in a method of a class file.</summary>
     [Fact]
@@ -255,7 +255,7 @@ public class SuggestionsTests
 
     [Fact]
     public void AC8_below_the_function_no_variable_of_it()
-        => Suggests("Keyword: var if while for function; Function: print wait_month area", "function area(w, h):\n    var a = 1\n|");
+        => Suggests("Keyword: var if while for function run_once; Function: print wait_month area", "function area(w, h):\n    var a = 1\n|"); // restated by spec 070 (Editor): run_once at a top-level line start of main.ai
 
     /// <summary>S12: main.ai's functions are suggested "defined anywhere in the file", also below the caret.</summary>
     [Fact]
@@ -438,12 +438,12 @@ public class SuggestionsTests
     /// <summary>S3: a string or comment is judged "on its line": an unterminated string above does not reach the caret's line.</summary>
     [Fact]
     public void AC14_S3_an_unterminated_string_on_the_line_above_does_not_count()
-        => Suggests("Keyword: var if while for function; Function: print wait_month", "print(\"abc\n|");
+        => Suggests("Keyword: var if while for function run_once; Function: print wait_month", "print(\"abc\n|"); // restated by spec 070 (Editor): run_once at a top-level line start of main.ai
 
     /// <summary>S3 and S4: a quote inside a comment line above does not start a string, and the comment line is ignored.</summary>
     [Fact]
     public void AC14_S3_a_quote_in_a_comment_above_does_not_count()
-        => Suggests("Keyword: var if while for function import; Function: print wait_month", "# it's here\n|");
+        => Suggests("Keyword: var if while for function run_once import; Function: print wait_month", "# it's here\n|"); // restated by spec 070 (Editor): run_once at a top-level line start of main.ai
 
     // ---- AC-15: places in a class file (S10, S11, S12) ----
 
@@ -523,7 +523,7 @@ public class SuggestionsTests
 
     [Fact]
     public void AC16_an_import_of_a_name_with_no_file_gives_nothing()
-        => Suggests("Keyword: var if while for function import; Function: print wait_month", "import Nope\n|");
+        => Suggests("Keyword: var if while for function run_once import; Function: print wait_month", "import Nope\n|"); // restated by spec 070 (Editor): run_once at a top-level line start of main.ai
 
     [Fact]
     public void AC16_a_module_imported_twice_is_suggested_once()
@@ -570,7 +570,7 @@ public class SuggestionsTests
 
     [Fact]
     public void AC16_S12_a_file_named_like_a_module_is_not_a_class_as_a_name()
-        => Suggests("Keyword: var if while for function import; Function: print wait_month; Module: Population", "import Population\n|", PopulationFile);
+        => Suggests("Keyword: var if while for function run_once import; Function: print wait_month; Module: Population", "import Population\n|", PopulationFile); // restated by spec 070 (Editor): run_once at a top-level line start of main.ai
 
     [Fact]
     public void AC16_S12_a_file_named_like_a_module_does_not_change_the_modules_members()

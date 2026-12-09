@@ -8,19 +8,22 @@ public class WordsErrorsAndRefinementsTests
 {
     private static readonly string[] ModuleNames = ["Population", "Economy", "Housing", "Commercial", "Industry", "Health"];
 
-    private static readonly string[] The22Words =
+    // Changed by spec 070 (rule 1, AC-1): run_once is a 23rd keyword. What AC-19 still asks is that this spec adds no
+    // keyword: the words are the 22 of spec 005 plus run_once, and nothing else.
+    private static readonly string[] The22WordsAndRunOnce =
     [
         "var", "if", "elif", "else", "while", "for", "in", "and", "or", "not", "true", "false", "null",
         "function", "class", "return", "break", "continue", "import", "public", "private", "this",
+        "run_once",
     ];
 
     // ---- AC-19 ----
 
     [Fact]
-    public void AC19_keywords_are_still_the_22_words_of_spec_005()
+    public void AC19_keywords_are_still_the_22_words_of_spec_005_plus_run_once_of_spec_070()
     {
         Assert.Equal(
-            The22Words.OrderBy(word => word, StringComparer.Ordinal),
+            The22WordsAndRunOnce.OrderBy(word => word, StringComparer.Ordinal),
             AiScript.Keywords.OrderBy(word => word, StringComparer.Ordinal));
     }
 

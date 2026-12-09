@@ -53,7 +53,7 @@ public class AdministrationCodeAssistTests
 
     [Fact]
     public void AC24_once_imported_Administration_is_offered_where_a_name_is_typed()
-        => Suggests("Keyword: var if while for function import; Function: print wait_month; Module: Administration", "import Administration\n|");
+        => Suggests("Keyword: var if while for function run_once import; Function: print wait_month; Module: Administration", "import Administration\n|"); // restated by spec 070 (Editor): run_once at a top-level line start of main.ai
 
     [Fact]
     public void AC24_once_imported_Administration_and_ZoneType_are_offered_where_a_value_is_typed()

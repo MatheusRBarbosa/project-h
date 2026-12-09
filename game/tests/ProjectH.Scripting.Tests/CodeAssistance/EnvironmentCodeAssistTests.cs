@@ -54,7 +54,7 @@ public class EnvironmentCodeAssistTests
 
     [Fact]
     public void AC15_D3_once_imported_Environment_is_offered_where_a_name_is_typed()
-        => Suggests("Keyword: var if while for function import; Function: print wait_month; Module: Environment", "import Environment\n|");
+        => Suggests("Keyword: var if while for function run_once import; Function: print wait_month; Module: Environment", "import Environment\n|"); // restated by spec 070 (Editor): run_once at a top-level line start of main.ai
 
     [Fact]
     public void AC15_D3_once_imported_Environment_is_offered_where_a_value_is_typed()

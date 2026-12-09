@@ -188,20 +188,22 @@ public class ErrorsLimitsAndWordsTests
 
     // ---- AC-28 Words ----
 
-    private static readonly string[] The22Words =
+    // Changed by spec 070 (rule 1, AC-1): run_once joins the 22 words of AC-28, 23 in all.
+    private static readonly string[] The23Words =
     [
         "var", "if", "elif", "else", "while", "for", "in", "and", "or", "not", "true", "false", "null",
         "function", "class", "return", "break", "continue", "import", "public", "private", "this",
+        "run_once",
     ];
 
     [Fact]
-    public void AC28_keywords_are_exactly_the_22_words_each_once_in_any_order()
+    public void AC28_keywords_are_exactly_the_22_words_and_run_once_of_spec_070_each_once_in_any_order()
     {
         var keywords = AiScript.Keywords;
 
         Assert.NotNull(keywords);
         Assert.Equal(
-            The22Words.OrderBy(word => word, StringComparer.Ordinal),
+            The23Words.OrderBy(word => word, StringComparer.Ordinal),
             keywords.OrderBy(word => word, StringComparer.Ordinal));
     }
 

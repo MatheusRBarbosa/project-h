@@ -20,7 +20,7 @@ public class WaitMonthAssistTests
 
     [Fact]
     public void AC1_an_empty_main_ai_suggests_print_and_wait_month()
-        => Suggests("Keyword: var if while for function import; Function: print wait_month", "|");
+        => Suggests("Keyword: var if while for function run_once import; Function: print wait_month", "|"); // restated by spec 070 (Editor): run_once at a top-level line start of main.ai
 
     /// <summary>K1: wherever S12 suggests print, in every place a name can go: expressions, blocks, functions, class methods.</summary>
     [Theory]

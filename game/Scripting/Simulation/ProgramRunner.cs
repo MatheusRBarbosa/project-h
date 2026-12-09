@@ -4,12 +4,16 @@ using ProjectH.Scripting.Runtime;
 
 namespace ProjectH.Scripting.Simulation;
 
-/// <summary>Spec 030 P1: what the runner holds. None: nothing runs. Once: started by Run. Always: started by Apply.</summary>
+/// <summary>
+/// Spec 030 P1: what the runner holds. None: nothing runs. Once: started by Run. Always: started by Apply.
+/// Spec 070: RunOnceBlock: main.ai's run_once: block, started by the run_once button (added by the qa-agent in RED).
+/// </summary>
 public enum ProgramMode
 {
     None,
     Once,
     Always,
+    RunOnceBlock,
 }
 
 /// <summary>
@@ -57,6 +61,13 @@ public sealed class ProgramRunner
 
     /// <summary>P2: check the project; on success drop the current program and start main.ai over and over.</summary>
     public ScriptResult Apply(IReadOnlyDictionary<string, string> files) => Start(files, ProgramMode.Always);
+
+    /// <summary>
+    /// Spec 070 rule 6: check the project as Run does; when it passes and main.ai has a run_once: block, drop the current
+    /// program and start the block (Mode RunOnceBlock). Check fails: Success false, Error set; no block: Success false,
+    /// Error null; in both cases nothing changes. Stub added by the qa-agent in RED.
+    /// </summary>
+    public ScriptResult RunOnceBlock(IReadOnlyDictionary<string, string> files) => throw new NotImplementedException();
 
     /// <summary>P9.</summary>
     public void Stop() => Replace(null);

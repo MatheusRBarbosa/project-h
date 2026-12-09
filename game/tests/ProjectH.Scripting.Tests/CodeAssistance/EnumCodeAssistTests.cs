@@ -79,7 +79,7 @@ public class EnumCodeAssistTests
     /// <summary>AC-1b: the argument on the next line gets what spec 009 gives for that line today (a line start, S10), no EnumMember.</summary>
     [Fact]
     public void AC1b_the_argument_on_the_next_line_gets_the_line_start_set()
-        => Suggests("Keyword: var if while for function; Function: print wait_month; Module: Economy", "import Economy\nEconomy.set_tax_rate(\n|");
+        => Suggests("Keyword: var if while for function run_once; Function: print wait_month; Module: Economy", "import Economy\nEconomy.set_tax_rate(\n|"); // restated by spec 070 (Editor): run_once at a top-level line start of main.ai
 
     [Fact]
     public void AC1b_Economy_imported_only_by_another_file_gives_no_options()
@@ -261,7 +261,7 @@ public class EnumCodeAssistTests
 
         Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents ForeignEvents InternalEvents", "import |", files); // restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism; restated by spec 049 (D3): and NaturalEvents; restated by spec 051 (C3): and ForeignEvents; restated by spec 052 (A1): InternalEvents twentieth
         Suggests($"{ValueStart}; {EnumNames}", "print(|", files);
-        Suggests("Keyword: var if while for function import; Function: print wait_month", "|", files);
+        Suggests("Keyword: var if while for function run_once import; Function: print wait_month", "|", files); // restated by spec 070 (Editor): run_once at a top-level line start of main.ai
         Suggests("EnumMember: HEALTH SECURITY EMERGENCY EDUCATION", "print(ServiceType.|", files); // changed by spec 059 (A1)
     }
 

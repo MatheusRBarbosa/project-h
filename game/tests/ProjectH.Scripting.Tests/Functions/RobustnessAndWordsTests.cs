@@ -84,8 +84,8 @@ public class FunctionsRobustnessAndWordsTests
         outcome.Verify(problems);
     }
 
-    // Spec 005 (C11, AC-28) replaces the count of AC-33: the keywords are now 22 words, checked exactly by
-    // ErrorsLimitsAndWordsTests.AC28_keywords_are_exactly_the_22_words_each_once_in_any_order. What remains of
+    // Spec 005 (C11, AC-28) replaces the count of AC-33: the keywords are now 22 words (23 since spec 070), checked exactly by
+    // ErrorsLimitsAndWordsTests.AC28_keywords_are_exactly_the_22_words_and_run_once_of_spec_070_each_once_in_any_order. What remains of
     // AC-33 here is that the 18 words of spec 001, `function` and `return` included, are all still keywords.
     [Fact]
     public void AC33_the_18_words_of_spec_001_including_function_and_return_are_still_keywords()

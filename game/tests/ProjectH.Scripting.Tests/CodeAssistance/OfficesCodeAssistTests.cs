@@ -55,7 +55,7 @@ public class OfficesCodeAssistTests
 
     [Fact]
     public void AC23_G4_once_imported_Offices_is_offered_where_a_name_is_typed()
-        => Suggests("Keyword: var if while for function import; Function: print wait_month; Module: Offices", "import Offices\n|");
+        => Suggests("Keyword: var if while for function run_once import; Function: print wait_month; Module: Offices", "import Offices\n|"); // restated by spec 070 (Editor): run_once at a top-level line start of main.ai
 
     [Fact]
     public void AC23_G4_once_imported_Offices_is_offered_where_a_value_is_typed()

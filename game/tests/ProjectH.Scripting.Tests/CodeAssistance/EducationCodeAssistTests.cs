@@ -70,7 +70,7 @@ public class EducationCodeAssistTests
 
     [Fact]
     public void AC27_E4_once_imported_Education_is_offered_where_a_name_is_typed()
-        => Suggests("Keyword: var if while for function import; Function: print wait_month; Module: Education", "import Education\n|");
+        => Suggests("Keyword: var if while for function run_once import; Function: print wait_month; Module: Education", "import Education\n|"); // restated by spec 070 (Editor): run_once at a top-level line start of main.ai
 
     [Fact]
     public void AC27_E4_once_imported_Education_and_EducationLevel_are_offered_where_a_value_is_typed()
