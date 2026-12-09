@@ -169,6 +169,7 @@ custom_minimum_size = Vector2(300, 0)
 [node name="DeleteFileMessage" type="Label" parent="DeleteFileDialog/DeleteFileLayout" unique_id=1873500423]
 unique_name_in_owner = true
 layout_mode = 2
+custom_minimum_size = Vector2(300, 0)
 autowrap_mode = 3
 
 [node name="RenameFileDialog" type="ConfirmationDialog" parent="." unique_id=1873500431]
