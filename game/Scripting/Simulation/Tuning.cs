@@ -329,6 +329,18 @@ public static class Tuning
     /// <summary>Utility one university uses a month.</summary>
     public const double UtilityPerUniversity = 8;
 
+    /// <summary>What one research centre costs to build (spec 060).</summary>
+    public const double ResearchCentreCost = 6000;
+
+    /// <summary>Spec 060 B: % more revenue per office and high-tech worker while a research centre stands, at full capacity. Centres do not stack.</summary>
+    public const double ResearchBonus = 10;
+
+    /// <summary>Monthly upkeep of one research centre.</summary>
+    public const double ResearchCentreUpkeep = 100;
+
+    /// <summary>Utility one research centre uses a month.</summary>
+    public const double UtilityPerResearchCentre = 8;
+
     /// <summary>Teacher jobs of one school, at every level. Teachers earn ServiceSalary (D-126).</summary>
     public const int TeachersPerSchool = 3;
 

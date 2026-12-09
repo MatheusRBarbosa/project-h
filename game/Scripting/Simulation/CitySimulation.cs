@@ -744,9 +744,12 @@ public sealed class CitySimulation
         // M7
         var economy = city.Economy;
         city.Commercial.Revenue = Tiers.Sum(tier => (double)city.Commercial.SoldOf(tier) * ItemPrice(tier));
-        city.Offices.Revenue = city.Offices.Jobs * Tuning.OfficeRevenuePerWorker * city.Offices.Capacity / Percent;
+        // Spec 060 B: a research centre raises the revenue of every office and high-tech worker by research_bonus %.
+        var research = (Percent + city.Education.ResearchBonus) / Percent;
+        city.Offices.Revenue = city.Offices.Jobs * Tuning.OfficeRevenuePerWorker * research * city.Offices.Capacity / Percent;
         city.Industry.Revenue = Tiers.Sum(tier =>
-            city.Industry.JobsOf(tier) * RevenuePerWorker(tier) * city.Industry.Capacity / Percent
+            city.Industry.JobsOf(tier) * RevenuePerWorker(tier) * (tier == IndustryTier.HighTech ? research : 1)
+                * city.Industry.Capacity / Percent
                 + city.Industry.ExportedOf(tier) * economy.ExportPriceOf(tier));
         // Spec 039 C5, spec 050 M7 (D-127): office workers earn OfficeSalary, upper-tier workshop workers their tier's
         // salary, everyone else employed Salary.
@@ -780,6 +783,7 @@ public sealed class CitySimulation
             + Math.Max(0, city.Education.BasicSchools) * Tuning.BasicSchoolUpkeep
             + Math.Max(0, city.Education.MiddleSchools) * Tuning.HighSchoolUpkeep
             + Math.Max(0, city.Education.AdvancedSchools) * Tuning.UniversityUpkeep
+            + Math.Max(0, city.Education.ResearchCentres) * Tuning.ResearchCentreUpkeep
             + city.Transport.BusStopCount * Tuning.BusStopUpkeep
             + city.Transport.MetroStationCount * Tuning.MetroStationUpkeep
             + city.Leisure.Upkeep()
@@ -1082,6 +1086,7 @@ public sealed class CitySimulation
             + Math.Max(0, city.Education.BasicSchools) * Tuning.UtilityPerBasicSchool
             + Math.Max(0, city.Education.MiddleSchools) * Tuning.UtilityPerHighSchool
             + Math.Max(0, city.Education.AdvancedSchools) * Tuning.UtilityPerUniversity
+            + Math.Max(0, city.Education.ResearchCentres) * Tuning.UtilityPerResearchCentre
             + city.Transport.BusStopCount * Tuning.UtilityPerBusStop
             + city.Transport.MetroStationCount * Tuning.UtilityPerMetroStation
             + city.Leisure.UtilityUse()

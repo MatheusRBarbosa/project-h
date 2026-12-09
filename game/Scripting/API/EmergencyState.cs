@@ -47,7 +47,7 @@ public sealed class EmergencyState
     /// <summary>Active incidents that are fires.</summary>
     public int Fires => _incidents.Count(incident => incident.Kind == IncidentKind.Fire);
 
-    /// <summary>Spec 059 A2: the extra money put into the fire service each month (budget), 0 in a new CityState. Contract stub written by.</summary>
+    /// <summary>Spec 059 A2: the extra money put into the fire service each month (budget), 0 in a new CityState.</summary>
     public double Budget { get; set; }
 
     /// <summary>Spec 059 A3: budget_bonus, read live from Budget and the buildings.</summary>

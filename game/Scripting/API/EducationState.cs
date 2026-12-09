@@ -71,20 +71,22 @@ public sealed class EducationState
     /// <summary>Teachers of all three levels.</summary>
     public int StaffCount => (int)Math.Clamp((long)BasicTeachers + MiddleTeachers + AdvancedTeachers, 0, int.MaxValue);
 
-    /// <summary>Spec 059 A2: the extra money put into the schools each month (budget), 0 in a new CityState. Contract stub written by.</summary>
+    /// <summary>Spec 059 A2: the extra money put into the schools each month (budget), 0 in a new CityState.</summary>
     public double Budget { get; set; }
 
     /// <summary>
     /// Spec 060 A3, A8: research centres standing (research_centres), set by the host and by build_research_centre and
-    /// remove_research_centre; read as written. Contract stub written by the qa-agent at RED (a plain value that never throws).
+    /// remove_research_centre; read as written. A count below 0 counts as 0 everywhere else.
     /// </summary>
     public int ResearchCentres { get; set; }
 
     /// <summary>
-    /// Spec 060 A3, A8: research_bonus, read live: ResearchBonus x capacity / 100 while a centre stands, else 0. Contract stub
-    /// written by the qa-agent at RED (a read-only plain value that never throws; the game-agent works it out).
+    /// Spec 060 A3, A4, A8: research_bonus, read live: ResearchBonus x capacity / 100 while one centre or more stands, else 0;
+    /// capacity clamped to 0..100, a value that is not a number counting as 0. More centres add nothing.
     /// </summary>
-    public double ResearchBonus { get; }
+    public double ResearchBonus => ResearchCentres <= 0 || double.IsNaN(Capacity)
+        ? 0
+        : Tuning.ResearchBonus * Math.Clamp(Capacity, 0, Tuning.Capacity) / Tuning.Capacity;
 
     /// <summary>Spec 059 A3: budget_bonus, read live from Budget and the buildings.</summary>
     public double BudgetBonus => ServiceBudget.Bonus(Budget, Math.Max(0L, BasicSchools) + Math.Max(0L, MiddleSchools) + Math.Max(0L, AdvancedSchools));

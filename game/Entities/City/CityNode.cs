@@ -254,6 +254,10 @@ public partial class CityNode : Node
 	[Export(PropertyHint.Range, WholeRange)]
 	public int EducationAdvancedTeachers { get => State.Education.AdvancedTeachers; set => State.Education.AdvancedTeachers = value; }
 
+	// Spec 060 C1: research centres, after the teachers in the Education group.
+	[Export(PropertyHint.Range, WholeRange)]
+	public int EducationResearchCentres { get => State.Education.ResearchCentres; set => State.Education.ResearchCentres = value; }
+
 	// Spec 047 C2: the station count alone, with the type and hint of HealthBuildingCount. Pollution is never saved (D-046).
 	[ExportGroup("Environment")]
 	[Export(PropertyHint.Range, WholeRange)]

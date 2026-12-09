@@ -121,6 +121,7 @@ public sealed class CityState
         World.BuildingType.School => Education.BasicSchools,
         World.BuildingType.HighSchool => Education.MiddleSchools,
         World.BuildingType.University => Education.AdvancedSchools,
+        World.BuildingType.ResearchCentre => Education.ResearchCentres,
         World.BuildingType.CleaningStation => Environment.BuildingCount,
         World.BuildingType.Attraction => Tourism.BuildingCount,
         World.BuildingType.Hotel => Tourism.HotelCount,

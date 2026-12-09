@@ -13,7 +13,7 @@ namespace ProjectH.Scripting.World;
 /// every fill-order building. Spec 040 G1 (D-116): police stations take the first free cell, ignoring districts; a prison
 /// takes the first free cell among the 8 around any police station, and waits unplaced while there is none. Spec 041 G1:
 /// fire stations, placed after prisons, take the first free cell, ignoring districts. Spec 043 E1: so do schools, high
-/// schools and universities, in that order after fire stations. Spec 047 C1: and cleaning stations, after universities. Spec 048
+/// schools and universities, in that order after fire stations. Spec 060 C1: and research centres, after universities. Spec 047 C1: and cleaning stations, after them. Spec 048
 /// C1: and attractions, then hotels, after cleaning stations. Spec 050 G1: intermediate, then high-tech workshops come right
 /// after the basic ones and are placed like them (ZoneType.INDUSTRY).
 /// </summary>
@@ -26,7 +26,8 @@ public sealed class CityGrid
             BuildingType.Housing, BuildingType.Commercial, BuildingType.Industry, BuildingType.IndustryIntermediate,
             BuildingType.IndustryHighTech, BuildingType.Health, BuildingType.UtilityPlant,
             BuildingType.UtilityStorage, BuildingType.Office, BuildingType.PoliceStation, BuildingType.Prison, BuildingType.FireStation,
-            BuildingType.School, BuildingType.HighSchool, BuildingType.University, BuildingType.CleaningStation,
+            BuildingType.School, BuildingType.HighSchool, BuildingType.University, BuildingType.ResearchCentre,
+            BuildingType.CleaningStation,
             BuildingType.Attraction, BuildingType.Hotel,
         ];
 
@@ -121,6 +122,7 @@ public sealed class CityGrid
         targets[(int)BuildingType.School] = Math.Max(0, state.Education.BasicSchools);
         targets[(int)BuildingType.HighSchool] = Math.Max(0, state.Education.MiddleSchools);
         targets[(int)BuildingType.University] = Math.Max(0, state.Education.AdvancedSchools);
+        targets[(int)BuildingType.ResearchCentre] = Math.Max(0, state.Education.ResearchCentres);
         targets[(int)BuildingType.CleaningStation] = Math.Max(0, state.Environment.BuildingCount);
         targets[(int)BuildingType.Attraction] = Math.Max(0, state.Tourism.BuildingCount);
         targets[(int)BuildingType.Hotel] = Math.Max(0, state.Tourism.HotelCount);
@@ -184,7 +186,7 @@ public sealed class CityGrid
                 var index = type switch
                 {
                     BuildingType.Health or BuildingType.UtilityStorage or BuildingType.PoliceStation or BuildingType.FireStation
-                        or BuildingType.School or BuildingType.HighSchool or BuildingType.University
+                        or BuildingType.School or BuildingType.HighSchool or BuildingType.University or BuildingType.ResearchCentre
                         or BuildingType.CleaningStation or BuildingType.Attraction or BuildingType.Hotel => FirstFree(),
                     BuildingType.Prison => FirstFreeNextToStation(),
                     BuildingType.UtilityPlant => FirstFreeAwayFrom(_housesNear),

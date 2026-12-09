@@ -499,6 +499,9 @@ public static class CityModules
                 ("happiness_bonus", "Happiness points education added this month: a tenth of the education level, up to 10.", city => city.Education.HappinessBonus),
                 ("budget", "Extra money put into the schools each month. Set it with Economy.set_budget(ServiceType.EDUCATION, amount).", city => city.Education.Budget),
                 ("budget_bonus", "How many more seats schools have thanks to the budget: 5 % per 100 a month per school, up to 50 %.", city => city.Education.BudgetBonus),
+                ("research_centres", "Research centres standing. More than one adds nothing.", city => city.Education.ResearchCentres),
+                ("research_cost", "What one research centre costs to build.", _ => Tuning.ResearchCentreCost),
+                ("research_bonus", "Extra revenue per worker for offices and high-tech workshops, in %: 10 with a research centre and full utility.", city => city.Education.ResearchBonus),
             ],
             [
                 ("build_school", "Builds a school of the level, on grid cell (x, z) if given. Returns false if the cell is taken or money is short.",
@@ -523,6 +526,10 @@ public static class CityModules
                     Level("teachers", (city, level) => (double)city.Education.TeachersOf(level))),
                 ("school_cost", "What one school of the given level costs to build.",
                     Level("school_cost", (_, level) => SchoolCost(level))),
+                ("build_research_centre", "Builds a research centre, on grid cell (x, z) if given. Returns false if the cell is taken or money is short.",
+                    Placed(BuildingType.ResearchCentre, city => city.Education.ResearchCentres, (city, count) => city.Education.ResearchCentres = count, Tuning.ResearchCentreCost)),
+                ("remove_research_centre", "Removes the most recently built research centre. Returns false if there is none.",
+                    ShrinkPlaced(BuildingType.ResearchCentre, city => city.Education.ResearchCentres, (city, count) => city.Education.ResearchCentres = count)),
             ]),
         new CityModule(
             "Transport",

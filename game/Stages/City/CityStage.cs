@@ -48,6 +48,7 @@ public partial class CityStage : Node3D
         [BuildingType.School] = "res://assets/models/buildings/building_school.glb",
         [BuildingType.HighSchool] = "res://assets/models/buildings/building_high_school.glb",
         [BuildingType.University] = "res://assets/models/buildings/building_university.glb",
+        [BuildingType.ResearchCentre] = "res://assets/models/buildings/building_research_centre.glb",
         [BuildingType.Park] = "res://assets/models/buildings/leisure_park.glb",
         [BuildingType.SportsCourt] = "res://assets/models/buildings/leisure_sports_court.glb",
         [BuildingType.Plaza] = "res://assets/models/buildings/leisure_plaza.glb",
