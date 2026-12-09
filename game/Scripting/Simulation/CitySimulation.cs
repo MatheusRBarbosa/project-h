@@ -794,8 +794,9 @@ public sealed class CitySimulation
             + city.Emergency.OperationalCost + city.Education.OperationalCost + coverCost + city.Tourism.CampaignSpending;
         economy.Budget += economy.Income - economy.Expenses;
 
-        // M8, spec 059 C4: those lying in a hospital room do not count as working.
-        city.Population.EmploymentRate = people > 0 ? Percent * (employed - offWork) / people : 0;
+        // M8, spec 059 C4: those lying in a hospital room do not count as working. Spec 061 B3: over the adults.
+        var adults = people - city.Population.Children;
+        city.Population.EmploymentRate = adults > 0 ? Percent * (employed - offWork) / adults : 0;
 
         // M11, Commercial and Industry (spec 023 R3, R4; spec 050 E): goods with nowhere to go or shoppers nobody serves;
         // no jobs, or goods the chain and the residents miss. Each demand eases toward its target (R5).
@@ -1035,8 +1036,10 @@ public sealed class CitySimulation
         }
 
         // E2: basic follows the unemployment as today; an upper tier needs the chain and educated people both.
-        // Spec 059 C6: the share of people without a job; patients off work keep theirs.
-        var unemployment = people > 0 ? Percent * (people - employed) / people : 0;
+        // Spec 059 C6, spec 061 B5 (D-184): the share of the adults who could work and have no job; patients off work keep
+        // theirs.
+        var adults = people - city.Population.Children;
+        var unemployment = adults > 0 ? Percent * Unemployed(city) / adults : 0;
         industry.Demand = Eased(industry.Demand, Math.Max(unemployment, chain[(int)IndustryTier.Basic]));
 
         long advanced = Educated(city);
@@ -1434,10 +1437,11 @@ public sealed class CitySimulation
             + city.Emergency.StaffCount + city.Education.StaffCount;
 
     /// <summary>
-    /// Spec 040 C1: count − prisoners − employed, never below 0. Prisoners count in the population but cannot work.
+    /// Spec 040 C1, spec 061 B1: count − children − prisoners − employed, never below 0. Children and prisoners count in
+    /// the population but cannot work.
     /// </summary>
     internal static long Unemployed(CityState city)
-        => Math.Max(0, (long)city.Population.Count - city.Security.Inmates.Count - Employed(city));
+        => Math.Max(0, (long)city.Population.Count - city.Population.Children - city.Security.Inmates.Count - Employed(city));
 
     /// <summary>A crime index as the rules read it: 0 to 100; NaN (only a host can set it) counts as 0.</summary>
     private static double CrimeIndex(double crime) => double.IsNaN(crime) ? 0 : Math.Clamp(crime, 0, Percent);
@@ -1475,8 +1479,11 @@ public sealed class CitySimulation
 
         // Spec 044 B1, B4: the share of people at NONE or BASIC (prisoners included), at most 1, 1 with nobody.
         // Worked out once here, after released prisoners leave; the levels were matched to the count at item D.
-        var lowEducated = (long)city.Education.Uneducated + city.Education.BasicEducated;
-        var lowEducationShare = people > 0 ? Math.Clamp((double)lowEducated / people, 0, 1) : 1;
+        // Spec 061 C1: children commit no crime, so the share is of the adults.
+        long children = city.Population.Children;
+        var lowEducated = Math.Max(0, (long)city.Education.Uneducated + city.Education.BasicEducated - children);
+        var adults = people - children;
+        var lowEducationShare = adults > 0 ? Math.Clamp((double)lowEducated / adults, 0, 1) : 1;
 
         // 3. Arrests, from the low-educated unemployed only (spec 044 B2: the unemployed times the share).
         var patrol = security.CarsOnDuty * security.Capacity / Percent;
@@ -1575,6 +1582,7 @@ public sealed class CitySimulation
         var education = city.Education;
         city.Grid.Sync(city);
         long count = Math.Max(0, city.Population.Count);
+        long children = city.Population.Children;
 
         // 1. People. Negative host values count as 0.
         var people = Levels.Select(level => (long)Math.Max(0, education.PeopleAt(level))).ToArray();
@@ -1635,7 +1643,7 @@ public sealed class CitySimulation
         foreach (var level in TaughtLevels)
         {
             var students = education.StudentsOf(level);
-            var room = Math.Min(seats[level], people[(int)level - 1]);
+            var room = Math.Min(seats[level], Below(people, children, level));
             if (students.Count > room)
             {
                 var room0 = (int)Math.Max(0, room);
@@ -1674,7 +1682,7 @@ public sealed class CitySimulation
         foreach (var level in TaughtLevels)
         {
             var students = education.StudentsOf(level);
-            var joining = Math.Min(seats[level] - students.Count, people[(int)level - 1] - students.Count);
+            var joining = Math.Min(seats[level] - students.Count, Below(people, children, level) - students.Count);
             for (var i = 0L; i < joining; i++)
             {
                 students.Add(new Student(StudyMonths(level)));
@@ -1690,6 +1698,24 @@ public sealed class CitySimulation
         education.EducationLevelIndex = count > 0
             ? Percent * Levels.Sum(level => (long)level * people[(int)level]) / ((Levels.Length - 1) * (double)count)
             : 0;
+    }
+
+    /// <summary>
+    /// Item D: the people of the level below <paramref name="level"/> who may study for it. Spec 061 A2, D1: children are
+    /// counted at the lowest levels (NONE first, then BASIC) and study only at basic schools, so a high school fills from
+    /// the adults at BASIC only.
+    /// </summary>
+    private static long Below(long[] people, long children, EducationLevel level)
+    {
+        var below = people[(int)level - 1];
+        if (level != EducationLevel.Middle)
+        {
+            return below;
+        }
+
+        var childrenNone = Math.Min(children, Math.Max(0, people[(int)EducationLevel.None]));
+        var childrenBasic = Math.Max(0, Math.Min(children - childrenNone, below));
+        return below - childrenBasic;
     }
 
     /// <summary>M4, as docs/modules.md section 7 gives it, in the five steps of spec 039 C4, with the tiers of spec 050 B.</summary>
@@ -1729,7 +1755,8 @@ public sealed class CitySimulation
         // 2. More workers than people free to work (prisoners cannot): commercial first, then industry (basic, intermediate,
         // high-tech), then health staff, then officers, then firefighters (spec 041 F3), then teachers, basic to advanced
         // (spec 043 D2), then offices last.
-        var excess = Employed(city) - (people - inmates.Count);
+        // Spec 061 B2: children cannot work either.
+        var excess = Employed(city) - (people - city.Population.Children - inmates.Count);
         if (excess > 0)
         {
             city.Commercial.Jobs = LetGo(city.Commercial.Jobs, ref excess);
@@ -1749,7 +1776,7 @@ public sealed class CitySimulation
 
         // 3. Offices hire first, then high-tech, then intermediate (D-089, spec 050 B3), each from its pool of educated
         // people: from the unemployed, then from the shops, then from the basic workshops (D-125).
-        var unemployed = Math.Max(0, people - inmates.Count - Employed(city));
+        var unemployed = Unemployed(city);
         var officeHires = Hire(
             city, ref unemployed,
             Math.Min(officePositions - city.Offices.Jobs, Math.Max(0, (long)city.Offices.BuildingCount) * Tuning.OfficeHiresPerBuilding),

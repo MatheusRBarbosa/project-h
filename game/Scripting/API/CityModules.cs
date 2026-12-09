@@ -204,10 +204,11 @@ public static class CityModules
                 ("count", "How many people live in the city. It changes at the start of every month.", city => city.Population.Count),
                 ("growth", "People expected to move in at the start of next month (below 0: to leave). Houses limit how many can come.", city => city.Population.Growth),
                 ("happiness", "How happy people are, from 0 to 100. Services raise it; hospital waits, crime, fires and too many tourists lower it.", city => city.Population.Happiness),
-                ("employment_rate", "The percentage of people working this month: those with a job, less those lying in a hospital room.", city => city.Population.EmploymentRate),
+                ("employment_rate", "The percentage of adults working this month: those with a job, less those lying in a hospital room.", city => city.Population.EmploymentRate),
                 ("needs", "How many of the city's five needs have appeared: health, security, transport, telecom, leisure, in that order.", city => city.Needs.Count),
                 ("next_need_at", "Population at which the next need appears. 0 when all five have.", city => city.Needs.NextAt),
                 ("off_work", "Workers lying in a hospital room this month. They keep their job but do not count as working.", city => city.Population.OffWork),
+                ("children", "Children living in the city, a fifth of the people. They never work and only go to basic school.", city => city.Population.Children),
             ],
             []),
         new CityModule(

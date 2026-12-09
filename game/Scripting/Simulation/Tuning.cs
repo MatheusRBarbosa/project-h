@@ -701,4 +701,7 @@ public static class Tuning
 
     /// <summary>Upper limit of the chance fire draw; the limit itself means no fire (spec 057).</summary>
     public const int FireDrawMax = 1_000_000;
+
+    /// <summary>Percent of the people who are children: they never work and only study at basic schools (spec 061, user).</summary>
+    public const int ChildShare = 20;
 }

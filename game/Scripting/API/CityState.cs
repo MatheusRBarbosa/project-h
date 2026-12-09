@@ -167,10 +167,9 @@ public sealed class PopulationState
 
     /// <summary>
     /// Spec 061 A1, A4: Population.children, read live from Count: floor(max(0, Count) x Tuning.ChildShare / 100), worked out
-    /// so int.MaxValue cannot overflow. Contract stub written by the qa-agent at RED (a read-only plain property that never
-    /// throws, A4; the game-agent works it out).
+    /// so int.MaxValue cannot overflow. A plain property that never throws (A4).
     /// </summary>
-    public int Children { get; }
+    public int Children => (int)(Math.Max(0L, Count) * Simulation.Tuning.ChildShare / 100);
 }
 
 public sealed class EconomyState
