@@ -666,6 +666,11 @@ public static class CityModules
                     city => city.ForeignEvents.Immigrants),
                 ("tourism_factor", "Percentage of the tourists who want to come this month: 130 in a boom, 100 when normal, 70 in a recession.",
                     city => city.ForeignEvents.TourismFactor),
+                // Spec 058 A1, A5: the energy crisis abroad.
+                ("energy_crisis", "True while an energy crisis abroad doubles the price of buying utility from outside.",
+                    city => city.ForeignEvents.EnergyCrisis),
+                ("energy_crisis_forecast", "True when an energy crisis abroad starts next month. It lasts 6 months and doubles the price of buying utility.",
+                    city => city.ForeignEvents.EnergyCrisisForecast),
             ],
             []),
         // Spec 052 A1, A2 and the D-123 amendment: a module of the type Events, only read-only values set by the month step (I1, I2).

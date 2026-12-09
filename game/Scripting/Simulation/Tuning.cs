@@ -613,6 +613,17 @@ public static class Tuning
     /// <summary>Percent more tourists during a festival (D-123).</summary>
     public const int FestivalTourismBonus = 50;
 
+    // Spec 058 A6: the energy crisis abroad (D-117).
+
+    /// <summary>Percent chance per month step of an energy crisis being announced, when none runs or is announced (user).</summary>
+    public const int EnergyCrisisChance = 1;
+
+    /// <summary>Month steps an energy crisis lasts (user).</summary>
+    public const int EnergyCrisisMonths = 6;
+
+    /// <summary>Percentage applied to the utility import price during an energy crisis (user: doubles it).</summary>
+    public const int EnergyCrisisImportFactor = 200;
+
     /// <summary>Happiness a city rests at with no need appeared and nothing wrong (spec 055 B1).</summary>
     public const double HappinessBase = 50;
 

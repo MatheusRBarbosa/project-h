@@ -292,6 +292,9 @@ public partial class CityNode : Node
 	/// <summary>Spec 052 C4, for the Godot checks only: a crisis starts at the next month step. Nothing in the game calls it.</summary>
 	public void ScheduleCrisis() => CitySimulation.ScheduleCrisis(State);
 
+	/// <summary>Spec 058 A7: an energy crisis starts at the next month step (Godot checks only; nothing in the game calls it).</summary>
+	public void ScheduleEnergyCrisis() => CitySimulation.ScheduleEnergyCrisis(State);
+
 	/// <summary>Spec 052 C4, for the Godot checks only: an outbreak starts at the next month step. Nothing in the game calls it.</summary>
 	public void ScheduleOutbreak() => CitySimulation.ScheduleOutbreak(State);
 

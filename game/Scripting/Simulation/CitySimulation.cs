@@ -87,9 +87,55 @@ public sealed class CitySimulation
     /// <summary>
     /// Spec 058 A7 (host only, for tests and checks): an energy crisis starts at the next month step and runs its full
     /// length, restarting one that runs. ArgumentNullException for a null city. Works whether chance events are on or off.
-    /// Contract stub written by the qa-agent at RED.
+    /// Scheduling twice before a step is the same as once.
     /// </summary>
-    public static void ScheduleEnergyCrisis(CityState city) => throw new NotImplementedException();
+    public static void ScheduleEnergyCrisis(CityState city)
+    {
+        ArgumentNullException.ThrowIfNull(city);
+        city.ForeignEvents.EnergyCrisisForecast = true;
+    }
+
+    /// <summary>
+    /// W1, the energy crisis (spec 058 A3, A10), right after the world economy sets the prices: an announced crisis starts
+    /// (or restarts) at full length; while one runs the utility import price is multiplied by EnergyCrisisImportFactor / 100,
+    /// and the months left drop by 1. Draws nothing.
+    /// </summary>
+    private static void EnergyCrisis(CityState city)
+    {
+        var foreign = city.ForeignEvents;
+        if (foreign.EnergyCrisisForecast)
+        {
+            foreign.EnergyCrisisMonthsLeft = Tuning.EnergyCrisisMonths;
+            foreign.EnergyCrisisForecast = false;
+        }
+
+        var left = Math.Clamp(foreign.EnergyCrisisMonthsLeft, 0, Tuning.EnergyCrisisMonths);
+        foreign.EnergyCrisis = left > 0;
+        if (foreign.EnergyCrisis)
+        {
+            city.Economy.UtilityImportPrice = city.Economy.UtilityImportPrice * Tuning.EnergyCrisisImportFactor / Percent;
+        }
+
+        foreign.EnergyCrisisMonthsLeft = Math.Max(0, left - 1);
+    }
+
+    /// <summary>
+    /// W3, the energy crisis draw (spec 058 A2), after I2: with chance events on and no crisis running or announced, one
+    /// draw from 1 to 100; at EnergyCrisisChance or less a crisis is announced for the next month step.
+    /// </summary>
+    private void EnergyCrisisDraw(CityState city)
+    {
+        var foreign = city.ForeignEvents;
+        if (!city.ChanceEventsOn || foreign.EnergyCrisis || foreign.EnergyCrisisForecast)
+        {
+            return;
+        }
+
+        if (_random.Next(1, (int)Percent) <= Tuning.EnergyCrisisChance)
+        {
+            foreign.EnergyCrisisForecast = true;
+        }
+    }
 
     /// <summary>Spec 052 B5 (host only): an outbreak starts at the next month step at full strength, restarting one that runs.</summary>
     public static void ScheduleOutbreak(CityState city)
@@ -588,6 +634,7 @@ public sealed class CitySimulation
 
         // W1 (spec 051 B1): the world economy's phase for the month, and the five foreign prices from it.
         WorldEconomyPhase(city);
+        EnergyCrisis(city);
 
         // I1 (spec 052 B1): this month's internal events and their effects.
         InternalEffects(city);
@@ -775,6 +822,9 @@ public sealed class CitySimulation
 
         // I2 (spec 052 B4): the crisis, outbreak and festival draws, after W2.
         InternalDraws(city);
+
+        // W3 (spec 058 A2): the energy crisis draw, the last draw of the step.
+        EnergyCrisisDraw(city);
 
         // B (spec 068 A3): the last item, the deep-debt count. Draws nothing.
         Debt(city.Economy);
