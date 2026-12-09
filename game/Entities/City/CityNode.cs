@@ -170,9 +170,6 @@ public partial class CityNode : Node
 	[Export(PropertyHint.Range, NotBelowZero)]
 	public double HealthBaseCost { get => State.Health.BaseCost; set => State.Health.BaseCost = Plain(value, HealthBaseCost); }
 
-	[Export(PropertyHint.Range, NotBelowZero)]
-	public double HealthBaseSalary { get => State.Health.BaseSalary; set => State.Health.BaseSalary = Plain(value, HealthBaseSalary); }
-
 	// Spec 018: computed by the month step; the patients themselves stay hidden in State.Health.
 	[Export(PropertyHint.Range, WholeRange)]
 	public int HealthRooms { get => State.Health.Rooms; set => State.Health.Rooms = value; }

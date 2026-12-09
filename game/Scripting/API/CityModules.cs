@@ -204,9 +204,10 @@ public static class CityModules
                 ("count", "How many people live in the city. It changes at the start of every month.", city => city.Population.Count),
                 ("growth", "People expected to move in at the start of next month (below 0: to leave). Houses limit how many can come.", city => city.Population.Growth),
                 ("happiness", "How happy people are, from 0 to 100. Services raise it; hospital waits, crime, fires and too many tourists lower it.", city => city.Population.Happiness),
-                ("employment_rate", "The percentage of people who have a job.", city => city.Population.EmploymentRate),
+                ("employment_rate", "The percentage of people working this month: those with a job, less those lying in a hospital room.", city => city.Population.EmploymentRate),
                 ("needs", "How many of the city's five needs have appeared: health, security, transport, telecom, leisure, in that order.", city => city.Needs.Count),
                 ("next_need_at", "Population at which the next need appears. 0 when all five have.", city => city.Needs.NextAt),
+                ("off_work", "Workers lying in a hospital room this month. They keep their job but do not count as working.", city => city.Population.OffWork),
             ],
             []),
         new CityModule(
@@ -306,6 +307,7 @@ public static class CityModules
                 ("waiting_time", "How many months, on average, the people in the queue have been waiting.", city => city.Health.WaitingTime),
                 ("unattended_patients", "How many sick people are waiting for a free hospital room.", city => city.Health.UnattendedPatients),
                 ("budget", "Extra money put into health care. Set it with Economy.set_budget(ServiceType.HEALTH, amount).", city => city.Health.Budget),
+                ("budget_bonus", "How much more care hospitals give thanks to the budget: 5 % per 100 a month per hospital, up to 50 %.", city => city.Health.BudgetBonus),
                 ("operational_cost", "What health care costs to run: a base cost, plus staff salaries, plus the health budget.", city => city.Health.OperationalCost),
                 ("rooms", "How many hospital rooms there are. A sick person needs a free room to be treated.", city => city.Health.Rooms),
                 ("treatment_rate", "How much care the health staff give each month. More staff treat people faster.", city => city.Health.TreatmentRate),
@@ -422,11 +424,13 @@ public static class CityModules
                 ("prisoners", "People in prison. They do not work, and are released when their sentence ends.", city => city.Security.Prisoners),
                 ("arrests", "People the patrols arrested this month.", city => city.Security.Arrests),
                 ("let_go", "People arrested this month who were let go because the prisons were full.", city => city.Security.LetGo),
-                ("operational_cost", "What the police costs each month in officers' salaries.", city => city.Security.OperationalCost),
+                ("operational_cost", "What the police costs each month: officers' salaries plus its budget.", city => city.Security.OperationalCost),
                 BuildCost("What one police station costs to build.", Tuning.StationCost),
                 ("prison_cost", "What one prison costs to build.", _ => Tuning.PrisonCost),
                 ("needed", "True once crime can appear: from 300 inhabitants. Until then crime stays 0.", city => city.Needs.Security),
                 ("happiness_bonus", "Happiness points safety added this month: up to 5 when crime is below 10. 0 until crime can appear.", city => city.Security.HappinessBonus),
+                ("budget", "Extra money put into the police each month. Set it with Economy.set_budget(ServiceType.SECURITY, amount).", city => city.Security.Budget),
+                ("budget_bonus", "How many more arrests patrols make thanks to the budget: 5 % per 100 a month per police station, up to 50 %.", city => city.Security.BudgetBonus),
             ],
             [
                 .. PlacedBuildings(
@@ -455,8 +459,10 @@ public static class CityModules
                 ("fires", "Fires burning right now.", city => city.Emergency.Fires),
                 ("fires_put_out", "Fires put out since the month began.", city => city.Emergency.FiresPutOut),
                 ("houses_lost", "Houses burnt down since the month began.", city => city.Emergency.HousesLost),
-                ("operational_cost", "What the fire service costs each month in firefighters' salaries.", city => city.Emergency.OperationalCost),
+                ("operational_cost", "What the fire service costs each month: firefighters' salaries plus its budget.", city => city.Emergency.OperationalCost),
                 BuildCost("What one fire station costs to build.", Tuning.FireStationCost),
+                ("budget", "Extra money put into the fire service each month. Set it with Economy.set_budget(ServiceType.EMERGENCY, amount).", city => city.Emergency.Budget),
+                ("budget_bonus", "How much faster fire trucks reach a fire thanks to the budget: 5 % per 100 a month per fire station, up to 50 %.", city => city.Emergency.BudgetBonus),
             ],
             [
                 ("expand", "Builds a fire station, on grid cell (x, z) if given. Returns false if the cell is taken or money is short.",
@@ -489,8 +495,10 @@ public static class CityModules
                 ("building_count", "Number of schools of all levels.", city => city.Education.BuildingCount),
                 ("staff_count", "Teachers employed in all schools.", city => city.Education.StaffCount),
                 ("graduates", "People who finished a level at the start of this month.", city => city.Education.Graduates),
-                ("operational_cost", "What the schools cost each month in teachers' salaries.", city => city.Education.OperationalCost),
+                ("operational_cost", "What the schools cost each month: teachers' salaries plus their budget.", city => city.Education.OperationalCost),
                 ("happiness_bonus", "Happiness points education added this month: a tenth of the education level, up to 10.", city => city.Education.HappinessBonus),
+                ("budget", "Extra money put into the schools each month. Set it with Economy.set_budget(ServiceType.EDUCATION, amount).", city => city.Education.Budget),
+                ("budget_bonus", "How many more seats schools have thanks to the budget: 5 % per 100 a month per school, up to 50 %.", city => city.Education.BudgetBonus),
             ],
             [
                 ("build_school", "Builds a school of the level, on grid cell (x, z) if given. Returns false if the cell is taken or money is short.",
@@ -1692,12 +1700,18 @@ public static class CityModules
     }
 
     /// <summary>
-    /// Economy.set_budget(module, amount): module ServiceType.HEALTH or the old string "health" (spec 020 N6); amount a
-    /// finite number of 0 or more. Sets Health.budget.
+    /// Economy.set_budget(module, amount): module a ServiceType, or the old string "health" (spec 020 N6; spec 059 A1: the
+    /// only string form); amount a finite number of 0 or more. Sets that module's budget.
     /// </summary>
     private static bool SetBudget(CityState city, IReadOnlyList<object?> arguments)
     {
-        if (Option(arguments[0], BuiltinEnums.ServiceType) is null)
+        var service = arguments[0] switch
+        {
+            EnumValue value when value.Enum == BuiltinEnums.ServiceType => value.Member,
+            "health" => "HEALTH",
+            _ => null,
+        };
+        if (service is null)
         {
             throw new BuiltinException(
                 $"'set_budget' needs the service first: {BuiltinEnums.Options(BuiltinEnums.ServiceType)}, but it was given {Given(arguments[0])}.");
@@ -1708,7 +1722,23 @@ public static class CityModules
             throw new BuiltinException($"A budget is a number of 0 or more, but it was given {Given(arguments[1])}.");
         }
 
-        city.Health.Budget = WithoutNegativeZero(amount);
+        amount = WithoutNegativeZero(amount);
+        switch (service)
+        {
+            case "SECURITY":
+                city.Security.Budget = amount;
+                break;
+            case "EMERGENCY":
+                city.Emergency.Budget = amount;
+                break;
+            case "EDUCATION":
+                city.Education.Budget = amount;
+                break;
+            default:
+                city.Health.Budget = amount;
+                break;
+        }
+
         return true;
     }
 

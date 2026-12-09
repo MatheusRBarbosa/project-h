@@ -751,8 +751,16 @@ public sealed class CitySimulation
         // Spec 039 C5, spec 050 M7 (D-127): office workers earn OfficeSalary, upper-tier workshop workers their tier's
         // salary, everyone else employed Salary.
         var upperWorkers = (long)city.Industry.IntermediateJobs + city.Industry.HighTechJobs;
+        // Spec 059 C1, C3: the employed share of the patients in rooms is off work and pays no housing tax.
+        var offWork = people > 0 ? Math.Clamp((long)city.Health.InRooms.Count * Math.Max(0, employed) / people, 0, Math.Max(0, employed)) : 0;
+        city.Population.OffWork = (int)Math.Min(offWork, int.MaxValue);
         var salaries = (employed - city.Offices.Jobs - upperWorkers) * Tuning.Salary + city.Offices.Jobs * Tuning.OfficeSalary
             + city.Industry.IntermediateJobs * Tuning.IntermediateSalary + city.Industry.HighTechJobs * Tuning.HighTechSalary;
+        if (employed > 0)
+        {
+            salaries = salaries * (employed - offWork) / employed;
+        }
+
         economy.TaxRevenue = economy.HousingTaxRate / Percent * salaries
             + economy.IndustryTaxRate / Percent * city.Industry.Revenue
             + economy.CommercialTaxRate / Percent * city.Commercial.Revenue
@@ -782,12 +790,12 @@ public sealed class CitySimulation
             + city.Emergency.OperationalCost + city.Education.OperationalCost + coverCost + city.Tourism.CampaignSpending;
         economy.Budget += economy.Income - economy.Expenses;
 
-        // M8
-        city.Population.EmploymentRate = people > 0 ? Percent * employed / people : 0;
+        // M8, spec 059 C4: those lying in a hospital room do not count as working.
+        city.Population.EmploymentRate = people > 0 ? Percent * (employed - offWork) / people : 0;
 
         // M11, Commercial and Industry (spec 023 R3, R4; spec 050 E): goods with nowhere to go or shoppers nobody serves;
         // no jobs, or goods the chain and the residents miss. Each demand eases toward its target (R5).
-        Demands(city, people, goods);
+        Demands(city, people, employed, goods);
 
         // M11, Offices (spec 044 A3): the share of the people with advanced education whom the offices cannot employ.
         long advanced = Educated(city);
@@ -992,7 +1000,7 @@ public sealed class CitySimulation
     /// M11 for Commercial and the three industry tiers (spec 023 R3 to R5, spec 050 E1 to E3): each demand eases toward its
     /// target.
     /// </summary>
-    private static void Demands(CityState city, long people, MonthGoods goods)
+    private static void Demands(CityState city, long people, long employed, MonthGoods goods)
     {
         var industry = city.Industry;
         var commercial = city.Commercial;
@@ -1023,7 +1031,8 @@ public sealed class CitySimulation
         }
 
         // E2: basic follows the unemployment as today; an upper tier needs the chain and educated people both.
-        var unemployment = people > 0 ? Percent - city.Population.EmploymentRate : 0;
+        // Spec 059 C6: the share of people without a job; patients off work keep theirs.
+        var unemployment = people > 0 ? Percent * (people - employed) / people : 0;
         industry.Demand = Eased(industry.Demand, Math.Max(unemployment, chain[(int)IndustryTier.Basic]));
 
         long advanced = Educated(city);
@@ -1374,7 +1383,9 @@ public sealed class CitySimulation
         }
 
         // 6. Care points in admission order; the cured leave; leftovers are lost.
-        var rate = Math.Max(0, Math.Floor(health.StaffCount * health.Capacity / Percent * Tuning.CarePerStaff));
+        // Spec 059 A4: the budget bonus raises the care points before the one floor.
+        var rate = Math.Max(0, Math.Floor(Math.Round(
+            ServiceBudget.Raised(health.StaffCount * health.Capacity / Percent * Tuning.CarePerStaff, health.BudgetBonus), 9)));
         health.TreatmentRate = rate;
         var points = rate;
         for (var index = 0; index < inRooms.Count && points > 0; index++)
@@ -1464,7 +1475,9 @@ public sealed class CitySimulation
 
         // 3. Arrests, from the low-educated unemployed only (spec 044 B2: the unemployed times the share).
         var patrol = security.CarsOnDuty * security.Capacity / Percent;
-        var possible = (long)Math.Floor(Math.Round(patrol * Tuning.ArrestsPerCar * crimeBefore / Percent, 9));
+        // Spec 059 A4: the budget bonus raises the arrests before the one floor.
+        var possible = (long)Math.Floor(Math.Round(
+            ServiceBudget.Raised(patrol * Tuning.ArrestsPerCar, security.BudgetBonus) * crimeBefore / Percent, 9));
         var lowEducatedUnemployed = (long)Math.Floor(Math.Round(Math.Max(0, Unemployed(city)) * lowEducationShare, 9));
         var arrests = Math.Max(0, Math.Min(lowEducatedUnemployed, possible));
 

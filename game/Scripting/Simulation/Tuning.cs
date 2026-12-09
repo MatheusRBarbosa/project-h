@@ -203,8 +203,17 @@ public static class Tuning
     /// <summary>Officers one patrol car needs to be on duty.</summary>
     public const int OfficersPerCar = 2;
 
-    /// <summary>Money a service worker earns a month (D-126): police officers, firefighters and teachers.</summary>
+    /// <summary>Money a service worker earns a month (D-126, spec 059 B1): hospital staff, police officers, firefighters and teachers.</summary>
     public const double ServiceSalary = 100;
+
+    /// <summary>Spec 059 A3: budget per building per month for one bonus step.</summary>
+    public const double BudgetStep = 100;
+
+    /// <summary>Spec 059 A3: bonus, in %, for each full step of budget per building.</summary>
+    public const double BudgetBonusPerStep = 5;
+
+    /// <summary>Spec 059 A3: the highest bonus, in % (reached at 1000 per building).</summary>
+    public const double BudgetBonusMax = 50;
 
     /// <summary>People one patrolling car covers.</summary>
     public const double PeoplePerCar = 50;

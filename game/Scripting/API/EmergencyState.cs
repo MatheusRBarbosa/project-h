@@ -47,20 +47,14 @@ public sealed class EmergencyState
     /// <summary>Active incidents that are fires.</summary>
     public int Fires => _incidents.Count(incident => incident.Kind == IncidentKind.Fire);
 
-    /// <summary>
-    /// Spec 059 A2: the extra money put into the fire service each month (budget), 0 in a new CityState. Contract stub written by
-    /// the qa-agent at RED (plain value with a setter for the host, A7).
-    /// </summary>
+    /// <summary>Spec 059 A2: the extra money put into the fire service each month (budget), 0 in a new CityState. Contract stub written by.</summary>
     public double Budget { get; set; }
 
-    /// <summary>
-    /// Spec 059 A3: budget_bonus, read live from Budget and the buildings. Contract stub written by the qa-agent at RED (a
-    /// read-only plain value that never throws, A7; the game-agent works it out).
-    /// </summary>
-    public double BudgetBonus { get; }
+    /// <summary>Spec 059 A3: budget_bonus, read live from Budget and the buildings.</summary>
+    public double BudgetBonus => ServiceBudget.Bonus(Budget, BuildingCount);
 
-    /// <summary>StaffCount x ServiceSalary.</summary>
-    public double OperationalCost => StaffCount * Tuning.ServiceSalary;
+    /// <summary>Spec 059 A5: StaffCount x ServiceSalary + Budget.</summary>
+    public double OperationalCost => StaffCount * Tuning.ServiceSalary + Budget;
 
     /// <summary>B1, D1: the active incidents, in dispatch order. Hidden from scripts.</summary>
     public IReadOnlyList<Incident> ActiveIncidents => _incidents.AsReadOnly();
@@ -124,7 +118,7 @@ public sealed class EmergencyState
     /// incident in the order that has none. Station i (in placement order) has clamp(trucks_on_duty - i x TrucksPerStation,
     /// 0, TrucksPerStation) crewed trucks; the truck comes from the nearest station with a free one (straight line, ties to
     /// the first placed). Stations counted but not in <paramref name="placed"/> come after every placed one, with a trip of
-    /// FireTurnoutSeconds alone.
+    /// FireTurnoutSeconds alone. Spec 059 A4: every trip is divided by (100 + budget_bonus) / 100.
     /// </summary>
     internal void Send(IReadOnlyList<GridCell> placed)
     {
@@ -180,7 +174,9 @@ public sealed class EmergencyState
                 if (station < 0) break;
             }
 
-            var trip = Tuning.FireTurnoutSeconds + (station < placed.Count ? Tuning.FireTruckSecondsPerCell * nearest : 0);
+            // Spec 059 A4: the budget makes the trip shorter, at the bonus of the moment the truck is sent.
+            var trip = ServiceBudget.Shortened(
+                Tuning.FireTurnoutSeconds + (station < placed.Count ? Tuning.FireTruckSecondsPerCell * nearest : 0), BudgetBonus);
             incident.Send(++_sendCount, station, trip);
             busyAt[station] = busyAt.GetValueOrDefault(station) + 1;
             busy++;

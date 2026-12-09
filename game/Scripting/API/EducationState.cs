@@ -71,20 +71,14 @@ public sealed class EducationState
     /// <summary>Teachers of all three levels.</summary>
     public int StaffCount => (int)Math.Clamp((long)BasicTeachers + MiddleTeachers + AdvancedTeachers, 0, int.MaxValue);
 
-    /// <summary>
-    /// Spec 059 A2: the extra money put into the schools each month (budget), 0 in a new CityState. Contract stub written by
-    /// the qa-agent at RED (plain value with a setter for the host, A7).
-    /// </summary>
+    /// <summary>Spec 059 A2: the extra money put into the schools each month (budget), 0 in a new CityState. Contract stub written by.</summary>
     public double Budget { get; set; }
 
-    /// <summary>
-    /// Spec 059 A3: budget_bonus, read live from Budget and the buildings. Contract stub written by the qa-agent at RED (a
-    /// read-only plain value that never throws, A7; the game-agent works it out).
-    /// </summary>
-    public double BudgetBonus { get; }
+    /// <summary>Spec 059 A3: budget_bonus, read live from Budget and the buildings.</summary>
+    public double BudgetBonus => ServiceBudget.Bonus(Budget, Math.Max(0L, BasicSchools) + Math.Max(0L, MiddleSchools) + Math.Max(0L, AdvancedSchools));
 
-    /// <summary>StaffCount x ServiceSalary.</summary>
-    public double OperationalCost => StaffCount * Tuning.ServiceSalary;
+    /// <summary>Spec 059 A5: StaffCount x ServiceSalary + Budget.</summary>
+    public double OperationalCost => StaffCount * Tuning.ServiceSalary + Budget;
 
     /// <summary>The city's education level, 0 to 100, as worked out at the last item D (C step 6).</summary>
     public double EducationLevelIndex { get; internal set; }
@@ -96,7 +90,8 @@ public sealed class EducationState
     /// B3: seats of a taught level: floor(sum over its schools of teachers x StudentsPerTeacher x reach share), on the grid
     /// as it is now. Teachers fill the schools in the order they were placed, TeachersPerSchool each; a school's reach share
     /// is the houses within SchoolRadius of it over the houses placed, 1 for every school while no house is placed, and 0
-    /// for a school not placed on the grid. 0 for NONE, which no school teaches.
+    /// for a school not placed on the grid. 0 for NONE, which no school teaches. Spec 059 A4: the budget bonus raises the
+    /// seats before the one floor.
     /// </summary>
     public int Seats(EducationLevel level)
     {
@@ -119,7 +114,7 @@ public sealed class EducationState
         long houses = grid.PlacedCount(BuildingType.Housing);
         if (houses == 0)
         {
-            return (int)Math.Min(working * Tuning.StudentsPerTeacher, int.MaxValue);
+            return Floored(ServiceBudget.Raised(working * Tuning.StudentsPerTeacher, BudgetBonus));
         }
 
         // Exact in whole numbers: sum of teachers x StudentsPerTeacher x houses reached, over the houses placed.
@@ -132,8 +127,11 @@ public sealed class EducationState
             reached += here * Tuning.StudentsPerTeacher * (long)grid.HousesWithin(cells[i], Tuning.SchoolRadius);
         }
 
-        return (int)Math.Min(reached / houses, int.MaxValue);
+        return Floored(ServiceBudget.Raised(reached, BudgetBonus) / houses);
     }
+
+    /// <summary>Spec 059 A4: the one floor of the seats, rounded to 9 decimals first, at most int.MaxValue.</summary>
+    private static int Floored(double seats) => (int)Math.Clamp(Math.Floor(Math.Round(seats, 9)), 0, int.MaxValue);
 
     /// <summary>The students of a taught level, in enrolment order.</summary>
     internal List<Student> StudentsOf(EducationLevel level) => level switch

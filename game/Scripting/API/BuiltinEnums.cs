@@ -38,6 +38,9 @@ public static class BuiltinEnums
             "The city services that can get extra money. Use one with Economy.set_budget.",
             [
                 ("HEALTH", "Health care: hospitals and the staff who treat sick people."),
+                ("SECURITY", "The police: stations, patrol cars and the officers who crew them."),
+                ("EMERGENCY", "The fire service: fire stations, fire trucks and the firefighters who crew them."),
+                ("EDUCATION", "The schools of every level and their teachers."),
             ]),
         new(
             ZoneType,
