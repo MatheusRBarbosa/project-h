@@ -260,6 +260,12 @@ public class DescriptionsTests
         ("Education", "students", "People studying for the given level right now."),
         ("Education", "teachers", "Teachers of the given level."),
         ("Education", "school_cost", "What one school of the given level costs to build."),
+        // Changed by spec 060 (table C3): the research centre's readings and methods.
+        ("Education", "research_centres", "Research centres standing. More than one adds nothing."),
+        ("Education", "research_cost", "What one research centre costs to build."),
+        ("Education", "research_bonus", "Extra revenue per worker for offices and high-tech workshops, in %: 10 with a research centre and full utility."),
+        ("Education", "build_research_centre", "Builds a research centre, on grid cell (x, z) if given. Returns false if the cell is taken or money is short."),
+        ("Education", "remove_research_centre", "Removes the most recently built research centre. Returns false if there is none."),
         // Spec 045 (table E4).
         ("Transport", "", "Bus and metro lines. Houses near a stop of a line with two or more stops are served, making people a little happier."),
         ("Transport", "line_count", "Number of transport lines."),

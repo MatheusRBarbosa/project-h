@@ -18,10 +18,10 @@ public class EducationCodeAssistTests
 
     private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType IndustryTier WorldEconomy"; // restated by spec 045 (E3): and TransportMode; restated by spec 046 (E3): and LeisureType; restated by spec 050 (G3): and IndustryTier; restated by spec 051 (C3): and WorldEconomy
 
-    /// <summary>AC-1's 19 members: 10 variables and 9 methods.</summary>
+    /// <summary>AC-1's 19 members: 10 variables and 9 methods. Changed by spec 060 (AC-11): 27 members, 16 variables and 11 methods.</summary>
     private const string EducationMembers =
-        "Attribute: education_level uneducated basic_educated middle_educated advanced_educated capacity building_count staff_count graduates operational_cost happiness_bonus budget budget_bonus; " + // changed by spec 055 (AC-18); changed by spec 059 (D1): budget, budget_bonus
-        "Method: build_school remove_school hire_staff fire_staff schools seats students teachers school_cost";
+        "Attribute: education_level uneducated basic_educated middle_educated advanced_educated capacity building_count staff_count graduates operational_cost happiness_bonus budget budget_bonus research_centres research_cost research_bonus; " + // changed by spec 055 (AC-18); changed by spec 059 (D1): budget, budget_bonus; changed by spec 060 (C2): research_centres, research_cost, research_bonus
+        "Method: build_school remove_school hire_staff fire_staff schools seats students teachers school_cost build_research_centre remove_research_centre"; // changed by spec 060 (C2)
 
     /// <summary>E4 (D-068): at the first argument of each method, exactly the three taught levels.</summary>
     private const string LevelOptions = "EnumMember: EducationLevel.BASIC EducationLevel.MIDDLE EducationLevel.ADVANCED";
@@ -92,7 +92,7 @@ public class EducationCodeAssistTests
     [InlineData("import Education\nEducation.sea|")]
     [InlineData("import Education\nprint(Education.|")]
     [InlineData("import Education\nwhile Education.uneducated > 0:\n    Education.|")]
-    public void AC27_after_Education_dot_the_offers_are_exactly_its_22_members(string marked)
+    public void AC27_after_Education_dot_the_offers_are_exactly_its_27_members(string marked) // renamed by spec 060 (AC-11): 22 -> 27
         => Suggests(EducationMembers, marked);
 
     [Fact]
@@ -107,7 +107,7 @@ public class EducationCodeAssistTests
     public void AC27_E5_the_members_of_Education_have_their_descriptions_and_parameters()
     {
         var result = Suggest("import Education\nEducation.|");
-        Assert.Equal(22, result.Count); // changed by spec 055 (AC-18): happiness_bonus; changed by spec 059 (D1): budget, budget_bonus
+        Assert.Equal(27, result.Count); // changed by spec 055 (AC-18): happiness_bonus; changed by spec 059 (D1): budget, budget_bonus; changed by spec 060 (AC-11): 27
 
         foreach (var suggestion in result)
         {
@@ -122,10 +122,14 @@ public class EducationCodeAssistTests
         }
 
         Assert.Empty(result.Single(suggestion => suggestion.Name == "uneducated").Parameters);
+
+        // Changed by spec 060 (C2): the research centre's methods take the optional cell, or nothing.
+        Assert.Equal(["x?", "z?"], result.Single(suggestion => suggestion.Name == "build_research_centre").Parameters.ToArray());
+        Assert.Empty(result.Single(suggestion => suggestion.Name == "remove_research_centre").Parameters);
     }
 
     [Fact]
-    public void AC27_in_a_class_file_after_Education_dot_the_same_22_members()
+    public void AC27_in_a_class_file_after_Education_dot_the_same_27_members() // renamed by spec 060 (AC-11): 22 -> 27
         => SuggestsIn("Campus.ai", EducationMembers, "import Education\nclass Campus:\n    function f():\n        Education.|", (Main, ""));
 
     // ---- AC-27: after EducationLevel. ----

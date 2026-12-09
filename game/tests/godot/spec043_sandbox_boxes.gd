@@ -222,9 +222,10 @@ func _thirteen_starting_boxes(window: Vector2i) -> bool:
 		return false
 	var values := _value_labels(box)
 	# Changed by spec 055 (AC-5): happiness_bonus is Education's eleventh variable. Changed by spec 059 (D1): budget and
-	# budget_bonus make thirteen.
-	expect_eq(values.size(), 13, "In a %d x %d window, value labels in the Education box (one per variable)" % [window.x, window.y])
+	# budget_bonus make thirteen. Changed by spec 060 (C2): research_centres, research_cost and research_bonus make sixteen
+	# (spec011's VARIABLES, restated by spec 060, lists them).
+	expect_eq(values.size(), 16, "In a %d x %d window, value labels in the Education box (one per variable)" % [window.x, window.y])
 	for child in root.get_children():
 		child.queue_free()
 	await process_frame
-	return values.size() == 13
+	return values.size() == 16 # changed by spec 060 (C2)

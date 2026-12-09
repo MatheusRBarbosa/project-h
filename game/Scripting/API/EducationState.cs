@@ -74,6 +74,18 @@ public sealed class EducationState
     /// <summary>Spec 059 A2: the extra money put into the schools each month (budget), 0 in a new CityState. Contract stub written by.</summary>
     public double Budget { get; set; }
 
+    /// <summary>
+    /// Spec 060 A3, A8: research centres standing (research_centres), set by the host and by build_research_centre and
+    /// remove_research_centre; read as written. Contract stub written by the qa-agent at RED (a plain value that never throws).
+    /// </summary>
+    public int ResearchCentres { get; set; }
+
+    /// <summary>
+    /// Spec 060 A3, A8: research_bonus, read live: ResearchBonus x capacity / 100 while a centre stands, else 0. Contract stub
+    /// written by the qa-agent at RED (a read-only plain value that never throws; the game-agent works it out).
+    /// </summary>
+    public double ResearchBonus { get; }
+
     /// <summary>Spec 059 A3: budget_bonus, read live from Budget and the buildings.</summary>
     public double BudgetBonus => ServiceBudget.Bonus(Budget, Math.Max(0L, BasicSchools) + Math.Max(0L, MiddleSchools) + Math.Max(0L, AdvancedSchools));
 

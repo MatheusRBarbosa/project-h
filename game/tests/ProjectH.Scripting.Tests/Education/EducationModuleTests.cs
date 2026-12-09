@@ -167,8 +167,9 @@ public class EducationModuleTests
         Assert.True(education is not null, "CityModules.All has no module Education.");
 
         // Changed by spec 055 (AC-5): its variables as before, followed by happiness_bonus. Changed by spec 059 (AC-2): then
-        // budget and budget_bonus.
-        Assert.Equal([.. EducationScript.Variables, "happiness_bonus", "budget", "budget_bonus"], education.Variables.ToArray());
+        // budget and budget_bonus. Changed by spec 060 (C2, AC-11): then research_centres, research_cost and research_bonus.
+        Assert.Equal([.. EducationScript.Variables, "happiness_bonus", "budget", "budget_bonus", "research_centres", "research_cost", "research_bonus"],
+            education.Variables.ToArray());
     }
 
     /// <summary>Restated by spec 056 (A1, AC-19): build_school takes an optional cell after the level, (level, x?, z?).</summary>
@@ -178,8 +179,10 @@ public class EducationModuleTests
         var education = CityModules.All.SingleOrDefault(module => module.Name == "Education");
         Assert.True(education is not null, "CityModules.All has no module Education.");
 
+        // Changed by spec 060 (C2, AC-11): then build_research_centre(x?, z?) and remove_research_centre(), which take no level.
         Assert.Equal(
-            EducationScript.MethodNames.Select(name => name == "build_school" ? "build_school(level, x?, z?)" : $"{name}(level)").ToArray(),
+            [.. EducationScript.MethodNames.Select(name => name == "build_school" ? "build_school(level, x?, z?)" : $"{name}(level)"),
+                "build_research_centre(x?, z?)", "remove_research_centre()"],
             education.Methods.Select(method => $"{method.Name}({string.Join(", ", method.Parameters)})").ToArray());
     }
 

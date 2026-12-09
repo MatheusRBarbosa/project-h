@@ -95,7 +95,8 @@ const VARIABLES := {
 	# Spec 043 B1, B4: Education thirteenth.
 	"Education": ["education_level", "uneducated", "basic_educated", "middle_educated", "advanced_educated", "capacity",
 			"building_count", "staff_count", "graduates", "operational_cost", "happiness_bonus", # spec 055
-			"budget", "budget_bonus"], # changed by spec 059 (D1)
+			"budget", "budget_bonus", # changed by spec 059 (D1)
+			"research_centres", "research_cost", "research_bonus"], # changed by spec 060 (C2)
 	# Spec 045 B1, B4: Transport fourteenth.
 	"Transport": ["line_count", "stop_count", "bus_stop_cost", "metro_station_cost", "bus_stop_radius", "metro_station_radius",
 			"covered_houses", "coverage", "happiness_bonus", "needed"], # spec 055
@@ -134,6 +135,9 @@ const ENVIRONMENT_NOT_ZERO_TEXTS := {"air_quality": "100", "water_quality": "100
 
 ## Spec 048 A3: the Tourism values that are not 0 when every property of %City is 0: the hotel cost (build_cost is below).
 const TOURISM_NOT_ZERO_TEXTS := {"hotel_cost": "1500"}
+
+## Changed by spec 060 (A3): Education's research_cost, the constant ResearchCentreCost.
+const EDUCATION_NOT_ZERO_TEXTS := {"research_cost": "6000"}
 
 ## Spec 049 A2: the NaturalEvents values that are not 0 when every property of %City is 0: no earthquake, none forecast.
 const NATURAL_EVENTS_NOT_ZERO_TEXTS := {"earthquake": "false", "earthquake_forecast": "false"}
@@ -189,7 +193,8 @@ const PROPERTIES := {
 	"Emergency": ["EmergencyCapacity", "EmergencyBuildingCount", "EmergencyStaffCount"],
 	# Spec 043 E2.
 	"Education": ["EducationCapacity", "EducationBasicSchools", "EducationMiddleSchools", "EducationAdvancedSchools",
-			"EducationBasicTeachers", "EducationMiddleTeachers", "EducationAdvancedTeachers"],
+			"EducationBasicTeachers", "EducationMiddleTeachers", "EducationAdvancedTeachers",
+			"EducationResearchCentres"], # changed by spec 060 (C1)
 	# Spec 047 C2.
 	"Environment": ["EnvironmentStationCount"],
 	# Spec 048 C2.
@@ -203,7 +208,8 @@ const WHOLE: Array[String] = ["PopulationCount", "PopulationGrowth", "HousingBui
 		"OfficesBuildingCount", "OfficesJobs", "SecurityBuildingCount", "SecurityStaffCount", "SecurityPrisonCount",
 		"EmergencyBuildingCount", "EmergencyStaffCount", "EducationBasicSchools", "EducationMiddleSchools", "EducationAdvancedSchools",
 		"EducationBasicTeachers", "EducationMiddleTeachers", "EducationAdvancedTeachers", "EnvironmentStationCount",
-		"TourismAttractionCount", "TourismHotelCount", "IndustryIntermediateCount", "IndustryHighTechCount"]
+		"TourismAttractionCount", "TourismHotelCount", "IndustryIntermediateCount", "IndustryHighTechCount",
+		"EducationResearchCentres"] # changed by spec 060 (C1)
 
 ## The city of spec 006 AC-1, as the node's properties.
 const SPEC006_AC1_CITY := {
@@ -235,6 +241,7 @@ const SPEC006_AC1_CITY := {
 	# Spec 043: not in spec 006 AC-1's city either, so 0.
 	"EducationCapacity": 0.0, "EducationBasicSchools": 0, "EducationMiddleSchools": 0, "EducationAdvancedSchools": 0,
 	"EducationBasicTeachers": 0, "EducationMiddleTeachers": 0, "EducationAdvancedTeachers": 0,
+	"EducationResearchCentres": 0, # changed by spec 060 (C1)
 	# Spec 047: not in spec 006 AC-1's city either, so 0.
 	"EnvironmentStationCount": 0,
 	# Spec 048: not in spec 006 AC-1's city either, so 0.
@@ -270,7 +277,7 @@ const SPEC006_AC1_TEXTS := {
 	# Spec 041: no fire station, no incident; build_cost is the constant 2500.
 	"Emergency": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "2500", "0", "0"], # changed by spec 059: budget, budget_bonus
 	# Spec 043: no school, no month step yet: every Education value is a new city's.
-	"Education": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0"], # spec 055; changed by spec 059: budget, budget_bonus
+	"Education": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "6000", "0"], # spec 055; changed by spec 059: budget, budget_bonus; changed by spec 060: research_centres 0, research_cost 6000, research_bonus 0
 	# Spec 045: no line: every Transport value is a new city's, the four constants 200, 2000, 3 and 6.
 	"Transport": ["0", "0", "200", "2000", "3", "6", "0", "0", "0", "false"], # spec 055
 	# Spec 046: no leisure place: every Leisure value is 0.
@@ -1760,6 +1767,8 @@ func _text_at_zero(module: String, variable: String) -> String:
 		return INTERNAL_EVENTS_NOT_ZERO_TEXTS[variable]
 	if module == "Security" and SECURITY_NOT_ZERO_TEXTS.has(variable):
 		return SECURITY_NOT_ZERO_TEXTS[variable]
+	if module == "Education" and EDUCATION_NOT_ZERO_TEXTS.has(variable): # changed by spec 060 (A3)
+		return EDUCATION_NOT_ZERO_TEXTS[variable]
 	return BUILD_COST_TEXTS[module] if variable == "build_cost" else "0"
 
 

@@ -95,9 +95,11 @@ public class ModuleDescriptionTests
                 ("incident_stage", ["id"]), ("incident_has_truck", ["id"])]),
         ("Education",
             ["education_level", "uneducated", "basic_educated", "middle_educated", "advanced_educated", "capacity", "building_count",
-                "staff_count", "graduates", "operational_cost", "happiness_bonus", "budget", "budget_bonus"], // changed by spec 055 (AC-5); changed by spec 059 (AC-2)
+                "staff_count", "graduates", "operational_cost", "happiness_bonus", "budget", "budget_bonus",
+                "research_centres", "research_cost", "research_bonus"], // changed by spec 055 (AC-5); changed by spec 059 (AC-2); changed by spec 060 (C2)
             [("build_school", ["level", "x?", "z?"]), ("remove_school", ["level"]), ("hire_staff", ["level"]), ("fire_staff", ["level"]),
-                ("schools", ["level"]), ("seats", ["level"]), ("students", ["level"]), ("teachers", ["level"]), ("school_cost", ["level"])]),
+                ("schools", ["level"]), ("seats", ["level"]), ("students", ["level"]), ("teachers", ["level"]), ("school_cost", ["level"]),
+                ("build_research_centre", ["x?", "z?"]), ("remove_research_centre", [])]), // changed by spec 060 (C2)
         ("Transport",
             ["line_count", "stop_count", "bus_stop_cost", "metro_station_cost", "bus_stop_radius", "metro_station_radius", "covered_houses",
                 "coverage", "happiness_bonus", "needed"], // changed by spec 055 (AC-5)
@@ -255,9 +257,10 @@ public class ModuleDescriptionTests
         // Changed by spec 058 (A1): ForeignEvents adds energy_crisis and energy_crisis_forecast: 189.
         // Changed by spec 059 (AC-2): Health adds budget_bonus, Security, Emergency and Education budget and budget_bonus, and
         // Population off_work: 197.
-        if (count != 197)
+        // Changed by spec 060 (C2): Education adds research_centres, research_cost and research_bonus: 200.
+        if (count != 200)
         {
-            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019, 033, 035, 036, 037, 039, 040, 041, 043, 045, 046, 047, 048, 049, 050, 051, 052, 055, 058, 059 and 068 have 197.");
+            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019, 033, 035, 036, 037, 039, 040, 041, 043, 045, 046, 047, 048, 049, 050, 051, 052, 055, 058, 059, 060 and 068 have 200.");
         }
 
         foreach (var module in all)
@@ -290,9 +293,10 @@ public class ModuleDescriptionTests
         // 043 the nine of Education (AC-1 checks which). Restated by spec 045: Transport adds nine. Restated by spec 046: Leisure adds seven. Restated by spec 047: Environment adds two. Restated by spec 048: Tourism adds five. Restated by spec 056: the four houses_in_range. Spec 049: NaturalEvents adds none. Restated by spec 050: Industry adds six readings and Commercial two.
         var count = all.Sum(module => module.Methods.Count);
         // Changed by spec 036 (A2): Utilities adds build_storage and remove_storage: 84.
-        if (count != 84)
+        // Changed by spec 060 (C2): Education adds build_research_centre and remove_research_centre: 86.
+        if (count != 86)
         {
-            problems.Add($"CityModules.All lists {count} methods in all; spec 006 M1, spec 033, spec 035, spec 036, spec 037, spec 039, spec 040, spec 041, spec 043, spec 045, spec 046, spec 047, spec 048, spec 050 and spec 056 have 84.");
+            problems.Add($"CityModules.All lists {count} methods in all; spec 006 M1, spec 033, spec 035, spec 036, spec 037, spec 039, spec 040, spec 041, spec 043, spec 045, spec 046, spec 047, spec 048, spec 050, spec 056 and spec 060 have 86.");
         }
 
         foreach (var module in all)
@@ -314,6 +318,8 @@ public class ModuleDescriptionTests
                     // Spec 041: one whole number (0 or false when it names no incident is a success).
                     "prioritize" or "incident_id" or "incident_stage" or "incident_has_truck" => "1",
                     // Spec 043: a taught level (false when the budget is short or nobody is free is a success).
+                    // Changed by spec 060 (C2): the research centre's methods take no level (build_research_centre with no cell).
+                    "build_research_centre" or "remove_research_centre" => "",
                     _ when module.Name == "Education" => "EducationLevel.BASIC",
                     // Spec 046: a LeisureType, and for build and remove a grid cell (false when taken, empty or short of money is a success).
                     "houses_in_range" when module.Name == "Leisure" => "LeisureType.PARK, 0, 0", // spec 056

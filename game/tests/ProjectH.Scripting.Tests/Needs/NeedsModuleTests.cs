@@ -121,7 +121,7 @@ public class NeedsModuleTests
     [InlineData("Transport", new[] { "line_count", "stop_count", "bus_stop_cost", "metro_station_cost", "bus_stop_radius", "metro_station_radius", "covered_houses", "coverage", "happiness_bonus", "needed" })]
     [InlineData("Telecom", new[] { "tower_count", "tower_cost", "tower_radius", "covered_houses", "coverage", "happiness_bonus", "needed" })]
     [InlineData("Leisure", new[] { "building_count", "covered_houses", "coverage", "happiness_bonus", "needed" })]
-    [InlineData("Education", new[] { "education_level", "uneducated", "basic_educated", "middle_educated", "advanced_educated", "capacity", "building_count", "staff_count", "graduates", "operational_cost", "happiness_bonus", "budget", "budget_bonus" })]
+    [InlineData("Education", new[] { "education_level", "uneducated", "basic_educated", "middle_educated", "advanced_educated", "capacity", "building_count", "staff_count", "graduates", "operational_cost", "happiness_bonus", "budget", "budget_bonus", "research_centres", "research_cost", "research_bonus" })] // changed by spec 060 (C2): the three readings last
     public void AC5_CityModules_All_lists_the_new_variables_after_each_modules_existing_ones(string module, string[] variables)
     {
         var info = CityModules.All.Single(candidate => candidate.Name == module);

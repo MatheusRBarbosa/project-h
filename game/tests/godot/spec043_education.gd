@@ -56,6 +56,7 @@ const EDUCATION_COUNTERPARTS := {
 	"EducationBasicTeachers": "HealthStaffCount",
 	"EducationMiddleTeachers": "HealthStaffCount",
 	"EducationAdvancedTeachers": "HealthStaffCount",
+	"EducationResearchCentres": "HealthBuildingCount", # changed by spec 060 (C1): a count in the Education group, like the schools
 }
 
 const EDUCATION_CHECKS: Array[String] = [

@@ -38,6 +38,12 @@ public enum BuildingType
     /// <summary>Spec 043 E1: a university (teaches ADVANCED), after high schools. Contract written by the qa-agent at RED.</summary>
     University,
 
+    /// <summary>
+    /// Spec 060 C1: a research centre, placed in fill order right after universities and before cleaning stations, or on its
+    /// chosen cell, districts ignored. Contract written by the qa-agent at RED.
+    /// </summary>
+    ResearchCentre,
+
     /// <summary>Spec 046 A1: a park, on the cell the code or Leisure.expand chose. Contract written by the qa-agent at RED.</summary>
     Park,
 

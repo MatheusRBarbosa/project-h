@@ -31,7 +31,8 @@ public class LeisureGridTests
 
         // Restated by spec 050 (Contract): IndustryIntermediate and IndustryHighTech come last.
         Assert.Equal(["Park", "SportsCourt", "Plaza", "CleaningStation", "Attraction", "Hotel", "IndustryIntermediate", "IndustryHighTech"], names[^8..]);
-        Assert.Equal("University", names[^9]);
+        Assert.Equal("ResearchCentre", names[^9]); // changed by spec 060 (C1): ResearchCentre right after University, before Park
+        Assert.Equal("University", names[^10]);
     }
 
     /// <summary>A1, contract: Sync places each place on its cell, with the building type of its LeisureType.</summary>

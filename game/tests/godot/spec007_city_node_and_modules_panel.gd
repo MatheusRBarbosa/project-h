@@ -97,7 +97,8 @@ const PROPERTIES := {
 	"Emergency": ["EmergencyCapacity", "EmergencyBuildingCount", "EmergencyStaffCount"],
 	# Spec 043 E2.
 	"Education": ["EducationCapacity", "EducationBasicSchools", "EducationMiddleSchools", "EducationAdvancedSchools",
-			"EducationBasicTeachers", "EducationMiddleTeachers", "EducationAdvancedTeachers"],
+			"EducationBasicTeachers", "EducationMiddleTeachers", "EducationAdvancedTeachers",
+			"EducationResearchCentres"], # changed by spec 060 (C1): after EducationAdvancedTeachers
 	# Spec 047 C2, AC-9.
 	"Environment": ["EnvironmentStationCount"],
 	# Spec 048 C2, AC-13.
@@ -114,7 +115,8 @@ const WHOLE: Array[String] = ["PopulationCount", "PopulationGrowth", "HousingBui
 		"OfficesBuildingCount", "OfficesJobs", "SecurityBuildingCount", "SecurityStaffCount", "SecurityPrisonCount",
 		"EmergencyBuildingCount", "EmergencyStaffCount", "EducationBasicSchools", "EducationMiddleSchools", "EducationAdvancedSchools",
 		"EducationBasicTeachers", "EducationMiddleTeachers", "EducationAdvancedTeachers", "EnvironmentStationCount",
-		"TourismAttractionCount", "TourismHotelCount", "IndustryIntermediateCount", "IndustryHighTechCount"]
+		"TourismAttractionCount", "TourismHotelCount", "IndustryIntermediateCount", "IndustryHighTechCount",
+		"EducationResearchCentres"] # changed by spec 060 (C1)
 
 ## N2: the `float` properties the inspector cannot set below 0. Spec 035 F1: the two utility prices, "not below 0 with no
 ## upper limit, like Health's base cost and base salary". Changed by spec 059 (B2): HealthBaseSalary is removed.
@@ -194,9 +196,11 @@ const SECTION_TEXTS := {
 			"capacity", "0", "building_count", "0", "staff_count", "0", "graduates", "0", "operational_cost", "0",
 			"happiness_bonus", "0", # spec 055
 			"budget", "0", "budget_bonus", "0", # changed by spec 059 (D1)
+			"research_centres", "0", "research_cost", "6000", "research_bonus", "0", # changed by spec 060 (C2, AC-12)
 			"build_school(level, x?, z?)", "remove_school(level)", # spec 056 D1: build_school(level, x?, z?)
 			 "hire_staff(level)", "fire_staff(level)", "schools(level)", "seats(level)",
-			"students(level)", "teachers(level)", "school_cost(level)"],
+			"students(level)", "teachers(level)", "school_cost(level)",
+			"build_research_centre(x?, z?)", "remove_research_centre()"], # changed by spec 060 (C2, AC-12)
 	# Spec 045 E1, AC-28: a new city's values (B4): every one 0 but the four constants 200, 2000, 3 and 6.
 	"Transport": ["line_count", "0", "stop_count", "0", "bus_stop_cost", "200", "metro_station_cost", "2000", "bus_stop_radius", "3",
 			"metro_station_radius", "6", "covered_houses", "0", "coverage", "0", "happiness_bonus", "0", "needed", "false", # spec 055
@@ -240,7 +244,7 @@ const SECTION_TEXTS := {
 ## Changed by spec 059 (D1): Population 7 (off_work), Health 14 (budget_bonus), Security 18, Emergency 14 and Education 13
 ## (budget, budget_bonus).
 const VARIABLE_COUNT := {"Population": 7, "Economy": 17, "Housing": 5, "Commercial": 7, "Industry": 7, "Health": 14, "Administration": 1,
-		"Utilities": 19, "Telecom": 7, "Offices": 6, "Security": 18, "Emergency": 14, "Education": 13,
+		"Utilities": 19, "Telecom": 7, "Offices": 6, "Security": 18, "Emergency": 14, "Education": 16, # changed by spec 060 (C2): Education 16
 		"Transport": 10, "Leisure": 5, "Environment": 10, "Tourism": 16, "NaturalEvents": 6, "ForeignEvents": 7,
 		"InternalEvents": 8}
 
@@ -274,6 +278,7 @@ const SPEC006_AC1_CITY := {
 	# Spec 043: not in spec 006 AC-1's city either, so 0.
 	"EducationCapacity": 0.0, "EducationBasicSchools": 0, "EducationMiddleSchools": 0, "EducationAdvancedSchools": 0,
 	"EducationBasicTeachers": 0, "EducationMiddleTeachers": 0, "EducationAdvancedTeachers": 0,
+	"EducationResearchCentres": 0, # changed by spec 060 (C1)
 	# Spec 047: not in spec 006 AC-1's city either, so 0.
 	"EnvironmentStationCount": 0,
 	# Spec 048: not in spec 006 AC-1's city either, so 0.

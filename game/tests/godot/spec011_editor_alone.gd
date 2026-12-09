@@ -56,7 +56,8 @@ const VARIABLES := {
 	# Spec 043 B1, E3: the thirteenth section, as a new CityState has it (every value 0, B4).
 	"Education": ["education_level", "uneducated", "basic_educated", "middle_educated", "advanced_educated", "capacity",
 			"building_count", "staff_count", "graduates", "operational_cost", "happiness_bonus", # spec 055
-			"budget", "budget_bonus"], # changed by spec 059 (D1)
+			"budget", "budget_bonus", # changed by spec 059 (D1)
+			"research_centres", "research_cost", "research_bonus"], # changed by spec 060 (C2)
 	# Spec 045 B1, E1: the fourteenth section, as a new CityState has it (B4: 0 but the four constants).
 	"Transport": ["line_count", "stop_count", "bus_stop_cost", "metro_station_cost", "bus_stop_radius", "metro_station_radius",
 			"covered_houses", "coverage", "happiness_bonus", "needed"], # spec 055
@@ -91,6 +92,8 @@ const NOT_ZERO_TEXTS := {"plant_cost": "2000", "surplus_mode": "SurplusMode.WAST
 		"air_quality": "100", "water_quality": "100",
 		# Spec 048 A3: Tourism's hotel_cost (HotelCost).
 		"hotel_cost": "1500",
+		# Changed by spec 060 (A3): Education's research_cost (ResearchCentreCost).
+		"research_cost": "6000",
 		# Spec 049 A2: a new city has had no earthquake and none is forecast.
 		"earthquake": "false", "earthquake_forecast": "false",
 		# Spec 050 A5: every city, new CityState() included, starts its export prices at 50, 120 and 300.

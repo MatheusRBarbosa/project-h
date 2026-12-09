@@ -32,7 +32,8 @@ const BUDGET_VARIABLES := {
 	"Emergency": ["capacity", "building_count", "staff_count", "truck_count", "trucks_on_duty", "trucks_busy", "incidents",
 			"fires", "fires_put_out", "houses_lost", "operational_cost", "build_cost", "budget", "budget_bonus"],
 	"Education": ["education_level", "uneducated", "basic_educated", "middle_educated", "advanced_educated", "capacity",
-			"building_count", "staff_count", "graduates", "operational_cost", "happiness_bonus", "budget", "budget_bonus"],
+			"building_count", "staff_count", "graduates", "operational_cost", "happiness_bonus", "budget", "budget_bonus",
+			"research_centres", "research_cost", "research_bonus"], # changed by spec 060 (C2): the three readings last
 }
 
 ## The rows this spec adds, per section.
@@ -46,7 +47,9 @@ const NEW_ROWS := {
 
 ## AC-15: the Modules card's narrowest width at 1152 x 648 with only that section unfolded, measured before this spec on the
 ## rebuilt game (see above).
-const NARROWEST := {"Population": 165.0, "Health": 197.0, "Security": 204.0, "Emergency": 220.0, "Education": 259.0}
+## Changed by spec 060 (C2, AC-12): with only Education unfolded the card grows to show build_research_centre(x?, z?) whole;
+## measured at spec 060's RED on a prototype: 275.
+const NARROWEST := {"Population": 165.0, "Health": 197.0, "Security": 204.0, "Emergency": 220.0, "Education": 275.0}
 
 const BUDGET_CHECKS: Array[String] = [
 	"AC15_on_a_new_launch_the_Modules_panel_lists_the_new_variables_in_their_places_each_with_0",
@@ -64,7 +67,7 @@ const BUDGET_CHECKS: Array[String] = [
 	"AC15_at_1152_by_648_with_only_Health_unfolded_the_cards_narrowest_width_is_197",
 	"AC15_at_1152_by_648_with_only_Security_unfolded_the_cards_narrowest_width_is_204",
 	"AC15_at_1152_by_648_with_only_Emergency_unfolded_the_cards_narrowest_width_is_220",
-	"AC15_at_1152_by_648_with_only_Education_unfolded_the_cards_narrowest_width_is_259",
+	"AC15_at_1152_by_648_with_only_Education_unfolded_the_cards_narrowest_width_is_275", # renamed by spec 060 (AC-12)
 	"AC11_the_City_nodes_Health_group_lists_HealthBaseCost_and_no_HealthBaseSalary",
 	"Contract_the_City_node_has_no_inspector_property_for_the_new_budgets_or_off_work",
 ]
@@ -231,7 +234,7 @@ func AC15_at_1152_by_648_with_only_Emergency_unfolded_the_cards_narrowest_width_
 	await _expect_narrowest("Emergency")
 
 
-func AC15_at_1152_by_648_with_only_Education_unfolded_the_cards_narrowest_width_is_259() -> void:
+func AC15_at_1152_by_648_with_only_Education_unfolded_the_cards_narrowest_width_is_275() -> void:
 	await _expect_narrowest("Education")
 
 

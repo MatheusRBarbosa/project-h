@@ -261,7 +261,8 @@ public class ServiceBudgetMembersTests
     public void AC2_Education_lists_its_variables_as_before_then_budget_and_budget_bonus()
         => Assert.Equal(
             ["education_level", "uneducated", "basic_educated", "middle_educated", "advanced_educated", "capacity", "building_count",
-                "staff_count", "graduates", "operational_cost", "happiness_bonus", "budget", "budget_bonus"],
+                "staff_count", "graduates", "operational_cost", "happiness_bonus", "budget", "budget_bonus",
+                "research_centres", "research_cost", "research_bonus"], // changed by spec 060 (C2): the three readings after budget_bonus
             CityModules.All.Single(module => module.Name == "Education").Variables.ToArray());
 
     [Fact]
@@ -1391,7 +1392,11 @@ public class ServiceBudgetEditorTests
         // advanced_educated, employment_rate).
         var before = new Dictionary<string, int> { ["Health"] = 19, ["Security"] = 16, ["Emergency"] = 18, ["Education"] = 17, ["Population"] = 15 };
         var info = CityModules.All.Single(candidate => candidate.Name == module);
-        var names = info.Variables.Concat(info.Methods.Select(method => method.Name)).ToArray();
+        // Changed by spec 060 (C2): the research centre's members are left out; build_research_centre and
+        // remove_research_centre are longer than any earlier Education name, which spec 060 C2 allows (spec 067 L4 forbids only
+        // values widening the Modules card).
+        string[] spec060 = ["research_centres", "research_cost", "research_bonus", "build_research_centre", "remove_research_centre"];
+        var names = info.Variables.Concat(info.Methods.Select(method => method.Name)).Where(name => !spec060.Contains(name)).ToArray();
         Assert.Contains(names, name => name is "budget_bonus" or "off_work");
 
         Assert.True(names.Max(name => name.Length) <= before[module],

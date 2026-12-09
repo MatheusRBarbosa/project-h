@@ -50,7 +50,7 @@ public class ServiceBudgetsGameTests
     [Fact] public void AC15_at_1152_by_648_with_only_Health_unfolded_the_cards_narrowest_width_is_197() => Check();
     [Fact] public void AC15_at_1152_by_648_with_only_Security_unfolded_the_cards_narrowest_width_is_204() => Check();
     [Fact] public void AC15_at_1152_by_648_with_only_Emergency_unfolded_the_cards_narrowest_width_is_220() => Check();
-    [Fact] public void AC15_at_1152_by_648_with_only_Education_unfolded_the_cards_narrowest_width_is_259() => Check();
+    [Fact] public void AC15_at_1152_by_648_with_only_Education_unfolded_the_cards_narrowest_width_is_275() => Check(); // renamed by spec 060 (AC-12): the card grows to show build_research_centre(x?, z?)
     [Fact] public void AC11_the_City_nodes_Health_group_lists_HealthBaseCost_and_no_HealthBaseSalary() => Check();
     [Fact] public void Contract_the_City_node_has_no_inspector_property_for_the_new_budgets_or_off_work() => Check();
 

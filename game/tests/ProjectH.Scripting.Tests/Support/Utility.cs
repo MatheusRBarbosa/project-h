@@ -41,7 +41,10 @@ public static class Utility
     public const double PerAttraction = 4;
     public const double PerHotel = 3;
 
-    /// <summary>D1 step 1: what the city's buildings use in a month. Spec 039 C2 adds the offices, spec 040 F2 the police stations and prisons, spec 041 F5 the fire stations, spec 043 D5 the schools, spec 047 B4 the cleaning stations, spec 048 B4 the attractions and hotels, spec 050 F the intermediate and high-tech workshops.</summary>
+    /// <summary>Spec 060 table D: utility one research centre uses a month (A5).</summary>
+    public const double PerResearchCentre = 8;
+
+    /// <summary>D1 step 1: what the city's buildings use in a month. Spec 039 C2 adds the offices, spec 040 F2 the police stations and prisons, spec 041 F5 the fire stations, spec 043 D5 the schools, spec 047 B4 the cleaning stations, spec 048 B4 the attractions and hotels, spec 050 F the intermediate and high-tech workshops, spec 060 A5 the research centres.</summary>
     public static double Consumption(CityState city)
         => city.Housing.BuildingCount * PerHouse
             + city.Commercial.BuildingCount * PerShop
@@ -57,7 +60,8 @@ public static class Utility
             + city.Education.AdvancedSchools * PerUniversity
             + city.Environment.BuildingCount * PerCleaningStation // spec 047 B4
             + city.Tourism.BuildingCount * PerAttraction // spec 048 B4
-            + city.Tourism.HotelCount * PerHotel;
+            + city.Tourism.HotelCount * PerHotel
+            + Math.Max(0, city.Education.ResearchCentres) * PerResearchCentre; // changed by spec 060 (A5, "enough utility ... centres included"): a count below 0 counts as 0
 
     /// <summary>
     /// AC-18: Utilities.Ordered = the city's consumption (never below 0) and SurplusMode.Waste, set by the host before a
