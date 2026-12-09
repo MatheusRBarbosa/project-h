@@ -6,7 +6,8 @@ namespace ProjectH.Scripting.Parser;
 
 // The grammar of the ai language.
 //
-//   main file  := import* ( function | statement )* EndOfFile        (function only at the top level)
+//   main file  := import* ( function | runonce | statement )* EndOfFile   (function and runonce only at the top level)
+//   runonce    := 'run_once' block                                      (at most once; spec 070)
 //   class file := import* 'class' Name ':' Newline Indent member+ Dedent EndOfFile
 //   import     := 'import' Name Newline
 //   member     := ( 'public' | 'private' )? ( attribute | function )
@@ -91,6 +92,8 @@ internal sealed class ScriptParser
     {
         var imports = ParseImports();
         var statements = new List<Statement>();
+        IReadOnlyList<Statement>? runOnce = null;
+        Token? runOnceHeader = null;
         while (Current.Kind != TokenKind.EndOfFile)
         {
             if (Current.Kind == TokenKind.Function)
@@ -98,13 +101,24 @@ internal sealed class ScriptParser
                 var function = ParseFunction(CheckFunctionName);
                 _functions.Add(function.Name.Text, function);
             }
+            else if (Current.Kind == TokenKind.RunOnce)
+            {
+                if (runOnceHeader is { } first)
+                {
+                    throw Error(Current, $"main.ai can have only one 'run_once:' block, and it has one already (line {first.Line}). Put these lines in that block.");
+                }
+
+                var header = Advance();
+                runOnceHeader = header;
+                runOnce = ParseBlock(header);
+            }
             else
             {
                 statements.Add(ParseStatement());
             }
         }
 
-        return new ScriptFile(file, imports, statements, _functions, Class: null);
+        return new ScriptFile(file, imports, statements, _functions, Class: null, runOnce);
     }
 
     private void CheckFunctionName(Token name)
@@ -120,9 +134,12 @@ internal sealed class ScriptParser
         var imports = ParseImports();
         if (Current.Kind != TokenKind.Class)
         {
-            throw Error(Current, Current.Kind == TokenKind.EndOfFile && imports.Count == 0
-                ? $"This file is empty. A class file holds one class, starting with the line: class {className}:"
-                : $"A class file holds only its import lines and then its class, starting with the line: class {className}:");
+            throw Error(Current, Current.Kind switch
+            {
+                TokenKind.EndOfFile when imports.Count == 0 => $"This file is empty. A class file holds one class, starting with the line: class {className}:",
+                TokenKind.RunOnce => RunOnceOutOfPlace,
+                _ => $"A class file holds only its import lines and then its class, starting with the line: class {className}:",
+            });
         }
 
         var header = Advance();
@@ -147,6 +164,7 @@ internal sealed class ScriptParser
             {
                 TokenKind.IndentationError => Current.Text,
                 TokenKind.Import => "'import' lines go at the top of the file, before the class.",
+                TokenKind.RunOnce => RunOnceOutOfPlace,
                 _ => $"Nothing can come after the class. A file holds one class, and every line of it is indented under 'class {className}:'.",
             });
         }
@@ -254,6 +272,7 @@ internal sealed class ScriptParser
             TokenKind.Indent => Error(Current, "This line is indented too far: no block starts here. Only the lines right under a line that ends with ':' are indented further."),
             TokenKind.IndentationError => Error(Current, Current.Text),
             TokenKind.Import => Error(Current, "'import' lines go at the top of the file, before the class."),
+            TokenKind.RunOnce => Error(Current, RunOnceOutOfPlace),
             _ => Error(Current, "A class holds only attributes (var name = value) and methods (function name():). Code that runs on its own goes in a method, or in main.ai."),
         };
     }
@@ -379,6 +398,8 @@ internal sealed class ScriptParser
                 throw Error(start, ClassOutOfPlace);
             case TokenKind.Import:
                 throw Error(start, ImportOutOfPlace);
+            case TokenKind.RunOnce:
+                throw Error(start, _isClassFile ? RunOnceOutOfPlace : "'run_once:' can only start a line at the top level of main.ai, with no indentation, not inside a block or a function.");
             case TokenKind.Public or TokenKind.Private:
                 throw Error(start, ModifierOutOfPlace(start));
 
@@ -879,6 +900,9 @@ internal sealed class ScriptParser
 
     private const string ClassOutOfPlace =
         "'class' can only start a class file: every class lives in a file of its own, named after it, like class Traffic: in Traffic.ai.";
+
+    private const string RunOnceOutOfPlace =
+        "'run_once:' can only be used in main.ai, at the top level with no indentation. A class file holds only its import lines and its class.";
 
     private const string ImportOutOfPlace =
         "'import' lines go at the top of the file, before everything else, like: import Traffic";

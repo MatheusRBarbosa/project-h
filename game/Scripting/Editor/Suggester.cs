@@ -287,6 +287,21 @@ internal sealed class Suggester
         return true;
     }
 
+    /// <summary>Spec 070: a line of the file other than the caret's opens a run_once: block at the top level.</summary>
+    private bool HasRunOnceLine()
+    {
+        for (var line = 0; line < _file.Lines.Length; line++)
+        {
+            if (line != _line && !_file.Ignored[line] && _file.Indents[line] == 0
+                && _file.Head(line) is [var first, var second, ..] && first.Is("run_once") && second.Is(":"))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private bool HasClassLine(int from, int to)
     {
         for (var line = from; line < to; line++)
@@ -393,6 +408,11 @@ internal sealed class Suggester
                 if (_indent == 0)
                 {
                     Keyword("function");
+                    if (!HasRunOnceLine())
+                    {
+                        Keyword("run_once");
+                    }
+
                     if (OnlyImportsAbove())
                     {
                         Keyword("import");

@@ -64,10 +64,13 @@ internal sealed record ClassDefinition(
 /// main.ai has <see cref="Statements"/> (the top-level lines that run, in order) and <see cref="Functions"/> (by
 /// name, known in the whole file whatever line they are defined on), and no class. A class file has its
 /// <see cref="Class"/> and nothing else.
+/// Spec 070: <see cref="RunOnce"/> is the body of main.ai's run_once: block, or null when it has none. It is not part of
+/// <see cref="Statements"/>: only the run_once button runs it.
 /// </summary>
 internal sealed record ScriptFile(
     string Name,
     IReadOnlyList<Token> Imports,
     IReadOnlyList<Statement> Statements,
     IReadOnlyDictionary<string, FunctionDefinition> Functions,
-    ClassDefinition? Class);
+    ClassDefinition? Class,
+    IReadOnlyList<Statement>? RunOnce = null);

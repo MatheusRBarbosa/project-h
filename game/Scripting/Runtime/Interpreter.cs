@@ -99,7 +99,11 @@ internal sealed class Interpreter(
     /// is set up after the classes it imports, and main.ai, the last file, runs once all of them are set up.
     /// Each item yielded is a wait_month(): the run is paused until the next MoveNext.
     /// </summary>
-    public IEnumerable<object?> Run(IReadOnlyList<ScriptFile> files)
+    /// <param name="runOnceBlock">
+    /// Spec 070: run main.ai's run_once: block instead of its top-level lines, in a block of its own whose enclosing
+    /// scope holds none of main.ai's top-level variables. The classes are set up first, as for any run.
+    /// </param>
+    public IEnumerable<object?> Run(IReadOnlyList<ScriptFile> files, bool runOnceBlock = false)
     {
         var classes = new Dictionary<string, ClassObject>(StringComparer.Ordinal);
         foreach (var file in files)
@@ -132,7 +136,9 @@ internal sealed class Interpreter(
             {
                 var topLevel = new Scope(parent: null);
                 _context = new CodeContext(file.Functions, imports, modules, self: null, topLevel);
-                foreach (var pause in ExecuteBlock(file.Statements, topLevel))
+                var statements = runOnceBlock ? file.RunOnce ?? [] : file.Statements;
+                var scope = runOnceBlock ? new Scope(topLevel) : topLevel;
+                foreach (var pause in ExecuteBlock(statements, scope))
                 {
                     yield return pause;
                 }

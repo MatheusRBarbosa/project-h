@@ -51,6 +51,11 @@ public partial class CodeEditor : PanelContainer
     private const string FinishedLine = "Finished.";
     private const string StoppedLine = "Stopped.";
 
+    // Spec 070 rules 5, 6: the run_once button's word and its console lines.
+    private const string RunOnceWord = "run_once";
+    private const string RunOnceLine = "Running the run_once block.";
+    private const string NoRunOnceLine = "main.ai has no run_once: block.";
+
     // Spec 068 E1, E2: the console's lines once the city has failed.
     private const string FailedLine = "The city failed. The program stopped.";
     private const string SavedWhileFailedLine = "Saved. main.ai runs when a new city starts.";
@@ -137,6 +142,7 @@ public partial class CodeEditor : PanelContainer
 
     /// <summary>The file the open Delete or Rename dialog acts on.</summary>
     private string _dialogFile = "";
+    private Button _runOnceButton = null!;
     private Button _runButton = null!;
     private Button _applyButton = null!;
 
@@ -148,7 +154,7 @@ public partial class CodeEditor : PanelContainer
     /// <summary>Spec 031 B12: the runner that checks and plays main.ai, one program at a time.</summary>
     public ProgramRunner Runner { get; } = new();
 
-    /// <summary>The runner's mode now, "None", "Once" or "Always", readable from GDScript (spec 031 contract).</summary>
+    /// <summary>The runner's mode now, "None", "Once", "Always" or "RunOnceBlock", readable from GDScript (spec 031 contract).</summary>
     public string RunnerMode => Runner.Mode.ToString();
 
     public override void _Ready()
@@ -168,6 +174,7 @@ public partial class CodeEditor : PanelContainer
         _renameFileName = GetNode<LineEdit>("%RenameFileName");
         _renamePreview = GetNode<Label>("%RenamePreview");
         _renameUpdateReferences = GetNode<CheckBox>("%RenameUpdateReferences");
+        _runOnceButton = GetNode<Button>("%RunOnceButton");
         _runButton = GetNode<Button>("%RunButton");
         _applyButton = GetNode<Button>("%ApplyButton");
         _modulesPanel.ShowCity(_city ?? new CityState());
@@ -199,7 +206,18 @@ public partial class CodeEditor : PanelContainer
         };
         ShowFileList();
 
-        // B2: a button reading Stop stops the program; otherwise Run runs and Apply applies.
+        // B2: a button reading Stop stops the program; otherwise Run runs and Apply applies (and run_once runs the block).
+        _runOnceButton.Pressed += () =>
+        {
+            if (Runner.Mode == ProgramMode.RunOnceBlock)
+            {
+                Stop();
+            }
+            else
+            {
+                RunOnce();
+            }
+        };
         _runButton.Pressed += () =>
         {
             if (Runner.Mode == ProgramMode.Once)
@@ -337,8 +355,8 @@ public partial class CodeEditor : PanelContainer
         _errorWritten = false;
         Runner.Advance(clockSeconds, _output, _city ?? new CityState());
 
-        // B7: after an error that ended it, there is no Finished.
-        if (before == ProgramMode.Once && Runner.Mode == ProgramMode.None && !_errorWritten)
+        // B7: after an error that ended it, there is no Finished. Spec 070 rule 7: the same for the run_once block.
+        if (before is ProgramMode.Once or ProgramMode.RunOnceBlock && Runner.Mode == ProgramMode.None && !_errorWritten)
         {
             AddConsoleLine(FinishedLine, isError: false);
         }
@@ -501,6 +519,30 @@ public partial class CodeEditor : PanelContainer
     }
 
     /// <summary>
+    /// Spec 070 rule 6: checks every file as it is now in the editor, as Run does, and plays main.ai's run_once: block
+    /// once, saving nothing. When the check fails or there is no block, the console says so and whatever was running
+    /// goes on. Off on a failed city (rule 11): the button is disabled, and a click that still arrives does nothing.
+    /// </summary>
+    private void RunOnce()
+    {
+        if (_cityFailed)
+        {
+            return;
+        }
+
+        _files[_openFile] = _codeInput.Text;
+        var result = Runner.RunOnceBlock(_files);
+        ReplaceConsole(result switch
+        {
+            { Error: { } error } => new ConsoleLine(ErrorLine(error), IsError: true),
+            { Success: false } => new ConsoleLine(NoRunOnceLine, IsError: false),
+            _ => new ConsoleLine(RunOnceLine, IsError: false),
+        });
+        ShowConsole();
+        ShowMode();
+    }
+
+    /// <summary>
     /// Spec 031 B4 (spec 015 A1, A4): plays every file as it is now over and over. When the check fails, the console
     /// shows the error, nothing is saved and whatever was running goes on; when it passes, the console shows the Applied
     /// line, the files are saved and each file that could not be written gets a line after it.
@@ -548,9 +590,11 @@ public partial class CodeEditor : PanelContainer
     /// </summary>
     private void ShowMode()
     {
+        _runOnceButton.Text = Runner.Mode == ProgramMode.RunOnceBlock ? StopWord : RunOnceWord;
         _runButton.Text = Runner.Mode == ProgramMode.Once ? StopWord : RunWord;
         _applyButton.Text = Runner.Mode == ProgramMode.Always ? StopWord : ApplyWord;
         _runButton.Disabled = _cityFailed;
+        _runOnceButton.Disabled = _cityFailed;
         ShowRunLine();
     }
 

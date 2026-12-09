@@ -27,6 +27,7 @@ internal static class Keywords
         ["public"] = TokenKind.Public,
         ["private"] = TokenKind.Private,
         ["this"] = TokenKind.This,
+        ["run_once"] = TokenKind.RunOnce,
     };
 
     private static readonly HashSet<TokenKind> Kinds = [.. KindByWord.Values];

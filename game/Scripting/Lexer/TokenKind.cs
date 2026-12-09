@@ -35,6 +35,7 @@ internal enum TokenKind
     Public,
     Private,
     This,
+    RunOnce,
 
     // Reserved words: the lexer knows them, the parser does not support them yet.
     Break,

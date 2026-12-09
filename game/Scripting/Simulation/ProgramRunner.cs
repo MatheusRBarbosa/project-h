@@ -65,9 +65,9 @@ public sealed class ProgramRunner
     /// <summary>
     /// Spec 070 rule 6: check the project as Run does; when it passes and main.ai has a run_once: block, drop the current
     /// program and start the block (Mode RunOnceBlock). Check fails: Success false, Error set; no block: Success false,
-    /// Error null; in both cases nothing changes. Stub added by the qa-agent in RED.
+    /// Error null; in both cases nothing changes.
     /// </summary>
-    public ScriptResult RunOnceBlock(IReadOnlyDictionary<string, string> files) => throw new NotImplementedException();
+    public ScriptResult RunOnceBlock(IReadOnlyDictionary<string, string> files) => Start(files, ProgramMode.RunOnceBlock);
 
     /// <summary>P9.</summary>
     public void Stop() => Replace(null);
@@ -140,6 +140,12 @@ public sealed class ProgramRunner
             return new ScriptResult(Success: false, problem.Error);
         }
 
+        // Spec 070 rule 6: main.ai (read last) has no run_once: block, so the button has nothing to start.
+        if (mode == ProgramMode.RunOnceBlock && reached[^1].RunOnce is null)
+        {
+            return new ScriptResult(Success: false, Error: null);
+        }
+
         Replace(new Program(mode, output, builtins, reached, copy.Keys.ToHashSet(StringComparer.Ordinal)));
         return new ScriptResult(Success: true, Error: null);
     }
@@ -201,11 +207,14 @@ public sealed class ProgramRunner
         }
     }
 
-    /// <summary>P6, P7: a Once program is over; an Always program starts a new pass at its next slot.</summary>
+    /// <summary>
+    /// P6, P7: a Once program is over, and so is a RunOnceBlock program (spec 070); an Always program starts a new pass
+    /// at its next slot.
+    /// </summary>
     private void EndOfPass(Program program)
     {
         program.EndPass();
-        if (program.Mode == ProgramMode.Once)
+        if (program.Mode is ProgramMode.Once or ProgramMode.RunOnceBlock)
         {
             Replace(null);
         }
@@ -243,7 +252,7 @@ public sealed class ProgramRunner
             if (_pass is null)
             {
                 _interpreter = new Interpreter(builtins, fileNames) { Paced = true };
-                _pass = _interpreter.Run(files).GetEnumerator();
+                _pass = _interpreter.Run(files, runOnceBlock: Mode == ProgramMode.RunOnceBlock).GetEnumerator();
             }
 
             var interpreter = _interpreter!;
