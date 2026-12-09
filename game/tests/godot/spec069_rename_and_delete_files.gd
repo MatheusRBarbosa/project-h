@@ -190,6 +190,17 @@ func AC5_D1_the_Delete_File_dialog_has_the_New_File_dialogs_look() -> void:
 	_expect_look_of_new_file_dialog(editor, _delete_dialog(editor), "%DeleteFileDialog")
 
 
+## Added at VERIFY. D1 (a dialog with the New File dialog's look, centred, with Cancel and Delete): the first time the
+## dialog opens in an editor, it fits in the window, so its Cancel and Delete buttons can be seen and clicked. (Seen at verify: the first opening was 324 x 2033 at the top of the
+## window, the buttons below its bottom edge; from the second opening on it was 324 x 143 and centred.)
+func AC5_D1_the_Delete_File_dialog_fits_the_window_the_first_time_it_opens() -> void:
+	var editor := _open_p()
+	var dialog := _open_delete(editor, "Bank.ai")
+	if dialog == null:
+		return
+	_expect_inside_window(dialog, "%DeleteFileDialog, opened for the first time on Bank.ai")
+
+
 # --- Delete: what it does (AC-6 to AC-10) ----------------------------------------------------------
 
 func AC6_the_Delete_button_deletes_Bank_ai_from_the_list_and_the_folder_at_once() -> void:
@@ -384,6 +395,25 @@ func AC11_the_Rename_File_dialog_is_modal_with_Cancel_left_of_Rename() -> void:
 func AC11_N1_the_Rename_File_dialog_has_the_New_File_dialogs_look() -> void:
 	var editor := _open_p()
 	_expect_look_of_new_file_dialog(editor, _rename_dialog(editor), "%RenameFileDialog")
+
+
+## Added at VERIFY. N1: as for the Delete dialog, the first opening fits in the window.
+func AC11_N1_the_Rename_File_dialog_fits_the_window_the_first_time_it_opens() -> void:
+	var editor := _open_p()
+	var dialog := _open_rename(editor, "Bank.ai")
+	if dialog == null:
+		return
+	_expect_inside_window(dialog, "%RenameFileDialog, opened for the first time on Bank.ai")
+
+
+## The dialog's rectangle lies inside the root window, so all of it, its buttons included, can be seen and clicked.
+## (Where PopupCentered puts it is not judged here: headless, it centres on the project's 1920 x 1080 window size, not on
+## the harness's root size; centring stays a person's check.)
+func _expect_inside_window(dialog: Window, what: String) -> void:
+	var window := Rect2i(Vector2i.ZERO, root.size)
+	var rect := Rect2i(dialog.position, dialog.size)
+	expect(rect.position.y >= 0 and rect.size.y <= window.size.y and rect.size.x <= window.size.x,
+		"%s: its rectangle %s does not fit in the window %s, so part of it, its buttons included, is out of sight." % [what, rect, window])
 
 
 ## N2 as the dialog shows it: the preview, its colour and whether Rename is enabled follow the typing.

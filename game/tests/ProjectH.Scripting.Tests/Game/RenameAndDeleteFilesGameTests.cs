@@ -18,7 +18,7 @@ namespace ProjectH.Scripting.Tests.Game;
 //
 // What no test here judges (a person's check in the running game):
 // - the menu opens at the mouse on a real right click, on a row, the empty space and the title (the checks emit the input);
-// - both dialogs centred, not dimmed behind, clicks behind them doing nothing;
+// - both dialogs not dimmed behind, clicks behind them doing nothing centred (fitting in the window on first opening is checked, added at VERIFY);
 // - AC-11's keyboard focus in %RenameFileName when the dialog opens (it is given after the dialog's own focusing, a frame later);
 // - N3: a click on the checkbox's label, and Space while it has the focus, toggle it;
 // - AC-8 and AC-24's Error colour of the console line (a RichTextLabel keeps no readable record of a line's colour); the checks
@@ -55,6 +55,7 @@ public class RenameAndDeleteFilesGameTests
     [Fact] public void AC5_Delete_on_Other_ai_shows_only_the_first_two_lines() => Check();
     [Fact] public void AC5_the_Delete_File_dialog_is_modal_with_Cancel_left_of_Delete() => Check();
     [Fact] public void AC5_D1_the_Delete_File_dialog_has_the_New_File_dialogs_look() => Check();
+    [Fact] public void AC5_D1_the_Delete_File_dialog_fits_the_window_the_first_time_it_opens() => Check(); // added at VERIFY
     [Fact] public void AC6_the_Delete_button_deletes_Bank_ai_from_the_list_and_the_folder_at_once() => Check();
     [Fact] public void AC6_Enter_deletes_Bank_ai_from_the_list_and_the_folder_at_once() => Check();
     [Fact] public void AC6_Cancel_changes_nothing() => Check();
@@ -70,6 +71,7 @@ public class RenameAndDeleteFilesGameTests
     [Fact] public void AC11_Rename_on_Bank_ai_opens_the_Rename_File_dialog_with_Bank_selected() => Check();
     [Fact] public void AC11_the_Rename_File_dialog_is_modal_with_Cancel_left_of_Rename() => Check();
     [Fact] public void AC11_N1_the_Rename_File_dialog_has_the_New_File_dialogs_look() => Check();
+    [Fact] public void AC11_N1_the_Rename_File_dialog_fits_the_window_the_first_time_it_opens() => Check(); // added at VERIFY
     [Fact] public void AC12_the_preview_and_Rename_follow_the_typing() => Check();
     [Fact] public void AC12_N4_Enter_with_the_current_or_a_refused_name_renames_nothing() => Check();
     [Fact] public void AC13_the_checkbox_is_checked_again_each_time_the_dialog_opens() => Check();

@@ -368,6 +368,18 @@ public class RenameAndDeleteFilesTests
         }
     }
 
+    // Added at VERIFY: the Contract refuses main.ai "any case", which the P-based cases above cannot reach.
+    [Theory]
+    [InlineData("Main.ai")]
+    [InlineData("MAIN.AI")]
+    public void AC28_RenameFile_refuses_main_ai_in_any_case(string entryName)
+    {
+        var files = Files((entryName, MainP), ("Bank.ai", BankP));
+
+        var error = Assert.ThrowsAny<ArgumentException>(() => ProjectFiles.RenameFile(files, entryName, "Vault", true));
+        Assert.IsNotType<ArgumentNullException>(error);
+    }
+
     [Fact]
     public void AC28_RenameFile_accepts_BAnk()
     {
