@@ -258,7 +258,8 @@ const SPEC006_AC1_CITY := {
 const SPEC006_AC1_TEXTS := {
 	"Population": ["1200", "15", "72.5", "0", "0", "150", "0"], # spec 055: no month step yet, so no need has appeared; spec 059: off_work
 	# Spec 050 A5: the export prices are a new city's, 50, 120 and 300.
-	"Economy": ["5000", "900", "650", "250", "10", "12.5", "8", "0", "300", "120", "0", "0", "50", "120", "300"],
+	"Economy": ["5000", "900", "650", "250", "10", "12.5", "8", "0", "300", "120", "0", "0", "50", "120", "300",
+			"0", "-5000"], # restated for spec 068 (A5): debt_months 0 (no month step yet), debt_limit the constant -5000
 	"Housing": ["40", "85", "30", "0", "500"],
 	"Commercial": ["25", "60", "12", "340", "410.5", "0", "1000"],
 	"Industry": ["18", "70", "6", "950", "210", "0", "1500"],
@@ -545,9 +546,18 @@ func AC8_with_the_city_of_spec_006_AC1_each_box_shows_every_value_as_print_does(
 			continue
 		var expected: Array[String] = [module]
 		var variables: Array = VARIABLES[module]
+		# Every variable must have its expected text: a row of SPEC006_AC1_TEXTS shorter or longer than VARIABLES is a
+		# problem of this check, reported rather than left to an index error that would let the check pass.
+		if not SPEC006_AC1_TEXTS.has(module):
+			problem("SPEC006_AC1_TEXTS has no row for %s." % module)
+			continue
+		var texts: Array = SPEC006_AC1_TEXTS[module]
+		if texts.size() != variables.size():
+			problem("SPEC006_AC1_TEXTS[\"%s\"] has %d values for %d variables." % [module, texts.size(), variables.size()])
+			continue
 		for index in variables.size():
 			expected.append(variables[index])
-			expected.append(SPEC006_AC1_TEXTS[module][index])
+			expected.append(texts[index])
 		expect_eq(_texts_in(box), expected, "Texts in the %s box, in tree order, with the city of spec 006 AC-1" % module)
 
 
