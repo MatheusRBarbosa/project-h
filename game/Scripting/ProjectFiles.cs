@@ -124,6 +124,30 @@ public static class ProjectFiles
             .ToString();
     }
 
+    /// <summary>
+    /// Spec 069 N2: New File's naming rules for a rename of <paramref name="currentFileName"/>, the file being renamed not
+    /// counted as taken. A name that comes out exactly the current one gives IsValid false with ClassName and FileName
+    /// set and Problem null. Stub added by the qa-agent in RED.
+    /// </summary>
+    public static NewFileName NameRenamedFile(string typed, string currentFileName, IEnumerable<string> existingFileNames)
+        => throw new NotImplementedException();
+
+    /// <summary>
+    /// Spec 069 N5, N6: a new dictionary holding the project's files after renaming <paramref name="oldFileName"/>'s class
+    /// to <paramref name="newClassName"/>; with <paramref name="updateReferences"/>, the class, its imports and its uses
+    /// are renamed too. Never changes <paramref name="files"/>. Stub added by the qa-agent in RED.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> RenameFile(
+        IReadOnlyDictionary<string, string> files, string oldFileName, string newClassName, bool updateReferences)
+        => throw new NotImplementedException();
+
+    /// <summary>
+    /// Spec 069 D2, N5: the files with an <c>import className</c> line, in Files-list order. Never changes
+    /// <paramref name="files"/>. Stub added by the qa-agent in RED.
+    /// </summary>
+    public static IReadOnlyList<string> ImportersOf(IReadOnlyDictionary<string, string> files, string className)
+        => throw new NotImplementedException();
+
     private static bool IsAsciiLetterOrDigit(Rune character) => character.IsAscii && char.IsAsciiLetterOrDigit((char)character.Value);
 
     /// <summary>A character as the player can read it: quoted, or as its code when it cannot be seen (U+0009 for a tab).</summary>

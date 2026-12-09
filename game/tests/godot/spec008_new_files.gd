@@ -101,10 +101,23 @@ func AC7_code_input_holds_the_sample_program() -> void:
 
 # --- The menu and the dialog (AC-8) ----------------------------------------------------------------
 
+## Changed by spec 069 (R1 to R3): a right click on a file's row adds Rename and Delete; on the card's empty space or its
+## title the menu still shows only New File. So the entries are read after a right click on the title (emitting
+## %FilesPanel's gui_input at %FilesTitle's centre, as spec069_rename_and_delete_files.gd does), not as the menu was built.
 func AC8_files_menu_is_a_PopupMenu_with_one_entry_New_File() -> void:
-	var menu := _files_menu(_open_editor())
-	if menu == null:
+	var editor := _open_editor()
+	var menu := _files_menu(editor)
+	var panel := _unique(editor, "FilesPanel") as Control
+	var title := _unique(editor, "FilesTitle") as Control
+	if menu == null or panel == null or title == null:
 		return
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_RIGHT
+	event.pressed = true
+	event.global_position = title.get_global_rect().get_center()
+	event.position = panel.get_global_transform().affine_inverse() * event.global_position
+	panel.gui_input.emit(event)
+	expect(menu.visible, "%FilesMenu is not open after a right click on the Files card's title.")
 	var entries: Array[String] = []
 	for index in menu.item_count:
 		entries.append("---" if menu.is_item_separator(index) else menu.get_item_text(index))

@@ -261,16 +261,23 @@ public class SavingCodeFilesTests
         Assert.True(found.Count == 0, "The Godot side reads, writes or converts text; that is SavedProject's job (Load, Encode):\n" + Lines(found));
     }
 
-    /// <summary>"Nothing deletes, renames or moves a file in the folder." Guards the calls a file search can see.</summary>
+    /// <summary>
+    /// "Nothing deletes, renames or moves a file in the folder." Guards the calls a file search can see.
+    /// Changed by spec 069 (S6): "only Delete and Rename, when confirmed, delete or move" a file, and they are the code
+    /// editor's, so DirAccess's remove and rename are allowed under game/UI/CodeEditor/ only. Nothing else on the Godot side
+    /// may delete, rename or move a file, and nothing anywhere moves one to the trash or goes around DirAccess.
+    /// </summary>
     [Fact]
     public void AC31_nothing_on_the_Godot_side_deletes_renames_or_moves_a_file()
     {
-        var pattern = new Regex(
-            @"\b(RemoveAbsolute|RenameAbsolute|MoveToTrash)\b|\b(File|Directory)\s*\.\s*(Delete|Move|Replace)\b|\bDirAccess\b[^;]*\.\s*(Remove|Rename)\s*\(");
+        var anywhere = new Regex(@"\bMoveToTrash\b|\b(File|Directory)\s*\.\s*(Delete|Move|Replace)\b");
+        var outsideTheEditor = new Regex(@"\b(RemoveAbsolute|RenameAbsolute)\b|\bDirAccess\b[^;]*\.\s*(Remove|Rename)\s*\(");
 
-        var found = Matches(pattern, ".cs");
+        var found = Matches(anywhere, ".cs")
+            .Concat(Matches(outsideTheEditor, ".cs").Where(line => !line.StartsWith("game/UI/CodeEditor/", StringComparison.Ordinal)))
+            .ToList();
 
-        Assert.True(found.Count == 0, "The Godot side deletes, renames or moves files:\n" + Lines(found));
+        Assert.True(found.Count == 0, "The Godot side deletes, renames or moves files outside the code editor's Delete and Rename (spec 069 S6):\n" + Lines(found));
     }
 
     /// <summary>"All file access happens on the main thread." Guards against starting work on another thread at all.</summary>
