@@ -590,12 +590,17 @@ public class ResearchCentreEffectTests
 
     // ---- AC-6 ----
 
-    /// <summary>The city of spec 050 AC-5: 60 people in 12 houses, 1 basic, 1 intermediate and 1 high-tech workshop with 20 workers each, AdvancedEducated 60, no shop.</summary>
+    /// <summary>
+    /// The city of spec 050 AC-5: 60 people in 12 houses, 1 basic, 1 intermediate and 1 high-tech workshop with 20 workers each, AdvancedEducated 60, no shop.
+    /// Changed by spec 061 (its "At RED" decision): 75 people in 15 houses, the 15 children at NONE and the 60 adults at
+    /// ADVANCED, so enough utility is 33, 41 and 49 (was 30, 38, 46).
+    /// </summary>
     private static CityState IndustryCity(int centres)
         => City.Make(c =>
         {
-            c.Population.Count = 60;
-            c.Housing.BuildingCount = 12;
+            c.Population.Count = 75;
+            c.Housing.BuildingCount = 15;
+            c.Education.Uneducated = 15;
             c.Education.AdvancedEducated = 60;
             c.Industry.BuildingCount = 1;
             c.Industry.Jobs = 20;
@@ -607,9 +612,9 @@ public class ResearchCentreEffectTests
         });
 
     [Theory]
-    [InlineData(1, "38", "17600")]
-    [InlineData(0, "30", "17100")]
-    [InlineData(2, "46", "17600")]
+    [InlineData(1, "41", "17600")] // changed by spec 061: utility 41 (was 38)
+    [InlineData(0, "33", "17100")] // changed by spec 061: utility 33 (was 30)
+    [InlineData(2, "49", "17600")] // changed by spec 061: utility 49 (was 46)
     public void AC6_B2_high_tech_workers_earn_10_percent_more_with_one_centre_or_more_exports_unchanged(int centres, string utility, string revenue)
     {
         var city = Research060.StepWithEnoughUtility(IndustryCity(centres));

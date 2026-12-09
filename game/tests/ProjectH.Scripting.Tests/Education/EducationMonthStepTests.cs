@@ -274,7 +274,7 @@ public class EducationMonthStepTests
             .Calls(city, "students(EducationLevel.BASIC)", "30")
             .Levels(city, "100 0 0 0")
             .Reads(city, "Education", "graduates", "0")
-            .Reads(city, "Population", "employment_rate", "3")
+            .Reads(city, "Population", "employment_rate", "3.75") // changed by spec 061 (B3): 3 teachers of the 80 adults (was 3)
             .Check());
 
         StepE(city);
@@ -592,14 +592,21 @@ public class EducationMonthStepTests
     /// 50 (set by the host) with no need. The plain city rests at 50 (growth 5 + round(-4.5) = 0). With 30 at BASIC the level
     /// is 10, so education adds 1: target 51, happiness 50.5, 50.75, 50.875, then within HappinessSnap of 51 at the fourth Step,
     /// and growth 5 + round(-4.4) = 1 (no house place is free, so the count stays 100). Jobs and crime stay those of the plain city.
+    /// Changed by spec 061 (B3): the rate is over the 80 adults, so both cities have 4 health staff (not 5) to keep employment
+    /// at 5 % and the growths 0 and 1.
     /// </summary>
     [Fact]
     public void AC17_studying_changes_nothing_else_in_city_H_but_happiness_and_growth_changed_by_055()
     {
-        var plain = CityH(city => city.Population.Happiness = 50);
+        var plain = CityH(city =>
+        {
+            city.Population.Happiness = 50;
+            city.Health.StaffCount = 4;
+        });
         var educated = CityH(city =>
         {
             city.Population.Happiness = 50;
+            city.Health.StaffCount = 4;
             city.Education.Uneducated = 70;
             city.Education.BasicEducated = 30;
         });
@@ -717,7 +724,7 @@ public class EducationMonthStepTests
             .Number("Utilities.Consumption", city.Utilities.Consumption, 6)
             .Reads(city, "Education", "operational_cost", "300")
             .Number("Economy.Expenses (2 x 5 + 40 + 300)", city.Economy.Expenses, 350)
-            .Number("Population.EmploymentRate", city.Population.EmploymentRate, 30)
+            .Number("Population.EmploymentRate (changed by spec 061, B3: 3 of the 8 adults; was 30)", city.Population.EmploymentRate, 37.5)
             .Check();
     }
 
@@ -765,7 +772,7 @@ public class EducationMonthStepTests
 
         new Expect("10 people, 1 fire station with 3 firefighters, 1 school with 3 basic teachers, Housing.BuildingCount 1, after a Step")
             .Number("Population.Count", city.Population.Count, 5)
-            .Number("Emergency.StaffCount", city.Emergency.StaffCount, 2)
+            .Number("Emergency.StaffCount (changed by spec 061, B2: 1 of the 5 is a child, so 4 adults; was 2)", city.Emergency.StaffCount, 1)
             .Calls(city, "teachers(EducationLevel.BASIC)", "3")
             .Check();
     }
@@ -780,12 +787,15 @@ public class EducationMonthStepTests
 
         new Expect("10 people, 1 school and 1 high school with 3 teachers each, Housing.BuildingCount 1, after a Step")
             .Number("Population.Count", city.Population.Count, 5)
-            .Calls(city, "teachers(EducationLevel.BASIC)", "2")
+            .Calls(city, "teachers(EducationLevel.BASIC)", "1") // changed by spec 061 (B2): 4 adults of the 5 (was 2)
             .Calls(city, "teachers(EducationLevel.MIDDLE)", "3")
             .Check();
     }
 
-    /// <summary>D2: "teachers (basic, then middle, then advanced)": with 4 too many, basic loses 3 and middle 1, advanced none.</summary>
+    /// <summary>
+    /// D2: "teachers (basic, then middle, then advanced)": with 4 too many, basic loses 3 and middle 1, advanced none.
+    /// Changed by spec 061 (B2): 1 of the 5 people left is a child, so 5 too many: basic loses 3 and middle 2, advanced none.
+    /// </summary>
     [Fact]
     public void AC20_D2_teachers_go_basic_then_middle_then_advanced()
     {
@@ -796,7 +806,7 @@ public class EducationMonthStepTests
 
         new Expect("10 people, 9 teachers, Housing.BuildingCount 1 (5 people), after a Step")
             .Number("Population.Count", city.Population.Count, 5)
-            .Text("Teachers BASIC MIDDLE ADVANCED", $"{city.Education.BasicTeachers} {city.Education.MiddleTeachers} {city.Education.AdvancedTeachers}", "0 2 3")
+            .Text("Teachers BASIC MIDDLE ADVANCED", $"{city.Education.BasicTeachers} {city.Education.MiddleTeachers} {city.Education.AdvancedTeachers}", "0 1 3")
             .Check();
     }
 
@@ -951,7 +961,7 @@ public class EducationMonthStepTests
             .Calls(city, "students(EducationLevel.BASIC)", "0")
             .Calls(city, "teachers(EducationLevel.BASIC)", "3")
             .Reads(city, "Education", "operational_cost", "300")
-            .Number("Population.EmploymentRate", city.Population.EmploymentRate, 3)
+            .Number("Population.EmploymentRate (changed by spec 061, B3: 3 of the 80 adults; was 3)", city.Population.EmploymentRate, 3.75)
             .Check();
     }
 

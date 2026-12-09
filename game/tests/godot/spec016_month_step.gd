@@ -66,9 +66,10 @@ func AC19_a_month_changes_the_city_as_the_step_says() -> void:
 	# Restated by spec 048 (B5): city B's 100 people bring 5 day visitors, 100 of tourism revenue: budget 1700, not 1600.
 	# Restated by spec 051 (B1, AC-18, D-178): W1 sets the utility prices to 15 and 5 at the step, before E, so the 35 units
 	# city B needs (20 houses, 1 shop at 3, 2 workshops at 6), bought by themselves, cost 525: budget 1175.
+	# Changed by spec 061 (B3): the 24 workers are 30 % of the 80 adults (20 of the 100 are children).
 	_expect_values(city, {
 		"IndustryJobs": 20, "CommercialJobs": 4, "IndustryProduction": 20.0, "EconomyBudget": 1175.0,
-		"PopulationEmploymentRate": 24.0, "CommercialStock": 0, "IndustryRevenue": 2400.0,
+		"PopulationEmploymentRate": 30.0, "CommercialStock": 0, "IndustryRevenue": 2400.0,
 	}, "After %ClockBar.Advance(10) with %City set to city B")
 
 
@@ -86,9 +87,11 @@ func AC19_each_month_that_begins_runs_the_step_once() -> void:
 	advance_clock(sandbox, 10.0)
 	# Restated by spec 048 (B5): 100 of tourism revenue each month: budget 3180, not 2980.
 	# Restated by spec 051 (AC-18, D-178): 525 of utility cover each month: budget 2130.
+	# Changed by spec 061 (B3, B5): 48 workers of 80 adults, 60 %; the Industry targets over adults are 70 and 40, so the
+	# demand eases 35 then 38 (was 38 then 45).
 	_expect_values(city, {
 		"IndustryJobs": 40, "CommercialJobs": 8, "IndustryProduction": 40.0, "CommercialRevenue": 6000.0,
-		"EconomyTaxRevenue": 1560.0, "EconomyBudget": 2130.0, "PopulationEmploymentRate": 48.0, "IndustryDemand": 45.0,
+		"EconomyTaxRevenue": 1560.0, "EconomyBudget": 2130.0, "PopulationEmploymentRate": 60.0, "IndustryDemand": 38.0,
 	}, "After two %ClockBar.Advance(10) with %City set to city B")
 
 

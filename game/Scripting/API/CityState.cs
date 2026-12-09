@@ -164,6 +164,13 @@ public sealed class PopulationState
 
     /// <summary>Spec 059 C1: Population.off_work, the employed share of the patients in hospital rooms, set at M7.</summary>
     public int OffWork { get; set; }
+
+    /// <summary>
+    /// Spec 061 A1, A4: Population.children, read live from Count: floor(max(0, Count) x Tuning.ChildShare / 100), worked out
+    /// so int.MaxValue cannot overflow. Contract stub written by the qa-agent at RED (a read-only plain property that never
+    /// throws, A4; the game-agent works it out).
+    /// </summary>
+    public int Children { get; }
 }
 
 public sealed class EconomyState

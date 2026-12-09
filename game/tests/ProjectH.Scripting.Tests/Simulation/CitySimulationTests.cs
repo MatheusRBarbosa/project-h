@@ -118,10 +118,12 @@ public class CitySimulationTests
             .Number("Economy.Expenses", city.Economy.Expenses, 180)
             .Number("Economy.Profit (restated by spec 048)", city.Economy.Profit, 700)
             .Number("Economy.Budget (restated by spec 048)", city.Economy.Budget, 1700)
-            .Number("Population.EmploymentRate", city.Population.EmploymentRate, 24)
+            // Changed by spec 061 (B3): 24 workers of 80 adults (20 of the 100 are children).
+            .Number("Population.EmploymentRate", city.Population.EmploymentRate, 30)
             // Spec 023: Commercial target 20 (40 of 50 wanted can be sold), Industry target 76; each eased halfway from 0.
+            // Changed by spec 061 (B5): the Industry target is 100 x (80 - 24) / 80 = 70, eased halfway to 35.
             .Number("Commercial.Demand", city.Commercial.Demand, 10)
-            .Number("Industry.Demand", city.Industry.Demand, 38)
+            .Number("Industry.Demand", city.Industry.Demand, 35)
             .Number("Commercial.Capacity", city.Commercial.Capacity, 100)
             .Number("Industry.Capacity", city.Industry.Capacity, 100)
             .Number("Health.Capacity", city.Health.Capacity, 100)
@@ -135,10 +137,12 @@ public class CitySimulationTests
         // After step, Industry.Jobs, Commercial.Jobs, Production, Commercial.Revenue, TaxRevenue, Budget, EmploymentRate, Industry.Demand
         // Spec 023: Industry.Demand eases toward the targets 76, 52, 50, 50 (was the target itself).
         // Restated by spec 048 (B5): the budget gains 100 of tourism revenue each step (1600, 2980, 4380, 5780 before).
-        { 1, 20, 4, 20, 3000, 780, 1700, 24, 38 },
-        { 2, 40, 8, 40, 6000, 1560, 3180, 48, 45 },
-        { 3, 40, 10, 40, 6000, 1580, 4680, 50, 48 },
-        { 4, 40, 10, 40, 6000, 1580, 6180, 50, 49 },
+        // Changed by spec 061 (B3, B5): the rate is over the 80 adults (24, 48, 50, 50 of 100 before) and the Industry
+        // targets are 100 x (80 - employed) / 80 = 70, 40, 37.5, 37.5 (eased 35, 38, 38, 38; was 38, 45, 48, 49).
+        { 1, 20, 4, 20, 3000, 780, 1700, 30, 35 },
+        { 2, 40, 8, 40, 6000, 1560, 3180, 60, 38 },
+        { 3, 40, 10, 40, 6000, 1580, 4680, 62.5, 38 },
+        { 4, 40, 10, 40, 6000, 1580, 6180, 62.5, 38 },
     };
 
     [Theory]
@@ -188,16 +192,19 @@ public class CitySimulationTests
             city.Economy.Budget = 0;
         }));
 
+        // Changed by spec 061 (B2): 4 of the 20 people are children, so 4 of the 20 workers are let go: 16 make 16 items, 10
+        // fill the storage to 300 and 6 are exported. Revenue 16 x 120 + 6 x 50 = 2220 (was 2900); tax 10 % of 16 x 100
+        // salaries + 10 % of 2220 = 382 (was 490); budget 382 + 20 - 70 = 332 (was 440).
         new Expectations("AC-3's city after one step")
             .Whole("Commercial.Jobs", city.Commercial.Jobs, 0)
-            .Whole("Industry.Jobs", city.Industry.Jobs, 20)
-            .Number("Industry.Production", city.Industry.Production, 20)
+            .Whole("Industry.Jobs", city.Industry.Jobs, 16)
+            .Number("Industry.Production", city.Industry.Production, 16)
             .Whole("Commercial.Stock", city.Commercial.Stock, 300)
             .Number("Commercial.Revenue", city.Commercial.Revenue, 0)
-            .Number("Industry.Revenue", city.Industry.Revenue, 2900)
-            .Number("Economy.TaxRevenue", city.Economy.TaxRevenue, 490)
+            .Number("Industry.Revenue", city.Industry.Revenue, 2220)
+            .Number("Economy.TaxRevenue", city.Economy.TaxRevenue, 382)
             .Number("Economy.MaintenanceCost", city.Economy.MaintenanceCost, 70)
-            .Number("Economy.Budget (restated by spec 048: 420 + 1 day visitor x 20)", city.Economy.Budget, 440)
+            .Number("Economy.Budget (restated by spec 048: 420 + 1 day visitor x 20; changed by spec 061)", city.Economy.Budget, 332)
             .Number("Population.EmploymentRate", city.Population.EmploymentRate, 100)
             // Spec 023: Commercial target 100 (no shop workers), eased halfway from 0.
             .Number("Commercial.Demand", city.Commercial.Demand, 50)
@@ -222,12 +229,14 @@ public class CitySimulationTests
             city.Economy.Budget = 0;
         }));
 
+        // Changed by spec 061 (B2): 4 of the 20 people are children, so 16 workers make 16 items, all exported: revenue
+        // 16 x 120 + 16 x 50 = 2720 (was 3400); tax 160 + 272 = 432 (was 540); budget 432 + 20 - 50 = 402 (was 510).
         new Expectations("AC-4's city after one step")
             .Whole("Commercial.Stock", city.Commercial.Stock, 0)
-            .Number("Industry.Revenue", city.Industry.Revenue, 3400)
-            .Number("Economy.TaxRevenue", city.Economy.TaxRevenue, 540)
+            .Number("Industry.Revenue", city.Industry.Revenue, 2720)
+            .Number("Economy.TaxRevenue", city.Economy.TaxRevenue, 432)
             .Number("Economy.MaintenanceCost", city.Economy.MaintenanceCost, 50)
-            .Number("Economy.Budget (restated by spec 048: 490 + 1 day visitor x 20)", city.Economy.Budget, 510)
+            .Number("Economy.Budget (restated by spec 048: 490 + 1 day visitor x 20; changed by spec 061)", city.Economy.Budget, 402)
             // Spec 023: Commercial target 100, eased halfway from 0.
             .Number("Commercial.Demand", city.Commercial.Demand, 50)
             .Number("Industry.Demand", city.Industry.Demand, 0)
@@ -283,9 +292,11 @@ public class CitySimulationTests
             .Whole("Commercial.Stock", city.Commercial.Stock, 40)
             .Number("Commercial.Revenue", city.Commercial.Revenue, 9000)
             .Number("Economy.MaintenanceCost", city.Economy.MaintenanceCost, 220)
-            .Number("Population.EmploymentRate", city.Population.EmploymentRate, 3)
+            // Changed by spec 061 (B3): 6 workers of 160 adults (was 6 of 200).
+            .Number("Population.EmploymentRate", city.Population.EmploymentRate, 3.75)
             // Spec 023: Industry target 97 (round(48.5) = 49); Commercial target 40 (60 of 100 wanted can be sold).
-            .Number("Industry.Demand", city.Industry.Demand, 49)
+            // Changed by spec 061 (B5): Industry target 100 x (160 - 6) / 160 = 96.25, eased halfway to 48.
+            .Number("Industry.Demand", city.Industry.Demand, 48)
             .Number("Commercial.Demand", city.Commercial.Demand, 20)
             .Check();
     }
@@ -307,9 +318,10 @@ public class CitySimulationTests
             city.Health.StaffCount = 3;
         }));
 
+        // Changed by spec 061 (B2): 2 of the 10 people are children, so 8 adults: 3 health staff and 5 workshop workers (was 7).
         new Expectations("AC-7's first city after one step")
             .Whole("Commercial.Jobs", city.Commercial.Jobs, 0)
-            .Whole("Industry.Jobs", city.Industry.Jobs, 7)
+            .Whole("Industry.Jobs", city.Industry.Jobs, 5)
             .Whole("Health.StaffCount", city.Health.StaffCount, 3)
             .Number("Population.EmploymentRate", city.Population.EmploymentRate, 100)
             .Check();
@@ -371,11 +383,13 @@ public class CitySimulationTests
             city.Industry.Jobs = 0;
         }));
 
+        // Changed by spec 061 (B1, B3): 3 of the 15 people are children, so the workshops hire the 12 adults (was 15), all
+        // of them working.
         new Expectations("AC-8's second city after one step")
-            .Whole("Industry.Jobs", city.Industry.Jobs, 15)
+            .Whole("Industry.Jobs", city.Industry.Jobs, 12)
             .Whole("Commercial.Jobs", city.Commercial.Jobs, 0)
             .Number("Population.EmploymentRate", city.Population.EmploymentRate, 100)
-            .Number("Industry.Demand (wanted 7, sold 0, but 15 items stored)", city.Industry.Demand, 0)
+            .Number("Industry.Demand (wanted 7, sold 0, but 12 items stored)", city.Industry.Demand, 0)
             .Check();
     }
 

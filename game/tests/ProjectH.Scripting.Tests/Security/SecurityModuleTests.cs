@@ -598,11 +598,14 @@ public class SecurityMethodsTests
         Assert.Equal(4, city.Security.StaffCount);
     }
 
-    /// <summary>C1: the other workers count too; 6 people, 3 of them health staff, leave 3 to hire.</summary>
+    /// <summary>
+    /// C1: the other workers count too; 6 people, 3 of them health staff, leave 3 to hire.
+    /// Changed by spec 061 (B1): 7 people, 1 of them a child, so the 3 health staff still leave 3 adults to hire.
+    /// </summary>
     [Fact]
     public void AC5_C1_health_staff_count_as_employed_when_officers_are_hired()
     {
-        var city = SecurityScript.City(people: 6, houses: 2, stations: 1, more: city =>
+        var city = SecurityScript.City(people: 7, houses: 2, stations: 1, more: city =>
         {
             city.Health.BuildingCount = 1;
             city.Health.StaffCount = 3;
@@ -631,19 +634,23 @@ public class SecurityMethodsTests
 
     // ---- AC-6: prisoners cannot be hired ----
 
+    /// <summary>
+    /// Spec 040 AC-6 with 8 of 10 people in prison. Changed by spec 061 (B1, its "At RED" decision for spec 041 A3, the same
+    /// case): 10 people are 2 children and 8 adults, so 6 prisoners leave the 2 free adults to hire. Renamed after them.
+    /// </summary>
     [Fact]
-    public void AC6_with_8_of_10_people_in_prison_hire_staff_returns_true_twice_then_false()
+    public void AC6_with_6_of_10_people_in_prison_and_2_children_hire_staff_returns_true_twice_then_false()
     {
-        var city = SecurityScript.City(people: 10, houses: 2, stations: 1, prisons: 1, prisoners: 8);
+        var city = SecurityScript.City(people: 10, houses: 2, stations: 1, prisons: 1, prisoners: 6);
         SecurityScript.Run(city, "AC-6",
                 "print(Security.hire_staff())",
                 "print(Security.hire_staff())",
                 "print(Security.hire_staff())",
                 "print(Security.staff_count, Security.prisoners)")
-            .ShouldSucceedPrinting("true", "true", "false", "2 8");
+            .ShouldSucceedPrinting("true", "true", "false", "2 6");
 
         Assert.Equal(2, city.Security.StaffCount);
-        Assert.Equal(8, city.Security.Inmates.Count);
+        Assert.Equal(6, city.Security.Inmates.Count);
     }
 
     /// <summary>C1: unemployed = count − prisoners − employed, for Health.hire_staff() too.</summary>

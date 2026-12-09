@@ -25,7 +25,7 @@ const PROGRAM := "import Housing\nHousing.expand()\nprint(Housing.building_count
 ## Spec 006 M1 / CityModules.All: the modules and the script-visible variables of each, in order (with spec 016's three
 ## and spec 017's build_cost, and spec 019's availability).
 const VARIABLES := {
-	"Population": ["count", "growth", "happiness", "employment_rate", "needs", "next_need_at", "off_work"], # spec 055 (AC-5, E3); changed by spec 059 (D1)
+	"Population": ["count", "growth", "happiness", "employment_rate", "needs", "next_need_at", "off_work", "children"], # spec 055 (AC-5, E3); changed by spec 059 (D1); changed by spec 061 (F1)
 	"Economy": ["budget", "income", "expenses", "profit", "housing_tax_rate", "commercial_tax_rate", "industry_tax_rate",
 			"office_tax_rate", "tax_revenue", "maintenance_cost", "utility_import_price", "utility_export_price",
 			"basic_export_price", "intermediate_export_price", "high_tech_export_price", "debt_months", "debt_limit"], # spec 050 A5; spec 068 A5

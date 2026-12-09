@@ -55,7 +55,7 @@ public class ModuleDescriptionTests
     /// </summary>
     private static readonly (string Name, string[] Variables, (string Name, string[] Parameters)[] Methods)[] M1 =
     [
-        ("Population", ["count", "growth", "happiness", "employment_rate", "needs", "next_need_at", "off_work"], []), // changed by spec 055 (AC-5); changed by spec 059 (AC-2)
+        ("Population", ["count", "growth", "happiness", "employment_rate", "needs", "next_need_at", "off_work", "children"], []), // changed by spec 055 (AC-5); changed by spec 059 (AC-2); changed by spec 061 (F1): children last
         ("Economy",
             ["budget", "income", "expenses", "profit", "housing_tax_rate", "commercial_tax_rate", "industry_tax_rate", "office_tax_rate", "tax_revenue", "maintenance_cost",
                 "utility_import_price", "utility_export_price", "basic_export_price", "intermediate_export_price", "high_tech_export_price",
@@ -258,9 +258,10 @@ public class ModuleDescriptionTests
         // Changed by spec 059 (AC-2): Health adds budget_bonus, Security, Emergency and Education budget and budget_bonus, and
         // Population off_work: 197.
         // Changed by spec 060 (C2): Education adds research_centres, research_cost and research_bonus: 200.
-        if (count != 200)
+        // Changed by spec 061 (F1): Population adds children: 201.
+        if (count != 201)
         {
-            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019, 033, 035, 036, 037, 039, 040, 041, 043, 045, 046, 047, 048, 049, 050, 051, 052, 055, 058, 059, 060 and 068 have 200.");
+            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019, 033, 035, 036, 037, 039, 040, 041, 043, 045, 046, 047, 048, 049, 050, 051, 052, 055, 058, 059, 060, 061 and 068 have 201.");
         }
 
         foreach (var module in all)

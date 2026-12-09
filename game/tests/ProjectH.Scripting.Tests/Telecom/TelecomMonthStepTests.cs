@@ -300,7 +300,7 @@ public class TelecomMonthStepTests
                 .ShouldSucceedPrinting("true 100");
             city.Population.Count = 100;
             city.Health.BuildingCount = 1;
-            city.Health.StaffCount = 5;
+            city.Health.StaffCount = 4; // changed by spec 061 (B3): 4 staff of the 80 adults keep employment at 5 %
             city.Utilities.Ordered = 20 + 10 + 2 + 3 + (tower ? 2 : 0);
             NeedTelecom(city);
             return Step(city);
@@ -309,7 +309,7 @@ public class TelecomMonthStepTests
         var without = Make(tower: false);
         var with = Make(tower: true);
 
-        new Expect("100 people, 20 houses, 1 hospital, 5 staff, after Step")
+        new Expect("100 people, 20 houses, 1 hospital, 4 staff (spec 061), after Step")
             .Number("Population.Happiness without a tower", without.Population.Happiness, 45)
             .Number("Population.Happiness with full coverage", with.Population.Happiness, 55)
             .Number("Population.EmploymentRate (setup)", with.Population.EmploymentRate, 5)

@@ -69,7 +69,7 @@ const MODULES: Array[String] = ["Population", "Economy", "Housing", "Commercial"
 		"Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism", "NaturalEvents",
 		"ForeignEvents", "InternalEvents"]
 const VARIABLES := {
-	"Population": ["count", "growth", "happiness", "employment_rate", "needs", "next_need_at", "off_work"], # spec 055; changed by spec 059 (D1)
+	"Population": ["count", "growth", "happiness", "employment_rate", "needs", "next_need_at", "off_work", "children"], # spec 055; changed by spec 059 (D1); changed by spec 061 (F1)
 	"Economy": ["budget", "income", "expenses", "profit", "housing_tax_rate", "commercial_tax_rate", "industry_tax_rate",
 			"office_tax_rate", "tax_revenue", "maintenance_cost", "utility_import_price", "utility_export_price",
 			"basic_export_price", "intermediate_export_price", "high_tech_export_price", "debt_months", "debt_limit"], # spec 050 A5; spec 068 A5
@@ -256,7 +256,7 @@ const SPEC006_AC1_CITY := {
 ## budget_bonus 5 after budget (200 over 2 hospitals is one step of 100); Security, Emergency and Education end with budget 0
 ## and budget_bonus 0.
 const SPEC006_AC1_TEXTS := {
-	"Population": ["1200", "15", "72.5", "0", "0", "150", "0"], # spec 055: no month step yet, so no need has appeared; spec 059: off_work
+	"Population": ["1200", "15", "72.5", "0", "0", "150", "0", "240"], # spec 055: no month step yet, so no need has appeared; spec 059: off_work; spec 061: children, a fifth of 1200
 	# Spec 050 A5: the export prices are a new city's, 50, 120 and 300.
 	"Economy": ["5000", "900", "650", "250", "10", "12.5", "8", "0", "300", "120", "0", "0", "50", "120", "300",
 			"0", "-5000"], # restated for spec 068 (A5): debt_months 0 (no month step yet), debt_limit the constant -5000

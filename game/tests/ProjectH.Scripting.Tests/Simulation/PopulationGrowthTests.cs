@@ -217,11 +217,13 @@ public class PopulationGrowthTests
 
         Step(city);
 
+        // Changed by spec 061 (B3): the 20 workers are 62.5 % of the 32 adults, so growth = 5 + round(40 x 0.1 x (0 + 12.5) /
+        // 100) = 5 + round(0.5) = 6 (was 50 % and 5).
         new Expectations("AC-6: Count 40, Growth 0, Housing 10, Industry 2 buildings, after one step")
             .Whole("Industry.Jobs", city.Industry.Jobs, 20)
-            .Number("Population.EmploymentRate", city.Population.EmploymentRate, 50)
+            .Number("Population.EmploymentRate", city.Population.EmploymentRate, 62.5)
             .Number("Population.Happiness (spec 055: rests at 50)", city.Population.Happiness, 50)
-            .Whole("Population.Growth (spec 055: 5 + round(40 x 0.1 x (0 + 0) / 100); AC-1's city without jobs gives 3)", city.Population.Growth, 5)
+            .Whole("Population.Growth (spec 061: 5 + round(40 x 0.1 x (0 + 12.5) / 100); AC-1's city without jobs gives 3)", city.Population.Growth, 6)
             .Number("Housing.Demand (spec 023: growth was 0, target 0)", city.Housing.Demand, 0)
             .Whole("Housing.Availability", city.Housing.Availability, 2)
             .Number("Housing.Capacity", city.Housing.Capacity, 80)
@@ -237,6 +239,7 @@ public class PopulationGrowthTests
     /// Restated by spec 045 (C2): happiness 90, so growth = 5 + round(10 x 0.1 x (40 + 0) / 100) = 5 + round(0.4) = 5.
     /// Restated by spec 046 (C2): happiness 80, so growth = 5 + round(10 x 0.1 x (30 + 0) / 100) = 5 + round(0.3) = 5.
     /// Changed by spec 055 (B1): happiness 50 (no need: nobody falls ill), so growth = 5 + round(0) = 5.
+    /// Changed by spec 061 (B3): 2 of the 10 people are children, so 4 staff (not 5) keep employment at 50 % of the 8 adults.
     /// </summary>
     [Fact]
     public void AC7_restated_happiness_50_and_employment_50_give_growth_5_changed_by_055()
@@ -244,7 +247,7 @@ public class PopulationGrowthTests
         var city = CityOf(count: 10, growth: 0, houses: 10, city =>
         {
             city.Health.BuildingCount = 1;
-            city.Health.StaffCount = 5;
+            city.Health.StaffCount = 4;
         });
 
         Step(city);
@@ -330,6 +333,7 @@ public class PopulationGrowthTests
     /// Changed by spec 055 (B1, A2): 200 people would bring the health need; Count 100 (below every threshold), Housing 20,
     /// 1 hospital with 5 staff: happiness rests at 50, employment 5 %, growth = 5 + round(100 × 0.1 × (0 − 45) / 100) =
     /// 5 + round(−4.5) = 0.
+    /// Changed by spec 061 (B3): the rate is over the 80 adults, so 4 staff (not 5) give employment 5 % and the same half.
     /// </summary>
     [Fact]
     public void Rule037_a_negative_half_is_still_rounded_away_from_zero()
@@ -337,12 +341,12 @@ public class PopulationGrowthTests
         var city = CityOf(count: 100, growth: 0, houses: 20, city =>
         {
             city.Health.BuildingCount = 1;
-            city.Health.StaffCount = 5;
+            city.Health.StaffCount = 4;
         });
 
         Step(city);
 
-        new Expectations("Spec 037 / M10, changed by spec 055: Count 100, Growth 0, Housing 20, 1 hospital and 5 staff, after one step")
+        new Expectations("Spec 037 / M10, changed by spec 055 and 061: Count 100, Growth 0, Housing 20, 1 hospital and 4 staff, after one step")
             .Whole("Health.UnattendedPatients (setup)", city.Health.UnattendedPatients, 0)
             .Number("Population.Happiness (setup)", city.Population.Happiness, 50)
             .Number("Population.EmploymentRate (setup)", city.Population.EmploymentRate, 5)
@@ -477,6 +481,7 @@ public class PopulationGrowthTests
     /// docs/modules.md section 3: M1 comes before the health step (M2) and the jobs (M4), so they work on the count after
     /// people left. Count 12 in 1 house becomes 5: the queue of eight is trimmed to 5 patients (M2 step 2), and the 20
     /// industry workers are let go down to 5 (M4 step 2), so the employment rate is 100.
+    /// Changed by spec 061 (B2): 1 of the 5 is a child, so the workers are let go down to the 4 adults (was 5).
     /// </summary>
     [Fact]
     public void Rule_the_rest_of_the_step_works_on_the_count_after_M1()
@@ -493,7 +498,7 @@ public class PopulationGrowthTests
         new Expectations("Section 3: Count 12, Growth 0, Housing 1, Industry 1 building with 20 jobs, queue eight 2/0, after one step")
             .Whole("Population.Count", city.Population.Count, 5)
             .Whole("Health.UnattendedPatients", city.Health.UnattendedPatients, 5)
-            .Whole("Industry.Jobs", city.Industry.Jobs, 5)
+            .Whole("Industry.Jobs", city.Industry.Jobs, 4)
             .Number("Population.EmploymentRate", city.Population.EmploymentRate, 100)
             .Verify();
     }

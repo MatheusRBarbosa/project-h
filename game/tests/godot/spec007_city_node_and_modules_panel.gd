@@ -134,7 +134,7 @@ const INT_MAX := 2147483647
 const SECTION_TEXTS := {
 	# Spec 055 (AC-5, E3): needs are no inspector property (A4), so they are a new city's: 0 and 150.
 	"Population": ["count", "0", "growth", "0", "happiness", "0", "employment_rate", "0", "needs", "0", "next_need_at", "150",
-			"off_work", "0"], # changed by spec 059 (D1): off_work last
+			"off_work", "0", "children", "0"], # changed by spec 059 (D1): off_work last; changed by spec 061 (F1): children last
 	"Economy": ["budget", "0", "income", "0", "expenses", "0", "profit", "0", "housing_tax_rate", "0",
 			"commercial_tax_rate", "0", "industry_tax_rate", "0", "office_tax_rate", "0", "tax_revenue", "0", "maintenance_cost", "0",
 			"utility_import_price", "0", "utility_export_price", "0",
@@ -243,7 +243,8 @@ const SECTION_TEXTS := {
 ## Changed by spec 058 (A1): ForeignEvents 7 (energy_crisis, energy_crisis_forecast).
 ## Changed by spec 059 (D1): Population 7 (off_work), Health 14 (budget_bonus), Security 18, Emergency 14 and Education 13
 ## (budget, budget_bonus).
-const VARIABLE_COUNT := {"Population": 7, "Economy": 17, "Housing": 5, "Commercial": 7, "Industry": 7, "Health": 14, "Administration": 1,
+## Changed by spec 061 (F1): Population 8 (children).
+const VARIABLE_COUNT := {"Population": 8, "Economy": 17, "Housing": 5, "Commercial": 7, "Industry": 7, "Health": 14, "Administration": 1,
 		"Utilities": 19, "Telecom": 7, "Offices": 6, "Security": 18, "Emergency": 14, "Education": 16, # changed by spec 060 (C2): Education 16
 		"Transport": 10, "Leisure": 5, "Environment": 10, "Tourism": 16, "NaturalEvents": 6, "ForeignEvents": 7,
 		"InternalEvents": 8}

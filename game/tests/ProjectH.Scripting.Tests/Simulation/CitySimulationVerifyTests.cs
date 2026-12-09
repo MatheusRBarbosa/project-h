@@ -44,7 +44,8 @@ public class CitySimulationVerifyTests
         }));
 
         Assert.Equal(300, city.Commercial.Stock);
-        Assert.Equal(20 * 120 + 120 * 50, city.Industry.Revenue, 3);
+        // Changed by spec 061 (B2): 4 of the 20 people are children, so 16 workers make 16 and 116 are exported (was 20 and 120).
+        Assert.Equal(16 * 120 + 116 * 50, city.Industry.Revenue, 3);
         // Spec 023: the export share is still capped at 100 (the target); the demand eases halfway from 0 to it.
         Assert.Equal(50, city.Commercial.Demand, 3);
     }
@@ -78,6 +79,7 @@ public class CitySimulationVerifyTests
         // Changed by spec 059 (B1): the 3 health staff earn ServiceSalary, 300 more expenses (1630 before). The one patient of
         // the lowest draws is cured at once, so nobody is off work and the tax holds.
         Assert.Equal(1330, city.Economy.Budget, 3);
-        Assert.Equal(27, city.Population.EmploymentRate, 3);
+        // Changed by spec 061 (B3): 27 workers of the 80 adults (was 27 of 100).
+        Assert.Equal(33.75, city.Population.EmploymentRate, 3);
     }
 }

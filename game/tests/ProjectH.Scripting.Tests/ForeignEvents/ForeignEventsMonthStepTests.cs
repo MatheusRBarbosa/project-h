@@ -374,13 +374,16 @@ public class ForeignEventsMonthStepTests
 
     // ---- AC-7: industry exports ----
 
-    /// <summary>Spec 050 AC-5's city: 60 people in 12 houses, AdvancedEducated 60, one workshop of each tier with 20 workers, no shops, Growth 0.</summary>
+    /// <summary>
+    /// Spec 050 AC-5's city: 60 people in 12 houses, AdvancedEducated 60, one workshop of each tier with 20 workers, no shops, Growth 0.
+    /// Changed by spec 061 (its "At RED" decision): 75 people in 15 houses, the 15 children at NONE and the 60 adults at ADVANCED.
+    /// </summary>
     private static CityState Ac7City() => City.Make(city =>
     {
-        city.Population.Count = 60;
+        city.Population.Count = 75;
         city.Population.Growth = 0;
-        city.Housing.BuildingCount = 12;
-        city.Education.Uneducated = 0;
+        city.Housing.BuildingCount = 15;
+        city.Education.Uneducated = 15;
         city.Education.AdvancedEducated = 60;
         city.Industry.BuildingCount = 1;
         city.Industry.Jobs = 20;

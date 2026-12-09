@@ -117,11 +117,12 @@ public class StorageModuleTests
     /// Changed by spec 059 (AC-2): Health adds budget_bonus, Security, Emergency and Education budget and budget_bonus, and
     /// Population off_work: 197 variables, methods unchanged. Renamed after 197.
     /// Changed by spec 060 (C2): Education adds three readings and two methods: 200 variables and 86 methods. Renamed after them.
+    /// Changed by spec 061 (F1): Population adds children: 201 variables, methods unchanged. Renamed after 201.
     /// </summary>
     [Fact]
-    public void AC1_CityModules_All_has_200_variables_and_86_methods_in_all()
+    public void AC1_CityModules_All_has_201_variables_and_86_methods_in_all()
     {
-        Assert.Equal(200, CityModules.All.Sum(module => module.Variables.Count));
+        Assert.Equal(201, CityModules.All.Sum(module => module.Variables.Count));
         Assert.Equal(86, CityModules.All.Sum(module => module.Methods.Count));
     }
 

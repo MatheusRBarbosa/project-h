@@ -41,7 +41,8 @@ public class IndustryTiersVerifyGapsTests
     [Fact]
     public void B3_high_tech_takes_its_hires_from_the_shops_then_from_the_basic_workshops()
     {
-        var city = CityOf(20, middle: 0, advanced: 20, more: c =>
+        // Changed by spec 061 (its "At RED" decision, B1): the 20 workers are the adults of 25 people (5 children at NONE).
+        var city = CityOf(25, middle: 0, advanced: 20, more: c =>
         {
             c.Industry.HighTechBuildingCount = 1;
             c.Industry.BuildingCount = 1;
@@ -51,7 +52,7 @@ public class IndustryTiersVerifyGapsTests
         });
 
         Step(city);
-        new Expect("B3: 20 people, 1 H with nobody, 1 shop with 10, 1 B with 10, AdvancedEducated 20, after Step 1")
+        new Expect("B3: 25 people (5 children), 1 H with nobody, 1 shop with 10, 1 B with 10, AdvancedEducated 20, after Step 1")
             .Reads(city, (Jobs, "10 0 0 10"))
             .Check();
 
@@ -70,7 +71,8 @@ public class IndustryTiersVerifyGapsTests
     [Fact]
     public void B4_high_tech_never_takes_people_from_the_intermediate_workshops()
     {
-        var city = CityOf(20, middle: 0, advanced: 20, more: c =>
+        // Changed by spec 061 (its "At RED" decision, B1): the 20 workers are the adults of 25 people (5 children at NONE).
+        var city = CityOf(25, middle: 0, advanced: 20, more: c =>
         {
             c.Industry.HighTechBuildingCount = 1;
             c.Industry.IntermediateBuildingCount = 1;
@@ -78,7 +80,7 @@ public class IndustryTiersVerifyGapsTests
         });
 
         Step(city);
-        new Expect("B4: 20 people, 1 H with nobody, 1 I with 20, AdvancedEducated 20, after a Step")
+        new Expect("B4: 25 people (5 children), 1 H with nobody, 1 I with 20, AdvancedEducated 20, after a Step")
             .Reads(city, (Jobs, "0 20 0 0"))
             .Check();
     }

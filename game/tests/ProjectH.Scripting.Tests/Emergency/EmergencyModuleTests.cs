@@ -462,11 +462,14 @@ public class EmergencyMethodsTests
         Assert.Equal(3, city.Emergency.StaffCount);
     }
 
-    /// <summary>F3: the other workers count too; 6 people, 2 of them police officers and 2 health staff, leave 2 to hire.</summary>
+    /// <summary>
+    /// F3: the other workers count too; 6 people, 2 of them police officers and 2 health staff, leave 2 to hire.
+    /// Changed by spec 061 (B1): 7 people, 1 of them a child, so the 4 workers still leave 2 adults to hire.
+    /// </summary>
     [Fact]
     public void AC4_F3_officers_and_health_staff_count_as_employed_when_firefighters_are_hired()
     {
-        var city = EmergencyScript.City(people: 6, houses: 2, stations: 1, more: city =>
+        var city = EmergencyScript.City(people: 7, houses: 2, stations: 1, more: city =>
         {
             city.Health.BuildingCount = 1;
             city.Health.StaffCount = 2;

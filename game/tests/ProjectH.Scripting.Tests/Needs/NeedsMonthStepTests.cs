@@ -915,19 +915,21 @@ public class GentleCrimeTests
 
         Gentle.Step(city, random);
 
-        new Expect055("City H with needs H and S, after Step 1 (raw 0.5 x 95 + 0 + 1 = 48.5)")
+        // Changed by spec 061 (B1): 20 of the 100 are children, so 75 unemployed: raw 0.5 x 75 + 0 + 1 = 38.5, target 39,
+        // crime 20 after Step 1 (was 25) and 20 + round(9.5) = 30 after Step 2 (was 37); the bonus still goes at Step 2.
+        new Expect055("City H with needs H and S, after Step 1 (raw 0.5 x 75 + 0 + 1 = 38.5)")
             .Number("Population.Happiness (target 60: health +5, security +5)", () => city.Population.Happiness, 55)
             .Number("Health.HappinessBonus", () => city.Health.HappinessBonus, 5)
             .Number("Security.HappinessBonus", () => city.Security.HappinessBonus, 5)
-            .Number("Security.Crime", () => city.Security.Crime, 25)
+            .Number("Security.Crime", () => city.Security.Crime, 20)
             .Check();
 
         Gentle.Step(city, random);
 
-        new Expect055("City H with needs H and S, after Step 2 (raw 48.5)")
-            .Number("Population.Happiness (target 50: health +5, no security bonus, crime -5)", () => city.Population.Happiness, 52.5)
+        new Expect055("City H with needs H and S, after Step 2 (raw 38.5)")
+            .Number("Population.Happiness (spec 061: target 51: health +5, no security bonus, crime 20 gives -4)", () => city.Population.Happiness, 53)
             .Number("Security.HappinessBonus", () => city.Security.HappinessBonus, 0)
-            .Number("Security.Crime", () => city.Security.Crime, 37)
+            .Number("Security.Crime", () => city.Security.Crime, 30)
             .Check();
     }
 
@@ -937,8 +939,10 @@ public class GentleCrimeTests
     {
         // City H with needs H and S and happiness 20 before the Step: no one waits, so the target is 60 and happiness 40;
         // raw = 0.5 x 95 + 0.3 x (50 - 40) + 1 = 51.5, target 52 (51.5 away from zero), crime 26.
+        // Changed by spec 061 (B1): 75 unemployed adults, so raw = 0.5 x 75 + 0.3 x 10 + 1 = 41.5, target 42, crime 21.
         var unhappy = Gentle.Need(Gentle.CityH(city => city.Population.Happiness = 20), health: true, security: true);
         // The same with happiness 100 before the Step: happiness 80, raw 48.5, target 49, crime 25 (not lower: no negative term).
+        // Changed by spec 061 (B1): raw 38.5, target 39, crime 20.
         var happy = Gentle.Need(Gentle.CityH(city => city.Population.Happiness = 100), health: true, security: true);
 
         Gentle.Step(unhappy, new Gentle.Lowest());
@@ -946,9 +950,9 @@ public class GentleCrimeTests
 
         new Expect055("City H with needs H and S, happiness 20 or 100 before the Step, after it")
             .Number("Population.Happiness (from 20)", () => unhappy.Population.Happiness, 40)
-            .Number("Security.Crime (from 20)", () => unhappy.Security.Crime, 26)
+            .Number("Security.Crime (from 20)", () => unhappy.Security.Crime, 21)
             .Number("Population.Happiness (from 100)", () => happy.Population.Happiness, 80)
-            .Number("Security.Crime (from 100)", () => happy.Security.Crime, 25)
+            .Number("Security.Crime (from 100)", () => happy.Security.Crime, 20)
             .Check();
     }
 }

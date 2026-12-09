@@ -115,7 +115,7 @@ public class NeedsModuleTests
     // Changed by spec 059 (AC-2): Population gains off_work last, Health budget_bonus after budget, Security and Education
     // budget and budget_bonus last.
     [Theory]
-    [InlineData("Population", new[] { "count", "growth", "happiness", "employment_rate", "needs", "next_need_at", "off_work" })]
+    [InlineData("Population", new[] { "count", "growth", "happiness", "employment_rate", "needs", "next_need_at", "off_work", "children" })] // changed by spec 061 (F1): children last
     [InlineData("Health", new[] { "demand", "capacity", "building_count", "staff_count", "waiting_time", "unattended_patients", "budget", "budget_bonus", "operational_cost", "rooms", "treatment_rate", "build_cost", "needed", "happiness_bonus" })]
     [InlineData("Security", new[] { "crime", "capacity", "building_count", "staff_count", "car_count", "cars_on_duty", "prison_count", "prison_places", "prisoners", "arrests", "let_go", "operational_cost", "build_cost", "prison_cost", "needed", "happiness_bonus", "budget", "budget_bonus" })]
     [InlineData("Transport", new[] { "line_count", "stop_count", "bus_stop_cost", "metro_station_cost", "bus_stop_radius", "metro_station_radius", "covered_houses", "coverage", "happiness_bonus", "needed" })]

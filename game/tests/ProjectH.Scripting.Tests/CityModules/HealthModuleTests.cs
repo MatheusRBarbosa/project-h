@@ -54,10 +54,12 @@ public class HealthModuleTests
     /// <summary>
     /// The rule of the spec ("population − (commercial jobs + industry jobs + staff) &gt; 0") also counts industry jobs,
     /// which no AC-11 row sets.
+    /// Changed by spec 061 (B1): children are not unemployed, so the two edges move from 10 and 11 people (no adult free, one
+    /// free) to 12 and 13 (2 children each: 10 and 11 adults for the 10 employed).
     /// </summary>
     [Theory]
-    [InlineData(10, 6, "false 4")]
-    [InlineData(11, 6, "true 5")]
+    [InlineData(12, 6, "false 4")]
+    [InlineData(13, 6, "true 5")]
     public void AC11_rule_industry_jobs_count_as_employed_too(int population, int industryJobs, string prints)
     {
         var city = City.Make(city =>

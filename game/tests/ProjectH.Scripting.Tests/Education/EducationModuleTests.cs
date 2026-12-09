@@ -696,11 +696,14 @@ public class EducationMethodsTests
             .ShouldSucceedPrinting("true", "true", "true", "true", "true", "true", "false", "6 0");
     }
 
-    /// <summary>D1: the other workers count as employed when teachers are hired: 6 people, 2 health staff and 2 firefighters leave 2.</summary>
+    /// <summary>
+    /// D1: the other workers count as employed when teachers are hired: 6 people, 2 health staff and 2 firefighters leave 2.
+    /// Changed by spec 061 (B1): 7 people, 1 of them a child, so the 4 workers still leave 2 adults free.
+    /// </summary>
     [Fact]
     public void AC6_D1_health_staff_officers_and_firefighters_count_as_employed_when_teachers_are_hired()
     {
-        var city = EducationScript.City(people: 6, houses: 2, basicSchools: 1, more: city =>
+        var city = EducationScript.City(people: 7, houses: 2, basicSchools: 1, more: city =>
         {
             city.Health.BuildingCount = 1;
             city.Health.StaffCount = 1;

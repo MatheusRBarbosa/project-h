@@ -307,7 +307,7 @@ public class LeisureMonthStepTests
             var city = park ? TwentyHousesWith(("PARK", 2, 2)) : TwentyHousesWith();
             city.Population.Count = 100;
             city.Health.BuildingCount = 1;
-            city.Health.StaffCount = 5;
+            city.Health.StaffCount = 4; // changed by spec 061 (B3): 4 staff of the 80 adults keep employment at 5 %
             city.Utilities.Ordered = 20 + 10 + (park ? 3 : 0);
             NeedLeisure(city);
             return Step(city);
@@ -316,7 +316,7 @@ public class LeisureMonthStepTests
         var without = Make(park: false);
         var with = Make(park: true);
 
-        new Expect("100 people, 20 houses, 1 hospital, 5 staff, after the Step")
+        new Expect("100 people, 20 houses, 1 hospital, 4 staff (spec 061), after the Step")
             .Number("Population.Happiness without leisure", () => without.Population.Happiness, 40)
             .Number("Population.Happiness with full coverage", () => with.Population.Happiness, 60)
             .Number("Population.EmploymentRate (setup)", () => with.Population.EmploymentRate, 5)

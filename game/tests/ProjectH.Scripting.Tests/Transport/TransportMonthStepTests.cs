@@ -336,7 +336,7 @@ public class TransportMonthStepTests
 
             city.Population.Count = 100;
             city.Health.BuildingCount = 1;
-            city.Health.StaffCount = 5;
+            city.Health.StaffCount = 4; // changed by spec 061 (B3): 4 staff of the 80 adults keep employment at 5 %
             city.Utilities.Ordered = 20 + 10 + (line ? 2 : 0);
             NeedTransport(city);
             return Step(city);
@@ -345,7 +345,7 @@ public class TransportMonthStepTests
         var without = Make(line: false);
         var with = Make(line: true);
 
-        new Expect("100 people, 20 houses, 1 hospital, 5 staff, after the Step")
+        new Expect("100 people, 20 houses, 1 hospital, 4 staff (spec 061), after the Step")
             .Number("Population.Happiness without a line", without.Population.Happiness, 45)
             .Number("Population.Happiness with full coverage", with.Population.Happiness, 55)
             .Number("Population.EmploymentRate (setup)", with.Population.EmploymentRate, 5)

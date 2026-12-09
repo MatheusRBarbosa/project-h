@@ -268,7 +268,7 @@ public class ServiceBudgetMembersTests
     [Fact]
     public void AC2_Population_lists_its_variables_as_before_then_off_work()
         => Assert.Equal(
-            ["count", "growth", "happiness", "employment_rate", "needs", "next_need_at", "off_work"],
+            ["count", "growth", "happiness", "employment_rate", "needs", "next_need_at", "off_work", "children"], // changed by spec 061 (F1): children right after off_work
             CityModules.All.Single(module => module.Name == "Population").Variables.ToArray());
 
     [Fact]
@@ -1048,7 +1048,7 @@ public class OffWorkTests
         new Budget059.Expect("AC-12 city after the Step (5 in rooms, 21 employed of 100)")
             .Number("patients in rooms", () => city.Health.InRooms.Count, 5)
             .Reads(city, "Population", "off_work", "1")
-            .Reads(city, "Population", "employment_rate", "20")
+            .Reads(city, "Population", "employment_rate", "25") // changed by spec 061 (B3): over the 80 adults (was 20)
             .Reads(city, "Economy", "tax_revenue", "200")
             .Number("PopulationState.OffWork", () => city.Population.OffWork, 1)
             .Check();
@@ -1097,7 +1097,7 @@ public class OffWorkTests
         new Budget059.Expect("AC-12 city with no hospital and no health staff, after the Step")
             .Reads(city, "Health", "unattended_patients", "5")
             .Reads(city, "Population", "off_work", "0")
-            .Reads(city, "Population", "employment_rate", "20")
+            .Reads(city, "Population", "employment_rate", "25") // changed by spec 061 (B3): over the 80 adults (was 20)
             .Reads(city, "Economy", "tax_revenue", "200")
             .Check();
     }
@@ -1113,7 +1113,7 @@ public class OffWorkTests
         new Budget059.Expect("AC-12 city, chance events off, lowest draws, after the Step")
             .Number("patients in rooms", () => city.Health.InRooms.Count, 0)
             .Reads(city, "Population", "off_work", "0")
-            .Reads(city, "Population", "employment_rate", "21")
+            .Reads(city, "Population", "employment_rate", "26.25") // changed by spec 061 (B3): 21 of the 80 adults (was 21)
             .Reads(city, "Economy", "tax_revenue", "210")
             .Check();
     }
@@ -1136,7 +1136,7 @@ public class OffWorkTests
             .Text("care left of the patients in rooms", string.Join(" ", city.Health.InRooms.Select(patient => patient.CareNeeded)), "2 4 4 4 4")
             .Reads(city, "Health", "unattended_patients", "0")
             .Reads(city, "Population", "off_work", "1")
-            .Reads(city, "Population", "employment_rate", "20")
+            .Reads(city, "Population", "employment_rate", "25") // changed by spec 061 (B3): over the 80 adults (was 20)
             .Check();
     }
 
@@ -1167,9 +1167,12 @@ public class OffWorkTests
     /// more than employed: 100 people all employed (4 hospitals with 4 staff, 8 shops with 80 jobs, 1 workshop with 16
     /// jobs), 20 patients put in rooms by the host (no need, 4 care each); 8 care points cure 2, 18 stay: off_work 18,
     /// employment_rate 82.
+    /// Changed by spec 061 (B2, B3, B4): 20 of the 100 are children, so 20 shop jobs are let go and the 80 adults all work;
+    /// off_work stays over the whole count, floor(18 x 80 / 100) = 14, and the rate is 100 x (80 - 14) / 80 = 82.5. Renamed
+    /// after them.
     /// </summary>
     [Fact]
-    public void AC12_C1_C4_everyone_employed_and_18_in_rooms_gives_off_work_18_and_rate_82()
+    public void AC12_C1_C4_everyone_employed_and_18_in_rooms_gives_off_work_14_and_rate_82_5()
     {
         var city = FullCity(patients: 20);
 
@@ -1177,8 +1180,8 @@ public class OffWorkTests
 
         new Budget059.Expect("100 people all employed, 20 patients in rooms, after the Step")
             .Number("patients in rooms", () => city.Health.InRooms.Count, 18)
-            .Reads(city, "Population", "off_work", "18")
-            .Reads(city, "Population", "employment_rate", "82")
+            .Reads(city, "Population", "off_work", "14")
+            .Reads(city, "Population", "employment_rate", "82.5")
             .Check();
     }
 
@@ -1195,8 +1198,8 @@ public class OffWorkTests
         new Budget059.Expect("The city with 18 in rooms against the same city with nobody in a room, after the Step")
             .Text("Population.happiness (equal)", Budget059.Reads(sick, "Population", "happiness"), Budget059.Reads(well, "Population", "happiness"))
             .Reads(well, "Population", "employment_rate", "100")
-            .Reads(sick, "Population", "employment_rate", "82")
-            .Number("growth of the well city minus growth of the sick one (100 x 0.1 x 18 / 100 = 1.8, rounded)",
+            .Reads(sick, "Population", "employment_rate", "82.5") // changed by spec 061 (B3, B4): was 82
+            .Number("growth of the well city minus growth of the sick one (spec 061: 100 x 0.1 x 17.5 / 100 = 1.75, rounded)",
                 () => well.Population.Growth - sick.Population.Growth, 2)
             .Check();
     }
@@ -1211,7 +1214,7 @@ public class OffWorkTests
         var sick = Budget059.StepWithEnoughUtility(FullCity(patients: 20));
         var well = Budget059.StepWithEnoughUtility(FullCity(patients: 0));
 
-        Assert.Equal("18", Budget059.Reads(sick, "Population", "off_work"));
+        Assert.Equal("14", Budget059.Reads(sick, "Population", "off_work")); // changed by spec 061 (B4): floor(18 x 80 / 100), was 18
         Assert.Equal("0", Budget059.Reads(well, "Industry", "demand"));
         Assert.Equal("0", Budget059.Reads(sick, "Industry", "demand"));
     }
@@ -1222,7 +1225,7 @@ public class OffWorkTests
     {
         var sick = Budget059.StepWithEnoughUtility(FullCity(patients: 20));
         var well = Budget059.StepWithEnoughUtility(FullCity(patients: 0));
-        Assert.Equal("18 0", $"{Budget059.Reads(sick, "Population", "off_work")} {Budget059.Reads(well, "Population", "off_work")}");
+        Assert.Equal("14 0", $"{Budget059.Reads(sick, "Population", "off_work")} {Budget059.Reads(well, "Population", "off_work")}"); // changed by spec 061 (B4): was "18 0"
 
         foreach (var (module, name) in new[] { ("Commercial", "jobs"), ("Industry", "jobs"), ("Health", "staff_count"), ("Commercial", "revenue"), ("Industry", "revenue") })
         {
@@ -1269,7 +1272,7 @@ public class OffWorkTests
         new Budget059.Expect("AC-12 city with no hospital and 5 patients in the queue, after the Step")
             .Reads(city, "Health", "unattended_patients", "5")
             .Reads(city, "Population", "off_work", "0")
-            .Reads(city, "Population", "employment_rate", "20")
+            .Reads(city, "Population", "employment_rate", "25") // changed by spec 061 (B3): over the 80 adults (was 20)
             .Check();
     }
 }
@@ -1336,7 +1339,7 @@ public class ServiceBudgetEditorTests
         { "Security", "operational_cost", "What the police costs each month: officers' salaries plus its budget." },
         { "Emergency", "operational_cost", "What the fire service costs each month: firefighters' salaries plus its budget." },
         { "Education", "operational_cost", "What the schools cost each month: teachers' salaries plus their budget." },
-        { "Population", "employment_rate", "The percentage of people working this month: those with a job, less those lying in a hospital room." },
+        { "Population", "employment_rate", "The percentage of adults working this month: those with a job, less those lying in a hospital room." }, // changed by spec 061 (F2): adults
     };
 
     [Theory]

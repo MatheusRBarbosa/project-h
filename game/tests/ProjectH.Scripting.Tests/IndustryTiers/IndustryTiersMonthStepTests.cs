@@ -48,9 +48,13 @@ public class IndustryTiersMonthStepTests
             city.Industry.HighTechJobs = highTechWorkers;
         };
 
-    /// <summary>AC-5: 60 people, 1 B, 1 I and 1 H workshop with 20 workers each set by the host, AdvancedEducated 60, no shops.</summary>
+    /// <summary>
+    /// AC-5: 60 people, 1 B, 1 I and 1 H workshop with 20 workers each set by the host, AdvancedEducated 60, no shops.
+    /// Changed by spec 061 (its "At RED" decision): 75 people in 15 houses, the 15 children at NONE and the 60 adults at
+    /// ADVANCED, so the chain keeps 20/20/20 workers and its revenues hold; utility 33 (15 + 3 x 6), maintenance 165.
+    /// </summary>
     private static CityState Ac5City(Action<CityState>? more = null)
-        => CityOf(60, advanced: 60, more: city =>
+        => CityOf(75, advanced: 60, more: city =>
         {
             Workshops(1, 20, 1, 20, 1, 20)(city);
             more?.Invoke(city);
@@ -94,7 +98,7 @@ public class IndustryTiersMonthStepTests
     {
         var city = Step(Ac5City());
 
-        new Expect("AC-5: 60 people, 1 B, 1 I and 1 H workshop with 20 workers each, AdvancedEducated 60, no shops, after a Step")
+        new Expect("AC-5: 75 people (spec 061), 1 B, 1 I and 1 H workshop with 20 workers each, AdvancedEducated 60, no shops, after a Step")
             .Reads(city,
                 (Output, "20 20 20"),
                 (Exported, "0 0 20"),
@@ -155,16 +159,17 @@ public class IndustryTiersMonthStepTests
     /// C and M7: potentials and revenue per worker follow Industry.capacity. AC-5's city self-supplied with half its
     /// consumption (30 units: 12 houses and three workshops at 6): supply and capacity 50, each tier makes floor(20 x 0.5) = 10,
     /// revenue 0.5 x (2400 + 3700 + 5000) + 10 x 300 = 8550.
+    /// Changed by spec 061 (its "At RED" decision): AC-5's city has 15 houses, so half its 33 units is 16.5.
     /// </summary>
     [Fact]
     public void AC5_C_M7_at_capacity_50_each_tier_makes_10_and_revenue_per_worker_is_halved()
     {
         var city = Ac5City(c => c.Utilities.SelfSupplied = true);
 
-        Step(city, ordered: 15);
+        Step(city, ordered: 16.5);
 
-        new Expect("AC-5 self-supplied with 15 of its 30 units, after a Step")
-            .Number("Utilities.Consumption (setup: 12 houses and three workshops)", () => city.Utilities.Consumption, 30)
+        new Expect("AC-5 self-supplied with 16.5 of its 33 units, after a Step")
+            .Number("Utilities.Consumption (setup: 15 houses and three workshops)", () => city.Utilities.Consumption, 33)
             .Number("Industry.Capacity (setup)", () => city.Industry.Capacity, 50)
             .Reads(city,
                 (Output, "10 10 10"),
@@ -176,15 +181,18 @@ public class IndustryTiersMonthStepTests
     // ---- AC-6: a missing input ----
 
     [Fact]
-    public void AC6_a_missing_input_limits_the_tier_above_and_basic_demand_rises_to_36()
+    public void AC6_a_missing_input_limits_the_tier_above_and_basic_demand_rises_to_37()
     {
-        var city = Step(CityOf(30, middle: 30, more: Workshops(1, 10, 1, 20, 0, 0)));
+        // Changed by spec 061 (as its "At RED" decision restates the cities whose workers are all the people): the 30 workers
+        // are the adults of 37 people in 8 houses, the 7 children at NONE. The 37 people want 18 basic goods (was 15), so the
+        // unmet share is 100 x (10 + 18) / (20 + 18) = 73.68, target 74 and demand 37 (was 36). Renamed after 37.
+        var city = Step(CityOf(37, middle: 30, houses: 8, more: Workshops(1, 10, 1, 20, 0, 0)));
 
-        new Expect("AC-6: 30 people, 1 B workshop with 10 workers, 1 I with 20, MiddleEducated 30, no shops, after a Step")
+        new Expect("AC-6: 37 people (7 children), 1 B workshop with 10 workers, 1 I with 20, MiddleEducated 30, no shops, after a Step")
             .Reads(city,
                 ("Industry.output(IndustryTier.BASIC), Industry.output(IndustryTier.INTERMEDIATE)", "10 10"),
                 ("Industry.exported(IndustryTier.BASIC), Industry.exported(IndustryTier.INTERMEDIATE)", "0 10"),
-                ("Industry.demand", "36"),
+                ("Industry.demand", "37"),
                 ("Industry.workers(IndustryTier.BASIC), Industry.workers(IndustryTier.INTERMEDIATE)", "10 20"))
             .Check();
     }
@@ -375,6 +383,8 @@ public class IndustryTiersMonthStepTests
     /// AC-10, B5: "They still cost IndustryUpkeep": the three workshops are in Economy.maintenance_cost, 12 houses x 5 + 3 x 30.
     /// E1: the basic tier exported 20, so no shortage counts; the target is the unemployment, 100 - 33.33 = 66.67, so the
     /// demand eases from 0 to 34.
+    /// Changed by spec 061 (B5): 12 of the 60 are children, so the target is 100 x (48 - 20) / 48 = 58.33, rounded to 58, and
+    /// the demand eases from 0 to 29.
     /// </summary>
     [Fact]
     public void AC10_B5_the_three_workshops_are_in_the_upkeep_and_basic_demand_follows_the_unemployment()
@@ -382,7 +392,7 @@ public class IndustryTiersMonthStepTests
         var city = Step(CityOf(60, more: Workshops(1, 20, 1, 20, 1, 20)));
 
         new Expect("AC-10's city after a Step")
-            .Reads(city, ("Economy.maintenance_cost", "150"), ("Industry.demand", "34"))
+            .Reads(city, ("Economy.maintenance_cost", "150"), ("Industry.demand", "29"))
             .Check();
     }
 
@@ -443,14 +453,16 @@ public class IndustryTiersMonthStepTests
     [InlineData(3, 15, "0 0 5")]
     public void AC12_B2_too_many_employed_let_intermediate_go_before_high_tech_and_both_before_health_staff(int hospitals, int staff, string workers)
     {
-        var city = Step(CityOf(20, advanced: 20, more: c =>
+        // Changed by spec 061 (B2, as its "At RED" decision restates spec 050's hiring cases): 25 people, the 5 children at NONE,
+        // so the 20 advanced adults are the people free to work, as before.
+        var city = Step(CityOf(25, advanced: 20, more: c =>
         {
             Workshops(0, 0, 1, 10, 1, 10)(c);
             c.Health.BuildingCount = hospitals;
             c.Health.StaffCount = staff;
         }));
 
-        new Expect($"20 people, all advanced, 1 I and 1 H with 10 each, {hospitals} hospital(s) with {staff} staff, after a Step")
+        new Expect($"25 people (20 advanced adults, 5 children), 1 I and 1 H with 10 each, {hospitals} hospital(s) with {staff} staff, after a Step")
             .Reads(city, (Workers, workers))
             .Number("Health.StaffCount", () => city.Health.StaffCount, staff)
             .Check();
@@ -483,7 +495,8 @@ public class IndustryTiersMonthStepTests
     [Fact]
     public void AC21_educated_people_move_up_from_the_shops_then_from_the_basic_workshops()
     {
-        var city = CityOf(20, middle: 20, houses: 4, more: c =>
+        // Changed by spec 061 (its "At RED" decision): the 20 workers are the adults of 25 people in 5 houses (5 children at NONE).
+        var city = CityOf(25, middle: 20, houses: 5, more: c =>
         {
             Workshops(1, 10, 1, 0, 0, 0)(c);
             c.Commercial.BuildingCount = 1;
@@ -491,7 +504,7 @@ public class IndustryTiersMonthStepTests
         });
 
         Step(city);
-        new Expect("AC-21: 20 people, 4 houses, 1 I workshop with nobody, 1 shop with 10, 1 B with 10, MiddleEducated 20, after Step 1")
+        new Expect("AC-21: 25 people (5 children), 5 houses, 1 I workshop with nobody, 1 shop with 10, 1 B with 10, MiddleEducated 20, after Step 1")
             .Reads(city, ("Industry.workers(IndustryTier.INTERMEDIATE), Commercial.jobs, Industry.workers(IndustryTier.BASIC)", "10 0 10"))
             .Check();
 
@@ -551,7 +564,8 @@ public class IndustryTiersMonthStepTests
     [Fact]
     public void AC13_E1_E2_E3_a_full_chain_with_a_staffed_shop()
     {
-        var city = Step(CityOf(70, advanced: 60, more: c =>
+        // Changed by spec 061 (its "At RED" decision): the 70 workers are the adults of 87 people (17 children at NONE) in 18 houses.
+        var city = Step(CityOf(87, advanced: 60, houses: 18, more: c =>
         {
             Workshops(1, 20, 1, 20, 1, 20)(c);
             c.Commercial.BuildingCount = 1;
@@ -559,13 +573,16 @@ public class IndustryTiersMonthStepTests
             c.Commercial.HighTechStock = 290;
         }));
 
-        new Expect("70 people (60 advanced), 1 B, 1 I and 1 H with 20 each, 1 shop with 10 workers and HighTechStock 290, after a Step")
+        // The 87 people want more (spec 050's wanted per person): 4 high-tech goods sold (was 3), so stock 296 and shop revenue
+        // 2400; basic need 43 + 20, unmet 43, target 68, demand 34 (was 32); intermediate need 8 + 20, unmet 8, chain share
+        // 28.57, target 29, demand 15 (was 13); the export share and Commercial.demand hold.
+        new Expect("87 people (17 children, 60 advanced), 1 B, 1 I and 1 H with 20 each, 1 shop with 10 workers and HighTechStock 290, after a Step")
             .Reads(city,
                 (Exported, "0 0 10"),
-                (Sold, "0 0 3"),
-                ("Commercial.stock_of(IndustryTier.HIGH_TECH), Commercial.revenue, Industry.revenue", "297 1800 14100"),
+                (Sold, "0 0 4"),
+                ("Commercial.stock_of(IndustryTier.HIGH_TECH), Commercial.revenue, Industry.revenue", "296 2400 14100"),
                 ("Commercial.demand", "25"),
-                (TierDemand, "32 13 0"))
+                (TierDemand, "34 15 0"))
             .Check();
     }
 

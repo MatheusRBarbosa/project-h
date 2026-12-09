@@ -176,10 +176,11 @@ public class EducatedOfficesTests
             .Number("Utilities.Consumption (20 + 2 x 4)", city.Utilities.Consumption, 28)
             .Number("Offices.Jobs", city.Offices.Jobs, 10)
             .Number("Offices.Revenue (10 x 250)", city.Offices.Revenue, 2500)
-            .Number("Population.EmploymentRate", city.Population.EmploymentRate, 10)
+            // Changed by spec 061 (B3): 10 workers of the 80 adults (was 10 of 100).
+            .Number("Population.EmploymentRate", city.Population.EmploymentRate, 12.5)
             .Reads(city, "Offices", "jobs", "10")
             .Reads(city, "Offices", "revenue", "2500")
-            .Reads(city, "Population", "employment_rate", "10")
+            .Reads(city, "Population", "employment_rate", "12.5")
             .Check();
 
         Spec044.Step(city);
@@ -255,7 +256,7 @@ public class EducatedOfficesTests
 
         new Expect044("The city of AC-1 with Uneducated 95, AdvancedEducated 5 and Offices.Jobs 10 set by the host, after a Step")
             .Number("Offices.Jobs", city.Offices.Jobs, 5)
-            .Number("Population.EmploymentRate", city.Population.EmploymentRate, 5)
+            .Number("Population.EmploymentRate (changed by spec 061, B3: 5 of the 80 adults; was 5)", city.Population.EmploymentRate, 6.25)
             .Check();
     }
 
@@ -399,17 +400,21 @@ public class EducatedOfficesTests
 
     // ---- AC-10 ----
 
+    /// <summary>
+    /// Changed by spec 061 (B1, B2; as its "At RED" decision restates spec 050's hiring cases): the 30 workers are all the
+    /// adults, so the city has 37 people (7 children, counted at NONE) in 8 houses, and the moves hold. Enough utility 21.
+    /// </summary>
     [Fact]
     public void AC10_advanced_people_move_up_from_the_shops_then_from_the_workshops()
     {
-        var city = Spec044.City(30, 6, city =>
+        var city = Spec044.City(37, 8, city =>
         {
             city.Offices.BuildingCount = 1;
             city.Commercial.BuildingCount = 1;
             city.Commercial.Jobs = 10;
             city.Industry.BuildingCount = 1;
             city.Industry.Jobs = 20;
-            Spec044.Levels(city, advanced: 30);
+            Spec044.Levels(city, none: 7, advanced: 30);
         });
 
         var expected = new (int Offices, int Commercial, int Industry)[] { (5, 5, 20), (10, 0, 20), (15, 0, 15), (15, 0, 15) };
@@ -417,8 +422,8 @@ public class EducatedOfficesTests
         {
             Spec044.Step(city);
             var (offices, commercial, industry) = expected[step - 1];
-            new Expect044($"30 people, 6 houses, 1 office, 1 shop with 10 jobs, 1 workshop with 20 jobs, AdvancedEducated 30, after Step {step}")
-                .Number("Utilities.Consumption (6 + 4 + 3 + 6)", city.Utilities.Consumption, 19)
+            new Expect044($"37 people (7 children), 8 houses, 1 office, 1 shop with 10 jobs, 1 workshop with 20 jobs, AdvancedEducated 30, after Step {step}")
+                .Number("Utilities.Consumption (8 + 4 + 3 + 6)", city.Utilities.Consumption, 21)
                 .Number("Offices.Jobs", city.Offices.Jobs, offices)
                 .Number("Commercial.Jobs", city.Commercial.Jobs, commercial)
                 .Number("Industry.Jobs", city.Industry.Jobs, industry)
@@ -433,6 +438,8 @@ public class EducatedOfficesTests
     /// Spec 039 C4 step 2: when more people work than live in the city, office workers go last. 20 people (all at
     /// ADVANCED), 10 in a shop and 10 in an office; the host halves the houses: 10 people stay, item D keeps 10 at ADVANCED,
     /// the 10 shop jobs go and the 10 office jobs stay.
+    /// Changed by spec 061 (B2): 2 of the 10 left are children, so 12 workers are too many: the 10 shop jobs go first, then 2
+    /// of the office jobs, last (8 stay; was 10).
     /// </summary>
     [Fact]
     public void AC1_C4_when_people_leave_office_workers_are_let_go_last()
@@ -452,7 +459,7 @@ public class EducatedOfficesTests
             .Number("Population.Count", city.Population.Count, 10)
             .Number("Education.AdvancedEducated", city.Education.AdvancedEducated, 10)
             .Number("Commercial.Jobs", city.Commercial.Jobs, 0)
-            .Number("Offices.Jobs", city.Offices.Jobs, 10)
+            .Number("Offices.Jobs", city.Offices.Jobs, 8)
             .Check();
     }
 
@@ -480,7 +487,7 @@ public class EducatedOfficesTests
             .Number("Offices.Jobs", city.Offices.Jobs, 10)
             .Number("Offices.Revenue", city.Offices.Revenue, 2500)
             .Number("Economy.TaxRevenue (250 housing + 250 office)", city.Economy.TaxRevenue, 500)
-            .Number("Population.EmploymentRate", city.Population.EmploymentRate, 15)
+            .Number("Population.EmploymentRate (changed by spec 061, B3: 15 of the 80 adults; was 15)", city.Population.EmploymentRate, 18.75)
             .Check();
     }
 
@@ -515,6 +522,9 @@ public class EducatedSecurityTests
     /// Changed by spec 055 (D2, B6): needs H and S, happiness 50; happiness ends above 50, so the unhappiness term is 0 and
     /// raw = 0.5 x 95 + 0 + 1 = 48.5: share 0.5 gives target 24 and crime 12; share 1 gives target 49 and crime 25 (spec 055
     /// AC-16). With 50 at MIDDLE the education level is 33.33, so education adds 3.33 (B6): target 63.33, happiness 56.67.
+    /// Changed by spec 061 (B1, C1): 20 of the 100 are children, so unemployed 75 and raw = 0.5 x 75 + 0 + 1 = 38.5; with 50
+    /// at NONE and 50 at MIDDLE the share is (50 - 20) / 80 = 0.375, target 14 and crime 7 (spec 061 AC-6); with 50 at NONE
+    /// and 50 at BASIC the share is 1, target 39 and crime 20.
     /// </summary>
     [Fact]
     public void AC6_education_lowers_crime()
@@ -528,10 +538,10 @@ public class EducatedSecurityTests
         var allMiddle = After(middle: 100);
 
         new Expect044("City H (no Security building), needs H and S, with the levels set by the host, after one Step (raw 48.5)")
-            .Number("Security.Crime with Uneducated 50 and MiddleEducated 50 (share 0.5, target 24)", middleHalf.Security.Crime, 12)
-            .Reads(middleHalf, "Security", "crime", "12")
+            .Number("Security.Crime with Uneducated 50 and MiddleEducated 50 (share 0.375, target 14; spec 061)", middleHalf.Security.Crime, 7)
+            .Reads(middleHalf, "Security", "crime", "7")
             .Number("Population.Happiness with Uneducated 50 and MiddleEducated 50", middleHalf.Population.Happiness, 50 + (60 + 10.0 / 3 - 50) * 0.5)
-            .Number("Security.Crime with Uneducated 50 and BasicEducated 50 (share 1, as spec 040 AC-8)", basicHalf.Security.Crime, 25)
+            .Number("Security.Crime with Uneducated 50 and BasicEducated 50 (share 1, as spec 040 AC-8; spec 061: raw 38.5)", basicHalf.Security.Crime, 20)
             .Number("Security.Crime with AdvancedEducated 100", allAdvanced.Security.Crime, 0)
             .Number("Security.Crime with MiddleEducated 100", allMiddle.Security.Crime, 0)
             .Check();
@@ -539,10 +549,15 @@ public class EducatedSecurityTests
 
     // ---- AC-7 ----
 
+    /// <summary>
+    /// Changed by spec 061 (its "At RED" decision, C1): the 20 children of City H are counted at NONE first, so the small
+    /// low-educated share is set as NONE 22 and ADVANCED 78 (was 2 and 98): share (22 - 20) / 80 = 0.025 of the 69 adult
+    /// unemployed (100 - 20 - 5 - 6), floor(1.725) = 1 arrest as before.
+    /// </summary>
     [Fact]
     public void AC7_only_people_with_no_or_basic_education_are_arrested()
     {
-        var advanced = Spec044.CityAC14(city => Spec044.Levels(city, none: 2, advanced: 98));
+        var advanced = Spec044.CityAC14(city => Spec044.Levels(city, none: 22, advanced: 78));
         var middle = Spec044.CityAC14(city => Spec044.Levels(city, middle: 100));
         var basic = Spec044.CityAC14(city => Spec044.Levels(city, none: 2, basic: 98));
 
@@ -551,8 +566,8 @@ public class EducatedSecurityTests
         Spec044.Step(basic);
 
         new Expect044("Spec 040 AC-14's city with the levels set by the host, after the Step")
-            .Number("Security.Arrests with Uneducated 2 and AdvancedEducated 98 (floor(89 x 0.02))", advanced.Security.Arrests, 1)
-            .Number("Security.Prisoners with Uneducated 2 and AdvancedEducated 98", advanced.Security.Prisoners, 1)
+            .Number("Security.Arrests with Uneducated 22 and AdvancedEducated 78 (floor(69 x 0.025))", advanced.Security.Arrests, 1)
+            .Number("Security.Prisoners with Uneducated 22 and AdvancedEducated 78", advanced.Security.Prisoners, 1)
             .Reads(advanced, "Security", "arrests", "1")
             .Reads(advanced, "Security", "prisoners", "1")
             .Number("Security.Arrests with MiddleEducated 100", middle.Security.Arrests, 0)
@@ -575,6 +590,9 @@ public class EducatedSecurityTests
     /// 17; share 1 gives target 55 and crime 28.
     /// Changed by spec 055 (D2): needs H and S, happiness above 50, raw 48.5: share 0.6 gives target 29 and crime 15 (60 / 110
     /// would give 26 and 13); share 1 gives target 49 and crime 25.
+    /// Changed by spec 061 (B1, C1): after the release 20 of the 100 are children, unemployed 75, raw 38.5: share (60 - 20) /
+    /// 80 = 0.5 gives target 19 and crime 10 ((60 - 20) / (110 - 20) would give 17 and 9); 110 at NONE gives (110 - 20) / 80,
+    /// capped at 1: target 39 and crime 20 (not 22).
     /// </summary>
     [Fact]
     public void AC6_B1_the_share_is_worked_out_after_released_prisoners_leave_and_is_at_most_1()
@@ -597,8 +615,8 @@ public class EducatedSecurityTests
         new Expect044("City H with 110 people, 1 prison and 10 prisoners released this month who find no house, after the Step")
             .Number("Population.Count (the 10 released leave)", mixed.Population.Count, 100)
             .Number("Security.Prisoners", mixed.Security.Prisoners, 0)
-            .Number("Security.Crime with 60 at NONE and 50 at MIDDLE (share 0.6)", mixed.Security.Crime, 15)
-            .Number("Security.Crime with 110 at NONE (share capped at 1)", allNone.Security.Crime, 25)
+            .Number("Security.Crime with 60 at NONE and 50 at MIDDLE (share 0.5 with the children out; spec 061)", mixed.Security.Crime, 10)
+            .Number("Security.Crime with 110 at NONE (share capped at 1; spec 061)", allNone.Security.Crime, 20)
             .Check();
     }
 
@@ -614,6 +632,9 @@ public class EducatedSecurityTests
     /// gives target 22 and crime 11, unchanged (50 / 80 residents would give 14).
     /// Changed by spec 055 (D2): needs H and S, happiness above 50, raw 0.5 x 75 + 0 + 1 = 38.5; share 0.5 gives target 19 and
     /// crime 10 (50 / 80 residents would give target 24 and crime 12).
+    /// Changed by spec 061 (B1, C1): 20 children, so unemployed 100 - 20 - 20 - 5 = 55, raw 0.5 x 55 + 0 + 1 = 28.5; share
+    /// (50 - 20) / 80 = 0.375 (prisoners in both parts) gives target 11 and crime 6 ((50 - 20) / (80 - 20) residents would
+    /// give target 14 and crime 7).
     /// </summary>
     [Fact]
     public void AC6_B4_prisoners_count_in_the_share_at_their_level()
@@ -630,7 +651,7 @@ public class EducatedSecurityTests
         new Expect044("City H plus 1 prison with 20 prisoners, Uneducated 50 and MiddleEducated 50, after the Step")
             .Number("Security.Prisoners", city.Security.Prisoners, 20)
             .Number("Population.Count", city.Population.Count, 100)
-            .Number("Security.Crime", city.Security.Crime, 10)
+            .Number("Security.Crime (changed by spec 061: was 10)", city.Security.Crime, 6)
             .Check();
     }
 }

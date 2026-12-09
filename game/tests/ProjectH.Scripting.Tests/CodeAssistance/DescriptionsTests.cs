@@ -52,10 +52,11 @@ public class DescriptionsTests
         ("Population", "count", "How many people live in the city. It changes at the start of every month."),
         ("Population", "growth", "People expected to move in at the start of next month (below 0: to leave). Houses limit how many can come."),
         ("Population", "happiness", "How happy people are, from 0 to 100. Services raise it; hospital waits, crime, fires and too many tourists lower it."), // spec 040 G6; restated by spec 041 (G6): fires; restated by spec 048 (D5)
-        ("Population", "employment_rate", "The percentage of people working this month: those with a job, less those lying in a hospital room."), // changed by spec 059 (D2)
+        ("Population", "employment_rate", "The percentage of adults working this month: those with a job, less those lying in a hospital room."), // changed by spec 059 (D2); changed by spec 061 (F2): adults
         ("Population", "needs", "How many of the city's five needs have appeared: health, security, transport, telecom, leisure, in that order."), // spec 055 (E4)
         ("Population", "next_need_at", "Population at which the next need appears. 0 when all five have."), // spec 055 (E4)
         ("Population", "off_work", "Workers lying in a hospital room this month. They keep their job but do not count as working."), // spec 059 (D2)
+        ("Population", "children", "Children living in the city, a fifth of the people. They never work and only go to basic school."), // spec 061 (F2)
         ("Economy", "", "The city's money: what comes in, what goes out, and the tax rates you choose."),
         ("Economy", "budget", "The money the city has available to spend right now."),
         ("Economy", "income", "The money that came into the city last month, from taxes, utility sold and tourists."), // restated by spec 048 (D5)

@@ -333,7 +333,7 @@ public class EmergencyMonthStepTests
         StepWithEnoughUtility(city);
 
         new Expect("10 people, 3 firefighters, housing tax 10 %, after a Step")
-            .Number("Population.EmploymentRate (3 of 10)", city.Population.EmploymentRate, 30)
+            .Number("Population.EmploymentRate (3 of the 8 adults; changed by spec 061, B3: was 3 of 10)", city.Population.EmploymentRate, 37.5)
             .Number("Economy.TaxRevenue (10 % of 3 x 100)", city.Economy.TaxRevenue, 30)
             .Check();
     }
@@ -355,7 +355,7 @@ public class EmergencyMonthStepTests
         new Expect("10 people, 1 police station with 2 officers, 1 fire station with 6 firefighters, Housing.BuildingCount 1, after a Step")
             .Number("Population.Count", city.Population.Count, 5)
             .Number("Security.StaffCount", city.Security.StaffCount, 0)
-            .Number("Emergency.StaffCount", city.Emergency.StaffCount, 5)
+            .Number("Emergency.StaffCount (changed by spec 061, B2: 1 of the 5 is a child, so 4 adults; was 5)", city.Emergency.StaffCount, 4)
             .Check();
     }
 
@@ -375,7 +375,7 @@ public class EmergencyMonthStepTests
         new Expect("8 people, 2 health staff, 6 firefighters, Housing.BuildingCount 1, after a Step")
             .Number("Population.Count", city.Population.Count, 5)
             .Number("Health.StaffCount", city.Health.StaffCount, 0)
-            .Number("Emergency.StaffCount", city.Emergency.StaffCount, 5)
+            .Number("Emergency.StaffCount (changed by spec 061, B2: 1 of the 5 is a child, so 4 adults; was 5)", city.Emergency.StaffCount, 4)
             .Check();
     }
 

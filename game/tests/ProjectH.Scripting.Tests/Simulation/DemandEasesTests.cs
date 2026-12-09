@@ -222,7 +222,7 @@ public class DemandEasesTests
     });
 
     [Fact]
-    public void AC6_a_new_factory_hires_and_industry_demand_eases_87_68_59_54()
+    public void AC6_a_new_factory_hires_and_industry_demand_eases_84_61_49_43()
     {
         var city = FactoryCity(1);
         var jobs = new List<double>();
@@ -236,8 +236,11 @@ public class DemandEasesTests
         });
 
         ShouldRead([10, 20, 20, 20], jobs.ToArray(), "AC-6: Industry.Jobs after each of four steps");
-        ShouldRead([25, 50, 50, 50], employment.ToArray(), "AC-6: Population.EmploymentRate after each of four steps");
-        ShouldRead([87, 68, 59, 54], demand, "AC-6: Industry.Demand after each of four steps");
+        // Changed by spec 061 (B3): over the 32 adults of the 40 people (was 25, 50, 50, 50).
+        ShouldRead([31.25, 62.5, 62.5, 62.5], employment.ToArray(), "AC-6: Population.EmploymentRate after each of four steps");
+        // Changed by spec 061 (B5): the targets are 100 x (32 - jobs) / 32 = 69, 38, 38, 38 (was 75, 50, 50, 50), so the demand
+        // eases 84, 61, 49, 43 (was 87, 68, 59, 54). Renamed after them.
+        ShouldRead([84, 61, 49, 43], demand, "AC-6: Industry.Demand after each of four steps");
     }
 
     [Fact]
@@ -319,6 +322,8 @@ public class DemandEasesTests
     /// R5 steps 1 and 4: the target is rounded and the demand is a whole number. Count 30 in 6 houses, one factory with 10
     /// workers that hires to 20: employment 66.67 %, unemployment 33.33 %, the goods are exported (no shops), so the
     /// industry target is 33.33, rounded to 33; from 0 the move is round(16.5) = 17.
+    /// Changed by spec 061 (B5): 6 of the 30 are children, so the target is 100 x (24 - 20) / 24 = 16.67, rounded to 17;
+    /// from 0 the move is round(8.5) = 9, still a half rounded away from zero.
     /// </summary>
     [Fact]
     public void Rule_R5_the_target_is_rounded_and_the_demand_is_a_whole_number()
@@ -334,7 +339,7 @@ public class DemandEasesTests
         Step(city);
 
         Assert.Equal(20, city.Industry.Jobs);
-        Assert.Equal(17, city.Industry.Demand);
+        Assert.Equal(9, city.Industry.Demand); // changed by spec 061 (B5): was 17
         foreach (var demand in new[] { city.Housing.Demand, city.Commercial.Demand, city.Industry.Demand })
         {
             Assert.Equal(Math.Round(demand), demand);

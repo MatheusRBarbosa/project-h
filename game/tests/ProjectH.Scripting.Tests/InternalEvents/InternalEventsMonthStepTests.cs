@@ -139,12 +139,16 @@ public class InternalEventsMonthStepTests
         return city;
     }
 
-    /// <summary>Spec 050 AC-5: 60 people, 1 B, 1 I and 1 H workshop with 20 workers each set by the host, AdvancedEducated 60, no shops, houses holding them.</summary>
+    /// <summary>
+    /// Spec 050 AC-5: 60 people, 1 B, 1 I and 1 H workshop with 20 workers each set by the host, AdvancedEducated 60, no shops, houses holding them.
+    /// Changed by spec 061 (its "At RED" decision): 75 people in 15 houses, the 15 children at NONE and the 60 adults at ADVANCED.
+    /// </summary>
     private static CityState ChainCity() => City.Make(c =>
     {
-        c.Population.Count = 60;
+        c.Population.Count = 75;
         c.Population.Growth = 0;
-        c.Housing.BuildingCount = 12;
+        c.Housing.BuildingCount = 15;
+        c.Education.Uneducated = 15;
         c.Education.AdvancedEducated = 60;
         c.Industry.BuildingCount = 1;
         c.Industry.Jobs = 20;

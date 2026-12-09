@@ -23,7 +23,7 @@ extends "res://tests/godot/spec058_energy_crisis.gd"
 
 ## D1: the variables of the five sections, as this spec lists them.
 const BUDGET_VARIABLES := {
-	"Population": ["count", "growth", "happiness", "employment_rate", "needs", "next_need_at", "off_work"],
+	"Population": ["count", "growth", "happiness", "employment_rate", "needs", "next_need_at", "off_work", "children"], # changed by spec 061 (F1): children last
 	"Health": ["demand", "capacity", "building_count", "staff_count", "waiting_time", "unattended_patients", "budget",
 			"budget_bonus", "operational_cost", "rooms", "treatment_rate", "build_cost", "needed", "happiness_bonus"],
 	"Security": ["crime", "capacity", "building_count", "staff_count", "car_count", "cars_on_duty", "prison_count",
