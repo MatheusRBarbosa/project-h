@@ -344,7 +344,7 @@ public static class CityModules
                 ("production", "Utility the city's plants made this month, in units.", city => city.Utilities.Production),
                 ("imported", "Utility bought from outside and used this month, in units, including what was bought by itself before the first plant.", city => city.Utilities.Imported),
                 ("exported", "Utility sold this month, in units.", city => city.Utilities.Exported),
-                ("wasted", "Utility left over this month that was neither used nor sold, in units.", city => city.Utilities.Wasted),
+                ("wasted", "Utility left over this month that was neither used, sold nor stored, in units.", city => city.Utilities.Wasted),
                 ("shortage", "Utility the city needed this month but did not have, in units. 0 when there was enough.", city => city.Utilities.Shortage),
                 ("supply", "Percentage of utility need met this month for all but essential buildings, 0 to 100. Shops and industry work at it.", city => city.Utilities.Supply),
                 ("essential_supply", "Percentage of utility need met this month for hospitals, fire and police stations, 0 to 100. They are served first.", city => city.Utilities.EssentialSupply),
@@ -352,14 +352,23 @@ public static class CityModules
                 ("ordered", "Utility already bought for the next month, in units.", city => city.Utilities.Ordered),
                 ("plant_count", "Number of utility plants.", city => city.Utilities.PlantCount),
                 ("plant_cost", "What one utility plant costs to build.", _ => Tuning.UtilityPlantCost),
-                ("surplus_mode", "What happens to utility left over: SurplusMode.WASTE or SurplusMode.SELL.", city => SurplusValue(city.Utilities.SurplusMode)),
+                ("surplus_mode", "What happens to utility left over: SurplusMode.WASTE, SurplusMode.SELL or SurplusMode.STORE.", city => SurplusValue(city.Utilities.SurplusMode)),
                 ("export_revenue", "Money made this month by selling utility.", city => city.Utilities.ExportRevenue),
+                ("storage_count", "Number of utility storage buildings.", city => city.Utilities.StorageCount),
+                ("storage_capacity", "How many units of utility the storage buildings can hold together.", city => city.Utilities.StorageCapacity),
+                ("stored", "Units of utility held in storage now.", city => city.Utilities.Stored),
+                ("drawn", "Units of utility taken from storage this month because the city was short.", city => city.Utilities.Drawn),
+                ("storage_cost", "What one storage building costs to build.", _ => Tuning.StorageCost),
             ],
             [
                 ("build_plant", "Builds a plant not next to a house, on grid cell (x, z) if given. Returns false if no cell fits or money is short.", new CityMethod(OptionalCell, BuildPlant)),
                 ("remove_plant", "Removes one utility plant. Returns false if there is none.", ShrinkPlaced(BuildingType.UtilityPlant, city => city.Utilities.PlantCount, (city, count) => city.Utilities.PlantCount = count)),
                 ("buy", "Buys utility at Economy.utility_import_price, paid now, used next month only. Returns false if the budget is too small.", new CityMethod(["amount"], Buy)),
-                ("set_surplus", "Chooses what happens to utility left over each month: SurplusMode.SELL sells it, SurplusMode.WASTE lets it go.", new CityMethod(["mode"], SetSurplus)),
+                ("set_surplus", "Chooses what happens to utility left over: SurplusMode.SELL sells it, STORE keeps it in storage, WASTE lets it go.", new CityMethod(["mode"], SetSurplus)),
+                ("build_storage", "Builds a utility storage building, on grid cell (x, z) if given. Returns false if the cell is taken or money is short.",
+                    Placed(BuildingType.UtilityStorage, city => city.Utilities.StorageCount, (city, count) => city.Utilities.StorageCount = count, Tuning.StorageCost)),
+                ("remove_storage", "Removes the most recent storage building. Utility that no longer fits is lost. Returns false if there is none.",
+                    new CityMethod([], RemoveStorage)),
             ]),
         new CityModule(
             "Telecom",
@@ -1593,7 +1602,12 @@ public static class CityModules
                 $"'set_surplus' needs what to do with utility left over: {BuiltinEnums.Options(BuiltinEnums.SurplusMode)}, but it was given {Given(arguments[0])}.");
         }
 
-        city.Utilities.SurplusMode = value.Member == "SELL" ? SurplusMode.Sell : SurplusMode.Waste;
+        city.Utilities.SurplusMode = value.Member switch
+        {
+            "SELL" => SurplusMode.Sell,
+            "STORE" => SurplusMode.Store,
+            _ => SurplusMode.Waste,
+        };
         return true;
     }
 
@@ -1605,9 +1619,32 @@ public static class CityModules
         _ => "NORMAL",
     });
 
-    /// <summary>The script value of a surplus mode: SurplusMode.WASTE or SurplusMode.SELL.</summary>
+    /// <summary>The script value of a surplus mode: SurplusMode.WASTE, SurplusMode.SELL or SurplusMode.STORE.</summary>
     private static EnumValue SurplusValue(SurplusMode mode)
-        => new(BuiltinEnums.SurplusMode, mode == SurplusMode.Sell ? "SELL" : "WASTE");
+        => new(BuiltinEnums.SurplusMode, mode switch
+        {
+            SurplusMode.Sell => "SELL",
+            SurplusMode.Store => "STORE",
+            _ => "WASTE",
+        });
+
+    /// <summary>
+    /// Utilities.remove_storage() (spec 036 A2): the most recently built storage goes, no money back; false at 0. Then what
+    /// no longer fits in the capacity left is lost. Only this method trims stored.
+    /// </summary>
+    private static bool RemoveStorage(CityState city, IReadOnlyList<object?> _)
+    {
+        var utilities = city.Utilities;
+        if (utilities.StorageCount <= 0)
+        {
+            return false;
+        }
+
+        RemoveLastPlacement(city, BuildingType.UtilityStorage);
+        utilities.StorageCount--;
+        utilities.Stored = Math.Min(utilities.Stored, utilities.StorageCapacity);
+        return true;
+    }
 
     /// <summary>
     /// Economy.set_tax_rate(module, rate): module a TaxType member, or the old string of the same name in lower case

@@ -54,6 +54,7 @@ public static class BuiltinEnums
             [
                 ("WASTE", "Left-over utility is not used and is lost."),
                 ("SELL", "Left-over utility is sold at Economy.utility_export_price."),
+                ("STORE", "Left-over utility is kept in storage as far as it fits; the rest is lost. It is used when the city runs short."),
             ]),
         new(
             EducationLevel,

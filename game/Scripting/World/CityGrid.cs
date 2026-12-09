@@ -25,7 +25,7 @@ public sealed class CityGrid
         [
             BuildingType.Housing, BuildingType.Commercial, BuildingType.Industry, BuildingType.IndustryIntermediate,
             BuildingType.IndustryHighTech, BuildingType.Health, BuildingType.UtilityPlant,
-            BuildingType.Office, BuildingType.PoliceStation, BuildingType.Prison, BuildingType.FireStation,
+            BuildingType.UtilityStorage, BuildingType.Office, BuildingType.PoliceStation, BuildingType.Prison, BuildingType.FireStation,
             BuildingType.School, BuildingType.HighSchool, BuildingType.University, BuildingType.CleaningStation,
             BuildingType.Attraction, BuildingType.Hotel,
         ];
@@ -113,6 +113,7 @@ public sealed class CityGrid
         targets[(int)BuildingType.IndustryHighTech] = Math.Max(0, state.Industry.HighTechBuildingCount);
         targets[(int)BuildingType.Health] = Math.Max(0, state.Health.BuildingCount);
         targets[(int)BuildingType.UtilityPlant] = Math.Max(0, state.Utilities.PlantCount);
+        targets[(int)BuildingType.UtilityStorage] = Math.Max(0, state.Utilities.StorageCount);
         targets[(int)BuildingType.Office] = Math.Max(0, state.Offices.BuildingCount);
         targets[(int)BuildingType.PoliceStation] = Math.Max(0, state.Security.BuildingCount);
         targets[(int)BuildingType.Prison] = Math.Max(0, state.Security.PrisonCount);
@@ -182,7 +183,7 @@ public sealed class CityGrid
             {
                 var index = type switch
                 {
-                    BuildingType.Health or BuildingType.PoliceStation or BuildingType.FireStation
+                    BuildingType.Health or BuildingType.UtilityStorage or BuildingType.PoliceStation or BuildingType.FireStation
                         or BuildingType.School or BuildingType.HighSchool or BuildingType.University
                         or BuildingType.CleaningStation or BuildingType.Attraction or BuildingType.Hotel => FirstFree(),
                     BuildingType.Prison => FirstFreeNextToStation(),

@@ -37,9 +37,8 @@ public sealed class UtilitiesState
 
     public double ExportRevenue { get; set; }
 
-    // Spec 036 Contract, written by the qa-agent at RED: plain properties that never throw (spec 042's FireTest.Everything
-    // and spec 068's checks read them), so these are auto-properties with no rule. The game-agent gives StorageCapacity its
-    // rule (StorageCount x Tuning.StoragePerBuilding) and E its use of Stored and Drawn.
+    // Spec 036 Contract: plain properties that never throw (spec 042's FireTest.Everything and spec 068's checks read them).
+    // The host may set any of them; only Utilities.remove_storage() trims Stored to the capacity (A2).
 
     /// <summary>Spec 036 A1: storage buildings (Utilities.storage_count).</summary>
     public int StorageCount { get; set; }
@@ -51,5 +50,5 @@ public sealed class UtilitiesState
     public double Drawn { get; set; }
 
     /// <summary>Spec 036 A1: StorageCount x StoragePerBuilding, read-only (Utilities.storage_capacity).</summary>
-    public double StorageCapacity { get; }
+    public double StorageCapacity => Math.Max(0, StorageCount) * Simulation.Tuning.StoragePerBuilding;
 }

@@ -180,10 +180,14 @@ public partial class CityNode : Node
 	[Export]
 	public double HealthTreatmentRate { get => State.Health.TreatmentRate; set => State.Health.TreatmentRate = Plain(value, HealthTreatmentRate); }
 
-	// Spec 035 F1: the utility plants; the other Utilities values are not inspector properties.
+	// Spec 035 F1: the utility plants (and spec 036 D1, storage); the other Utilities values are not inspector properties.
 	[ExportGroup("Utilities")]
 	[Export(PropertyHint.Range, WholeRange)]
 	public int UtilitiesPlantCount { get => State.Utilities.PlantCount; set => State.Utilities.PlantCount = value; }
+
+	// Spec 036 D1: the storage buildings, exported like the plants; stored is not an inspector property.
+	[Export(PropertyHint.Range, WholeRange)]
+	public int UtilitiesStorageCount { get => State.Utilities.StorageCount; set => State.Utilities.StorageCount = value; }
 
 	// Spec 039 G1: the hints of their Commercial counterparts.
 	[ExportGroup("Offices")]

@@ -131,6 +131,15 @@ public static class Tuning
     /// <summary>Monthly upkeep of one utility plant.</summary>
     public const double UtilityPlantUpkeep = 20;
 
+    /// <summary>Spec 036 E: units of utility one storage building can hold.</summary>
+    public const double StoragePerBuilding = 100;
+
+    /// <summary>Spec 036 E: what one utility storage building costs to build.</summary>
+    public const double StorageCost = 1500;
+
+    /// <summary>Spec 036 E: monthly upkeep of one utility storage building.</summary>
+    public const double StorageUpkeep = 15;
+
     /// <summary>The utility import price a new City node starts with, money per unit.</summary>
     public const double UtilityImportPrice = 15;
 

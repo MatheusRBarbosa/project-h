@@ -709,6 +709,7 @@ public sealed class CitySimulation
             + city.Industry.TotalBuildings() * Tuning.IndustryUpkeep
             + city.Health.BuildingCount * Tuning.HospitalUpkeep
             + Math.Max(0, city.Utilities.PlantCount) * Tuning.UtilityPlantUpkeep
+            + Math.Max(0, city.Utilities.StorageCount) * Tuning.StorageUpkeep
             + city.Telecom.TowerCount * Tuning.TelecomTowerUpkeep
             + city.Offices.BuildingCount * Tuning.OfficeUpkeep
             + Math.Max(0, city.Security.BuildingCount) * Tuning.StationUpkeep
@@ -1027,6 +1028,12 @@ public sealed class CitySimulation
         utilities.Ordered = 0;
         var available = Math.Max(0, utilities.Production + utilities.Imported);
 
+        // Spec 036 B2, B3: stored utility is drawn by itself when short, after the orders and before the cover.
+        var stored = utilities.Stored > 0 ? utilities.Stored : 0;
+        utilities.Drawn = available < consumption ? Math.Min(stored, consumption - available) : 0;
+        utilities.Stored -= utilities.Drawn;
+        available += utilities.Drawn;
+
         // D-122: until the first plant, what is missing is bought by itself at the price of the moment.
         double coverCost = 0;
         if (!utilities.SelfSupplied && available < consumption)
@@ -1041,11 +1048,16 @@ public sealed class CitySimulation
         {
             var surplus = available - consumption;
             var sell = utilities.SurplusMode == SurplusMode.Sell;
+
+            // Spec 036 B5: STORE keeps what fits in the free room (never below 0) and wastes the rest.
+            var room = utilities.StorageCapacity - utilities.Stored;
+            var kept = utilities.SurplusMode == SurplusMode.Store && room > 0 ? Math.Min(surplus, room) : 0;
+            utilities.Stored += kept;
             utilities.Shortage = 0;
             utilities.Supply = Percent;
             utilities.EssentialSupply = Percent;
             utilities.Exported = sell ? surplus : 0;
-            utilities.Wasted = sell ? 0 : surplus;
+            utilities.Wasted = sell ? 0 : surplus - kept;
         }
         else
         {

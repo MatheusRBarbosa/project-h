@@ -107,13 +107,14 @@ public sealed class CityState
     private readonly List<ServicePlacement> _placements = [];
 
     /// <summary>
-    /// Spec 056 A5: the count of the buildings of a type the code can put on a chosen cell (hospitals, plants, police
+    /// Spec 056 A5: the count of the buildings of a type the code can put on a chosen cell (hospitals, plants, storage, police
     /// stations, prisons, fire stations, schools of each level, cleaning stations, attractions, hotels); 0 for any other.
     /// </summary>
     internal int CountOf(World.BuildingType type) => Math.Max(0, type switch
     {
         World.BuildingType.Health => Health.BuildingCount,
         World.BuildingType.UtilityPlant => Utilities.PlantCount,
+        World.BuildingType.UtilityStorage => Utilities.StorageCount,
         World.BuildingType.PoliceStation => Security.BuildingCount,
         World.BuildingType.Prison => Security.PrisonCount,
         World.BuildingType.FireStation => Emergency.BuildingCount,
