@@ -416,7 +416,8 @@ public class BuildCostsTests
     public void AC9_after_Health_dot_suggestions_offer_build_cost()
         => Suggests(
             // Spec 018 AC-12: rooms and treatment_rate come before build_cost. Changed by spec 055 (AC-18): needed and happiness_bonus.
-            "Attribute: demand capacity building_count staff_count waiting_time unattended_patients budget operational_cost rooms treatment_rate build_cost needed happiness_bonus; Method: expand contract hire_staff fire_staff",
+            // Changed by spec 059 (D1): budget_bonus right after budget.
+            "Attribute: demand capacity building_count staff_count waiting_time unattended_patients budget budget_bonus operational_cost rooms treatment_rate build_cost needed happiness_bonus; Method: expand contract hire_staff fire_staff",
             "import Health\nHealth.|");
 
     [Theory]

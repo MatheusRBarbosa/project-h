@@ -50,10 +50,12 @@ public class ModuleDescriptionTests
     /// last; Industry's methods are expand(tier?), contract(tier?), buildings(tier), workers(tier), output(tier),
     /// exported(tier), tier_demand(tier), cost(tier); Commercial gains stock_of(tier) and sold(tier).
     /// Restated by spec 068 (A5, AC-10): Economy gains debt_months and debt_limit last, after high_tech_export_price.
+    /// Changed by spec 059 (AC-2): Health gains budget_bonus right after budget; Security, Emergency and Education gain budget
+    /// and budget_bonus last; Population gains off_work last.
     /// </summary>
     private static readonly (string Name, string[] Variables, (string Name, string[] Parameters)[] Methods)[] M1 =
     [
-        ("Population", ["count", "growth", "happiness", "employment_rate", "needs", "next_need_at"], []), // changed by spec 055 (AC-5)
+        ("Population", ["count", "growth", "happiness", "employment_rate", "needs", "next_need_at", "off_work"], []), // changed by spec 055 (AC-5); changed by spec 059 (AC-2)
         ("Economy",
             ["budget", "income", "expenses", "profit", "housing_tax_rate", "commercial_tax_rate", "industry_tax_rate", "office_tax_rate", "tax_revenue", "maintenance_cost",
                 "utility_import_price", "utility_export_price", "basic_export_price", "intermediate_export_price", "high_tech_export_price",
@@ -66,8 +68,8 @@ public class ModuleDescriptionTests
             [("expand", ["tier?"]), ("contract", ["tier?"]), ("buildings", ["tier"]), ("workers", ["tier"]), ("output", ["tier"]),
                 ("exported", ["tier"]), ("tier_demand", ["tier"]), ("cost", ["tier"])]),
         ("Health",
-            ["demand", "capacity", "building_count", "staff_count", "waiting_time", "unattended_patients", "budget", "operational_cost",
-                "rooms", "treatment_rate", "build_cost", "needed", "happiness_bonus"], // changed by spec 055 (AC-5)
+            ["demand", "capacity", "building_count", "staff_count", "waiting_time", "unattended_patients", "budget", "budget_bonus", "operational_cost",
+                "rooms", "treatment_rate", "build_cost", "needed", "happiness_bonus"], // changed by spec 055 (AC-5); changed by spec 059 (AC-2): budget_bonus
             [("expand", ["x?", "z?"]), ("contract", []), ("hire_staff", []), ("fire_staff", [])]),
         ("Administration", ["district_count"],
             [("create_district", ["name", "x1", "z1", "x2", "z2", "...zones"]), ("set_zones", ["name", "...zones"]),
@@ -84,16 +86,16 @@ public class ModuleDescriptionTests
         ("Offices", ["demand", "capacity", "building_count", "jobs", "revenue", "build_cost"], [("expand", []), ("contract", [])]),
         ("Security",
             ["crime", "capacity", "building_count", "staff_count", "car_count", "cars_on_duty", "prison_count", "prison_places", "prisoners",
-                "arrests", "let_go", "operational_cost", "build_cost", "prison_cost", "needed", "happiness_bonus"], // changed by spec 055 (AC-5)
+                "arrests", "let_go", "operational_cost", "build_cost", "prison_cost", "needed", "happiness_bonus", "budget", "budget_bonus"], // changed by spec 055 (AC-5); changed by spec 059 (AC-2)
             [("expand", ["x?", "z?"]), ("contract", []), ("hire_staff", []), ("fire_staff", []), ("build_prison", ["x?", "z?"]), ("remove_prison", [])]),
         ("Emergency",
             ["capacity", "building_count", "staff_count", "truck_count", "trucks_on_duty", "trucks_busy", "incidents", "fires",
-                "fires_put_out", "houses_lost", "operational_cost", "build_cost"],
+                "fires_put_out", "houses_lost", "operational_cost", "build_cost", "budget", "budget_bonus"], // changed by spec 059 (AC-2)
             [("expand", ["x?", "z?"]), ("contract", []), ("hire_staff", []), ("fire_staff", []), ("prioritize", ["id"]), ("incident_id", ["index"]),
                 ("incident_stage", ["id"]), ("incident_has_truck", ["id"])]),
         ("Education",
             ["education_level", "uneducated", "basic_educated", "middle_educated", "advanced_educated", "capacity", "building_count",
-                "staff_count", "graduates", "operational_cost", "happiness_bonus"], // changed by spec 055 (AC-5)
+                "staff_count", "graduates", "operational_cost", "happiness_bonus", "budget", "budget_bonus"], // changed by spec 055 (AC-5); changed by spec 059 (AC-2)
             [("build_school", ["level", "x?", "z?"]), ("remove_school", ["level"]), ("hire_staff", ["level"]), ("fire_staff", ["level"]),
                 ("schools", ["level"]), ("seats", ["level"]), ("students", ["level"]), ("teachers", ["level"]), ("school_cost", ["level"])]),
         ("Transport",
@@ -164,7 +166,7 @@ public class ModuleDescriptionTests
         city.Health.UnattendedPatients = 7;
         city.Health.Budget = 200;
         city.Health.BaseCost = 1000;
-        city.Health.BaseSalary = 50;
+        // Changed by spec 059 (B2): HealthState.BaseSalary is gone; health staff earn ServiceSalary (100).
     });
 
     // ---- AC-1 ----
@@ -251,9 +253,11 @@ public class ModuleDescriptionTests
         var count = all.Sum(module => module.Variables.Count);
         // Changed by spec 036 (A1): Utilities adds storage_count, storage_capacity, stored, drawn and storage_cost: 187.
         // Changed by spec 058 (A1): ForeignEvents adds energy_crisis and energy_crisis_forecast: 189.
-        if (count != 189)
+        // Changed by spec 059 (AC-2): Health adds budget_bonus, Security, Emergency and Education budget and budget_bonus, and
+        // Population off_work: 197.
+        if (count != 197)
         {
-            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019, 033, 035, 036, 037, 039, 040, 041, 043, 045, 046, 047, 048, 049, 050, 051, 052, 055, 058 and 068 have 189.");
+            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019, 033, 035, 036, 037, 039, 040, 041, 043, 045, 046, 047, 048, 049, 050, 051, 052, 055, 058, 059 and 068 have 197.");
         }
 
         foreach (var module in all)
@@ -352,7 +356,7 @@ public class ModuleDescriptionTests
     [InlineData("Population", "count", "1200")]
     [InlineData("Population", "happiness", "72.5")]
     [InlineData("Economy", "profit", "250")]
-    [InlineData("Health", "operational_cost", "1900")]
+    [InlineData("Health", "operational_cost", "2600")] // changed by spec 059 (B1): 1000 + 14 x 100 + 200 (was 1000 + 14 x 50 + 200)
     public void AC3_ReadText_shows_the_value_as_print_would(string module, string variable, string expected)
     {
         Assert.Equal(expected, CityModules.ReadText(Spec006Ac1City(), module, variable));

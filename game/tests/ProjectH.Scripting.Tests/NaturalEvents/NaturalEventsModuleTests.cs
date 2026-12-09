@@ -131,7 +131,7 @@ public class NaturalEventsModuleTests
     [Fact]
     public void AC1_A1_ServiceType_and_TaxType_gain_no_member_for_NaturalEvents()
     {
-        Assert.Equal(["HEALTH"], BuiltinEnums.All.Single(info => info.Name == "ServiceType").Members.ToArray());
+        Assert.Equal(["HEALTH", "SECURITY", "EMERGENCY", "EDUCATION"], BuiltinEnums.All.Single(info => info.Name == "ServiceType").Members.ToArray()); // changed by spec 059 (A1): its four members, none for NaturalEvents
         Assert.DoesNotContain(BuiltinEnums.All.Single(info => info.Name == "TaxType").Members,
             member => member.Contains("EVENT", StringComparison.Ordinal) || member.Contains("NATURAL", StringComparison.Ordinal));
     }

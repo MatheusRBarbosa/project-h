@@ -69,7 +69,7 @@ const MODULES: Array[String] = ["Population", "Economy", "Housing", "Commercial"
 		"Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism", "NaturalEvents",
 		"ForeignEvents", "InternalEvents"]
 const VARIABLES := {
-	"Population": ["count", "growth", "happiness", "employment_rate", "needs", "next_need_at"], # spec 055
+	"Population": ["count", "growth", "happiness", "employment_rate", "needs", "next_need_at", "off_work"], # spec 055; changed by spec 059 (D1)
 	"Economy": ["budget", "income", "expenses", "profit", "housing_tax_rate", "commercial_tax_rate", "industry_tax_rate",
 			"office_tax_rate", "tax_revenue", "maintenance_cost", "utility_import_price", "utility_export_price",
 			"basic_export_price", "intermediate_export_price", "high_tech_export_price", "debt_months", "debt_limit"], # spec 050 A5; spec 068 A5
@@ -77,6 +77,7 @@ const VARIABLES := {
 	"Commercial": ["demand", "capacity", "building_count", "jobs", "revenue", "stock", "build_cost"],
 	"Industry": ["demand", "capacity", "building_count", "production", "jobs", "revenue", "build_cost"],
 	"Health": ["demand", "capacity", "building_count", "staff_count", "waiting_time", "unattended_patients", "budget",
+			"budget_bonus", # changed by spec 059 (D1): right after budget
 			"operational_cost", "rooms", "treatment_rate", "build_cost", "needed", "happiness_bonus"], # spec 055
 	"Administration": ["district_count"],
 	"Utilities": ["consumption", "production", "imported", "exported", "wasted", "shortage", "supply", "essential_supply",
@@ -85,13 +86,16 @@ const VARIABLES := {
 	"Telecom": ["tower_count", "tower_cost", "tower_radius", "covered_houses", "coverage", "happiness_bonus", "needed"], # spec 055
 	"Offices": ["demand", "capacity", "building_count", "jobs", "revenue", "build_cost"],
 	"Security": ["crime", "capacity", "building_count", "staff_count", "car_count", "cars_on_duty", "prison_count", "prison_places",
-			"prisoners", "arrests", "let_go", "operational_cost", "build_cost", "prison_cost", "needed", "happiness_bonus"], # spec 055
+			"prisoners", "arrests", "let_go", "operational_cost", "build_cost", "prison_cost", "needed", "happiness_bonus", # spec 055
+			"budget", "budget_bonus"], # changed by spec 059 (D1)
 	# Spec 041 A1, A2: Emergency twelfth.
 	"Emergency": ["capacity", "building_count", "staff_count", "truck_count", "trucks_on_duty", "trucks_busy", "incidents", "fires",
-			"fires_put_out", "houses_lost", "operational_cost", "build_cost"],
+			"fires_put_out", "houses_lost", "operational_cost", "build_cost",
+			"budget", "budget_bonus"], # changed by spec 059 (D1)
 	# Spec 043 B1, B4: Education thirteenth.
 	"Education": ["education_level", "uneducated", "basic_educated", "middle_educated", "advanced_educated", "capacity",
-			"building_count", "staff_count", "graduates", "operational_cost", "happiness_bonus"], # spec 055
+			"building_count", "staff_count", "graduates", "operational_cost", "happiness_bonus", # spec 055
+			"budget", "budget_bonus"], # changed by spec 059 (D1)
 	# Spec 045 B1, B4: Transport fourteenth.
 	"Transport": ["line_count", "stop_count", "bus_stop_cost", "metro_station_cost", "bus_stop_radius", "metro_station_radius",
 			"covered_houses", "coverage", "happiness_bonus", "needed"], # spec 055
@@ -174,8 +178,9 @@ const PROPERTIES := {
 	# Restated by spec 050 (G2): the two upper-tier counts right after IndustryBuildingCount.
 	"Industry": ["IndustryDemand", "IndustryCapacity", "IndustryBuildingCount", "IndustryIntermediateCount", "IndustryHighTechCount",
 			"IndustryProduction", "IndustryJobs", "IndustryRevenue"],
+	# Changed by spec 059 (B2): HealthBaseSalary is removed.
 	"Health": ["HealthDemand", "HealthCapacity", "HealthBuildingCount", "HealthStaffCount", "HealthWaitingTime",
-			"HealthUnattendedPatients", "HealthBudget", "HealthBaseCost", "HealthBaseSalary", "HealthRooms", "HealthTreatmentRate"],
+			"HealthUnattendedPatients", "HealthBudget", "HealthBaseCost", "HealthRooms", "HealthTreatmentRate"],
 	"Utilities": ["UtilitiesPlantCount", "UtilitiesStorageCount"], # changed by spec 036 (D1)
 	"Offices": ["OfficesDemand", "OfficesCapacity", "OfficesBuildingCount", "OfficesJobs", "OfficesRevenue"],
 	# Spec 040 G2.
@@ -209,7 +214,7 @@ const SPEC006_AC1_CITY := {
 	"CommercialDemand": 25.0, "CommercialCapacity": 60.0, "CommercialBuildingCount": 12, "CommercialJobs": 340, "CommercialRevenue": 410.5,
 	"IndustryDemand": 18.0, "IndustryCapacity": 70.0, "IndustryBuildingCount": 6, "IndustryProduction": 950.0, "IndustryJobs": 210,
 	"HealthDemand": 33.0, "HealthCapacity": 90.0, "HealthBuildingCount": 2, "HealthStaffCount": 14, "HealthWaitingTime": 3.5,
-	"HealthUnattendedPatients": 7, "HealthBudget": 200.0, "HealthBaseCost": 1000.0, "HealthBaseSalary": 50.0,
+	"HealthUnattendedPatients": 7, "HealthBudget": 200.0, "HealthBaseCost": 1000.0, # changed by spec 059 (B2): no HealthBaseSalary
 	# Spec 016: not in spec 006 AC-1's city, so 0 ("every other value 0").
 	"PopulationEmploymentRate": 0.0, "CommercialStock": 0, "IndustryRevenue": 0.0,
 	# Spec 018: not in spec 006 AC-1's city either, so 0.
@@ -239,15 +244,18 @@ const SPEC006_AC1_CITY := {
 }
 
 ## CityModules.ReadText of each variable of the city of spec 006 AC-1, in the order of VARIABLES (the print form of
-## spec 001 R4). profit = 900 - 650; operational_cost = 1000 + 14 x 50 + 200.
+## spec 001 R4). profit = 900 - 650; operational_cost = 1000 + 14 x 100 + 200 (changed by spec 059, B1: staff earn
+## ServiceSalary 100; it was 1000 + 14 x 50 + 200). Changed by spec 059 (D1): off_work 0 last in Population; Health's
+## budget_bonus 5 after budget (200 over 2 hospitals is one step of 100); Security, Emergency and Education end with budget 0
+## and budget_bonus 0.
 const SPEC006_AC1_TEXTS := {
-	"Population": ["1200", "15", "72.5", "0", "0", "150"], # spec 055: no month step yet, so no need has appeared
+	"Population": ["1200", "15", "72.5", "0", "0", "150", "0"], # spec 055: no month step yet, so no need has appeared; spec 059: off_work
 	# Spec 050 A5: the export prices are a new city's, 50, 120 and 300.
 	"Economy": ["5000", "900", "650", "250", "10", "12.5", "8", "0", "300", "120", "0", "0", "50", "120", "300"],
 	"Housing": ["40", "85", "30", "0", "500"],
 	"Commercial": ["25", "60", "12", "340", "410.5", "0", "1000"],
 	"Industry": ["18", "70", "6", "950", "210", "0", "1500"],
-	"Health": ["33", "90", "2", "14", "3.5", "7", "200", "1900", "0", "0", "3000", "false", "0"], # spec 055
+	"Health": ["33", "90", "2", "14", "3.5", "7", "200", "5", "2600", "0", "0", "3000", "false", "0"], # spec 055; changed by spec 059
 	# Spec 033: the sandbox's city has no districts.
 	"Administration": ["0"],
 	# Spec 035: no month has passed, so every Utilities value is a new city's.
@@ -258,11 +266,11 @@ const SPEC006_AC1_TEXTS := {
 	# Spec 039: no office; build_cost is the constant 2500.
 	"Offices": ["0", "0", "0", "0", "0", "2500"],
 	# Spec 040: no station, no prison; build_cost and prison_cost are the constants 2500 and 4000.
-	"Security": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "2500", "4000", "false", "0"], # spec 055
+	"Security": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "2500", "4000", "false", "0", "0", "0"], # spec 055; spec 059
 	# Spec 041: no fire station, no incident; build_cost is the constant 2500.
-	"Emergency": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "2500"],
+	"Emergency": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "2500", "0", "0"], # changed by spec 059: budget, budget_bonus
 	# Spec 043: no school, no month step yet: every Education value is a new city's.
-	"Education": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0"], # spec 055
+	"Education": ["0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0", "0"], # spec 055; changed by spec 059: budget, budget_bonus
 	# Spec 045: no line: every Transport value is a new city's, the four constants 200, 2000, 3 and 6.
 	"Transport": ["0", "0", "200", "2000", "3", "6", "0", "0", "0", "false"], # spec 055
 	# Spec 046: no leisure place: every Leisure value is 0.
@@ -431,8 +439,7 @@ func _ac5_sandbox() -> Control:
 		return null
 	_set_on(city, "HousingBuildingCount", 4)
 	_set_on(city, "HealthBaseCost", 1000.0)
-	_set_on(city, "HealthBaseSalary", 50.0)
-	_set_on(city, "HealthStaffCount", 2)
+	_set_on(city, "HealthStaffCount", 2) # changed by spec 059 (B1, B2): no HealthBaseSalary; staff earn ServiceSalary 100
 	# Spec 018: staff above the hospitals' jobs leave at the month step that runs first, so the 2 staff get a hospital.
 	_set_on(city, "HealthBuildingCount", 1)
 	_set_on(city, "HealthBudget", 100.0)
@@ -445,9 +452,10 @@ func AC5_a_run_in_the_sandbox_reads_and_changes_the_sandbox_city() -> void:
 	var sandbox := _ac5_sandbox()
 	if sandbox == null:
 		return
-	expect_eq(_run(sandbox, AC5_PROGRAM), ["4 1200"] as Array[String], "Console after the run")
+	# Changed by spec 059 (B1): operational_cost 1000 + 2 x 100 + 100 (was 1000 + 2 x 50 + 100 = 1200).
+	expect_eq(_run(sandbox, AC5_PROGRAM), ["4 1300"] as Array[String], "Console after the run")
 	_expect_value(_city(sandbox), "HousingBuildingCount", 5)
-	expect_eq(_run(sandbox, AC5_PROGRAM), ["5 1200"] as Array[String], "Console after pressing Apply again with the same program and another month")
+	expect_eq(_run(sandbox, AC5_PROGRAM), ["5 1300"] as Array[String], "Console after pressing Apply again with the same program and another month")
 
 
 ## Spec 031 ("Changes to earlier specs", spec 011 AC-5): the boxes and the Modules panel show the change at their next
@@ -554,7 +562,7 @@ func AC9_after_a_refresh_the_values_are_those_of_the_node() -> void:
 	expect_eq(_box_value(sandbox, "Population", "happiness"), "72.5", "Population box: the value next to happiness")
 	expect_eq(_box_value(sandbox, "Economy", "profit"), "250", "Economy box: the value next to profit")
 	expect_eq(_box_value(sandbox, "Commercial", "revenue"), "410.5", "Commercial box: the value next to revenue")
-	expect_eq(_box_value(sandbox, "Health", "operational_cost"), "1900", "Health box: the value next to operational_cost")
+	expect_eq(_box_value(sandbox, "Health", "operational_cost"), "2600", "Health box: the value next to operational_cost") # changed by spec 059 (B1)
 
 	_set_on(_city(sandbox), "PopulationCount", 5)
 	_refresh_boxes(sandbox)

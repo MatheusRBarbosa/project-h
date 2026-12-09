@@ -21,7 +21,7 @@ const PROPERTIES: Array[String] = ["PopulationCount", "PopulationGrowth", "Popul
 		"CommercialDemand", "CommercialCapacity", "CommercialBuildingCount", "CommercialJobs", "CommercialRevenue", "CommercialStock",
 		"IndustryDemand", "IndustryCapacity", "IndustryBuildingCount", "IndustryProduction", "IndustryJobs", "IndustryRevenue",
 		"HealthDemand", "HealthCapacity", "HealthBuildingCount", "HealthStaffCount", "HealthWaitingTime",
-		"HealthUnattendedPatients", "HealthBudget", "HealthBaseCost", "HealthBaseSalary", "HealthRooms", "HealthTreatmentRate"]
+		"HealthUnattendedPatients", "HealthBudget", "HealthBaseCost", "HealthRooms", "HealthTreatmentRate"] # changed by spec 059 (B2): no HealthBaseSalary
 
 ## The whole values (`int`); every other property is a `float`.
 const WHOLE: Array[String] = ["PopulationCount", "PopulationGrowth", "HousingBuildingCount", "CommercialBuildingCount",

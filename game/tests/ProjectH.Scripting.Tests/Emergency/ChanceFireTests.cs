@@ -697,7 +697,8 @@ public class ChanceFireRulesTests
     public void AC9_A6_no_module_variable_or_method_is_added()
     {
         var emergency = CityModules.All.Single(module => module.Name == "Emergency");
-        Assert.Equal(EmergencyScript.Variables, emergency.Variables.ToArray());
+        // Changed by spec 059 (AC-2): Emergency's variables end with budget and budget_bonus, which are not about chance fires.
+        Assert.Equal([.. EmergencyScript.Variables, "budget", "budget_bonus"], emergency.Variables.ToArray());
         Assert.Equal(EmergencyScript.Methods, emergency.Methods.Select(method => $"{method.Name}({string.Join(", ", method.Parameters)})").ToArray());
 
         Assert.DoesNotContain(CityModules.All, module => module.Name.Contains("Fire", StringComparison.OrdinalIgnoreCase));

@@ -114,11 +114,13 @@ public class StorageModuleTests
     /// <summary>
     /// AC-1: no other module gains or loses a member: the counts beside Utilities are those of before.
     /// Changed by spec 058 (A1): ForeignEvents adds energy_crisis and energy_crisis_forecast: 189 variables, methods unchanged.
+    /// Changed by spec 059 (AC-2): Health adds budget_bonus, Security, Emergency and Education budget and budget_bonus, and
+    /// Population off_work: 197 variables, methods unchanged. Renamed after 197.
     /// </summary>
     [Fact]
-    public void AC1_CityModules_All_has_189_variables_and_84_methods_in_all()
+    public void AC1_CityModules_All_has_197_variables_and_84_methods_in_all()
     {
-        Assert.Equal(189, CityModules.All.Sum(module => module.Variables.Count));
+        Assert.Equal(197, CityModules.All.Sum(module => module.Variables.Count));
         Assert.Equal(84, CityModules.All.Sum(module => module.Methods.Count));
     }
 

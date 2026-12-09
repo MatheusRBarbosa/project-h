@@ -112,14 +112,16 @@ public class NeedsModuleTests
 
     // ---- AC-5 ----
 
+    // Changed by spec 059 (AC-2): Population gains off_work last, Health budget_bonus after budget, Security and Education
+    // budget and budget_bonus last.
     [Theory]
-    [InlineData("Population", new[] { "count", "growth", "happiness", "employment_rate", "needs", "next_need_at" })]
-    [InlineData("Health", new[] { "demand", "capacity", "building_count", "staff_count", "waiting_time", "unattended_patients", "budget", "operational_cost", "rooms", "treatment_rate", "build_cost", "needed", "happiness_bonus" })]
-    [InlineData("Security", new[] { "crime", "capacity", "building_count", "staff_count", "car_count", "cars_on_duty", "prison_count", "prison_places", "prisoners", "arrests", "let_go", "operational_cost", "build_cost", "prison_cost", "needed", "happiness_bonus" })]
+    [InlineData("Population", new[] { "count", "growth", "happiness", "employment_rate", "needs", "next_need_at", "off_work" })]
+    [InlineData("Health", new[] { "demand", "capacity", "building_count", "staff_count", "waiting_time", "unattended_patients", "budget", "budget_bonus", "operational_cost", "rooms", "treatment_rate", "build_cost", "needed", "happiness_bonus" })]
+    [InlineData("Security", new[] { "crime", "capacity", "building_count", "staff_count", "car_count", "cars_on_duty", "prison_count", "prison_places", "prisoners", "arrests", "let_go", "operational_cost", "build_cost", "prison_cost", "needed", "happiness_bonus", "budget", "budget_bonus" })]
     [InlineData("Transport", new[] { "line_count", "stop_count", "bus_stop_cost", "metro_station_cost", "bus_stop_radius", "metro_station_radius", "covered_houses", "coverage", "happiness_bonus", "needed" })]
     [InlineData("Telecom", new[] { "tower_count", "tower_cost", "tower_radius", "covered_houses", "coverage", "happiness_bonus", "needed" })]
     [InlineData("Leisure", new[] { "building_count", "covered_houses", "coverage", "happiness_bonus", "needed" })]
-    [InlineData("Education", new[] { "education_level", "uneducated", "basic_educated", "middle_educated", "advanced_educated", "capacity", "building_count", "staff_count", "graduates", "operational_cost", "happiness_bonus" })]
+    [InlineData("Education", new[] { "education_level", "uneducated", "basic_educated", "middle_educated", "advanced_educated", "capacity", "building_count", "staff_count", "graduates", "operational_cost", "happiness_bonus", "budget", "budget_bonus" })]
     public void AC5_CityModules_All_lists_the_new_variables_after_each_modules_existing_ones(string module, string[] variables)
     {
         var info = CityModules.All.Single(candidate => candidate.Name == module);

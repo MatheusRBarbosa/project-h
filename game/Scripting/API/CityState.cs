@@ -160,6 +160,12 @@ public sealed class PopulationState
 
     /// <summary>Spec 016: percentage of the population with a job.</summary>
     public double EmploymentRate { get; set; }
+
+    /// <summary>
+    /// Spec 059 C1: Population.off_work, the employed share of the patients in hospital rooms, set at M7. Contract stub written
+    /// by the qa-agent at RED (plain value with a setter for the host, A7).
+    /// </summary>
+    public int OffWork { get; set; }
 }
 
 public sealed class EconomyState
@@ -461,6 +467,12 @@ public sealed class HealthState
 
     /// <summary>Host only: not visible to scripts. Feeds <see cref="OperationalCost"/>.</summary>
     public double BaseSalary { get; set; }
+
+    /// <summary>
+    /// Spec 059 A3: Health.budget_bonus, read live from Budget and BuildingCount. Contract stub written by the qa-agent at RED
+    /// (a read-only plain value that never throws, A7; the game-agent works it out).
+    /// </summary>
+    public double BudgetBonus { get; }
 
     /// <summary>BaseCost + StaffCount * BaseSalary + Budget, worked out on every read.</summary>
     public double OperationalCost => BaseCost + StaffCount * BaseSalary + Budget;

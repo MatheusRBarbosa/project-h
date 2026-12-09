@@ -20,7 +20,7 @@ public class EmergencyCodeAssistTests
 
     /// <summary>AC-1's 20 members: 12 variables and 8 methods.</summary>
     private const string EmergencyMembers =
-        "Attribute: capacity building_count staff_count truck_count trucks_on_duty trucks_busy incidents fires fires_put_out houses_lost operational_cost build_cost; " +
+        "Attribute: capacity building_count staff_count truck_count trucks_on_duty trucks_busy incidents fires fires_put_out houses_lost operational_cost build_cost budget budget_bonus; " + // changed by spec 059 (D1): budget, budget_bonus
         "Method: expand contract hire_staff fire_staff prioritize incident_id incident_stage incident_has_truck";
 
     // ---- AC-27: import lines ----
@@ -77,7 +77,7 @@ public class EmergencyCodeAssistTests
     [InlineData("import Emergency\nEmergency.inc|")]
     [InlineData("import Emergency\nprint(Emergency.|")]
     [InlineData("import Emergency\nwhile Emergency.fires > 0:\n    Emergency.|")]
-    public void AC27_after_Emergency_dot_the_offers_are_exactly_its_20_members(string marked)
+    public void AC27_after_Emergency_dot_the_offers_are_exactly_its_22_members(string marked)
         => Suggests(EmergencyMembers, marked);
 
     [Fact]
@@ -92,7 +92,7 @@ public class EmergencyCodeAssistTests
     public void AC27_G6_the_members_of_Emergency_have_their_descriptions_and_parameters()
     {
         var result = Suggest("import Emergency\nEmergency.|");
-        Assert.Equal(20, result.Count);
+        Assert.Equal(22, result.Count); // changed by spec 059 (D1): budget, budget_bonus
 
         foreach (var suggestion in result)
         {
@@ -109,7 +109,7 @@ public class EmergencyCodeAssistTests
     }
 
     [Fact]
-    public void AC27_in_a_class_file_after_Emergency_dot_the_same_20_members()
+    public void AC27_in_a_class_file_after_Emergency_dot_the_same_22_members()
         => SuggestsIn("Dispatch.ai", EmergencyMembers, "import Emergency\nclass Dispatch:\n    function f():\n        Emergency.|", (Main, ""));
 
     // ---- G6 on hover ----

@@ -78,8 +78,8 @@ public class EconomyVariablesTests
 
         // Spec 017 ("Changes to earlier specs"): in Commercial and Industry, stock and revenue are last before build_cost,
         // which is last. Population has no build_cost, so employment_rate stays last. Changed by spec 055 (AC-5): needs and
-        // next_need_at follow it in Population.
-        var variables = info.Variables.Where(name => name is not "build_cost" and not "needs" and not "next_need_at").ToArray();
+        // next_need_at follow it in Population. Changed by spec 059 (D1): and off_work.
+        var variables = info.Variables.Where(name => name is not "build_cost" and not "needs" and not "next_need_at" and not "off_work").ToArray();
         Assert.True(
             variables.Length > 0 && variables[^1] == variable,
             $"{module}.Variables: expected {variable} last (before build_cost where there is one), got [{string.Join(", ", info.Variables)}].");
@@ -95,7 +95,7 @@ public class EconomyVariablesTests
     public static TheoryData<string, string, string> D1AndD2() => new()
     {
         // D1
-        { "Population", "employment_rate", "The percentage of people who have a job." },
+        { "Population", "employment_rate", "The percentage of people working this month: those with a job, less those lying in a hospital room." }, // changed by spec 059 (D2)
         { "Commercial", "stock", "Goods of every kind in the shops." }, // restated by spec 050 (G4)
         { "Industry", "revenue", "The money industry made last month: its workers' output plus the goods sold to other cities." },
         // D2. Spec 035 F5 (AC-24) replaces the income and expenses texts.
@@ -123,7 +123,7 @@ public class EconomyVariablesTests
 
     [Fact]
     public void AC18_after_Population_dot_suggestions_offer_employment_rate()
-        => Suggests("Attribute: count growth happiness employment_rate needs next_need_at", "import Population\nPopulation.|"); // changed by spec 055 (AC-18)
+        => Suggests("Attribute: count growth happiness employment_rate needs next_need_at off_work", "import Population\nPopulation.|"); // changed by spec 055 (AC-18); changed by spec 059 (D1): off_work last
 
     [Fact]
     public void AC18_after_Commercial_dot_suggestions_offer_stock()

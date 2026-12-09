@@ -15,7 +15,8 @@ public class EnumCodeAssistTests
 {
     // Restated by spec 039 (E1, G4): TaxType gains OFFICE, fourth.
     private const string TaxOptions = "EnumMember: TaxType.HOUSING TaxType.COMMERCIAL TaxType.INDUSTRY TaxType.OFFICE";
-    private const string BudgetOptions = "EnumMember: ServiceType.HEALTH";
+    // Changed by spec 059 (A1, D1): ServiceType has four members, so set_budget offers four options.
+    private const string BudgetOptions = "EnumMember: ServiceType.HEALTH ServiceType.SECURITY ServiceType.EMERGENCY ServiceType.EDUCATION";
     private const string TaxMembers = "EnumMember: HOUSING COMMERCIAL INDUSTRY OFFICE";
     // Spec 033 D3: ZoneType is offered wherever TaxType and ServiceType are.
     // Spec 035 F4: and SurplusMode. Spec 043 E4: and EducationLevel.
@@ -92,7 +93,7 @@ public class EnumCodeAssistTests
     [Theory]
     [InlineData("import Economy\nEconomy.set_budget(|")]
     [InlineData("import Economy\nEconomy.set_budget( He|")]
-    public void AC2_the_first_argument_of_set_budget_suggests_exactly_ServiceType_HEALTH(string marked)
+    public void AC2_the_first_argument_of_set_budget_suggests_exactly_the_four_ServiceType_options(string marked) // renamed by spec 059 (A1)
         => Suggests(BudgetOptions, marked);
 
     [Fact]
@@ -151,8 +152,8 @@ public class EnumCodeAssistTests
         => Suggests(TaxMembers, marked);
 
     [Fact]
-    public void AC4_after_ServiceType_dot_HEALTH()
-        => Suggests("EnumMember: HEALTH", "var s = ServiceType.|");
+    public void AC4_after_ServiceType_dot_its_four_members() // changed by spec 059 (A1): renamed after the four members
+        => Suggests("EnumMember: HEALTH SECURITY EMERGENCY EDUCATION", "var s = ServiceType.|");
 
     [Fact]
     public void AC4_in_a_class_method_after_TaxType_dot_the_three_members()
@@ -261,7 +262,7 @@ public class EnumCodeAssistTests
         Suggests("Module: Population Economy Housing Commercial Industry Health Administration Utilities Telecom Offices Security Emergency Education Transport Leisure Environment Tourism NaturalEvents ForeignEvents InternalEvents", "import |", files); // restated by spec 045 (E3): and Transport; restated by spec 046 (E3): and Leisure; restated by spec 047 (D3): and Environment; restated by spec 048: and Tourism; restated by spec 049 (D3): and NaturalEvents; restated by spec 051 (C3): and ForeignEvents; restated by spec 052 (A1): InternalEvents twentieth
         Suggests($"{ValueStart}; {EnumNames}", "print(|", files);
         Suggests("Keyword: var if while for function import; Function: print wait_month", "|", files);
-        Suggests("EnumMember: HEALTH", "print(ServiceType.|", files);
+        Suggests("EnumMember: HEALTH SECURITY EMERGENCY EDUCATION", "print(ServiceType.|", files); // changed by spec 059 (A1)
     }
 
     [Fact]

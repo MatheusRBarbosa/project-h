@@ -85,8 +85,9 @@ const PROPERTIES := {
 	# Restated by spec 050 (G2): the two upper-tier counts right after IndustryBuildingCount.
 	"Industry": ["IndustryDemand", "IndustryCapacity", "IndustryBuildingCount", "IndustryIntermediateCount", "IndustryHighTechCount",
 			"IndustryProduction", "IndustryJobs", "IndustryRevenue"],
+	# Changed by spec 059 (B2): HealthBaseSalary is removed; HealthBaseCost stays.
 	"Health": ["HealthDemand", "HealthCapacity", "HealthBuildingCount", "HealthStaffCount", "HealthWaitingTime",
-			"HealthUnattendedPatients", "HealthBudget", "HealthBaseCost", "HealthBaseSalary", "HealthRooms", "HealthTreatmentRate"],
+			"HealthUnattendedPatients", "HealthBudget", "HealthBaseCost", "HealthRooms", "HealthTreatmentRate"],
 	"Utilities": ["UtilitiesPlantCount", "UtilitiesStorageCount"], # changed by spec 036 (D1): right after UtilitiesPlantCount
 	# Spec 039 G1.
 	"Offices": ["OfficesDemand", "OfficesCapacity", "OfficesBuildingCount", "OfficesJobs", "OfficesRevenue"],
@@ -116,8 +117,8 @@ const WHOLE: Array[String] = ["PopulationCount", "PopulationGrowth", "HousingBui
 		"TourismAttractionCount", "TourismHotelCount", "IndustryIntermediateCount", "IndustryHighTechCount"]
 
 ## N2: the `float` properties the inspector cannot set below 0. Spec 035 F1: the two utility prices, "not below 0 with no
-## upper limit, like Health's base cost and base salary".
-const NOT_BELOW_ZERO: Array[String] = ["HealthBudget", "HealthBaseCost", "HealthBaseSalary", "EconomyUtilityImportPrice",
+## upper limit, like Health's base cost and base salary". Changed by spec 059 (B2): HealthBaseSalary is removed.
+const NOT_BELOW_ZERO: Array[String] = ["HealthBudget", "HealthBaseCost", "EconomyUtilityImportPrice",
 		"EconomyUtilityExportPrice"]
 
 ## Spec 039 G1: EconomyOfficeTaxRate is "a percentage, 0 to 100, like EconomyIndustryTaxRate".
@@ -130,7 +131,8 @@ const INT_MAX := 2147483647
 ## the module's build cost.
 const SECTION_TEXTS := {
 	# Spec 055 (AC-5, E3): needs are no inspector property (A4), so they are a new city's: 0 and 150.
-	"Population": ["count", "0", "growth", "0", "happiness", "0", "employment_rate", "0", "needs", "0", "next_need_at", "150"],
+	"Population": ["count", "0", "growth", "0", "happiness", "0", "employment_rate", "0", "needs", "0", "next_need_at", "150",
+			"off_work", "0"], # changed by spec 059 (D1): off_work last
 	"Economy": ["budget", "0", "income", "0", "expenses", "0", "profit", "0", "housing_tax_rate", "0",
 			"commercial_tax_rate", "0", "industry_tax_rate", "0", "office_tax_rate", "0", "tax_revenue", "0", "maintenance_cost", "0",
 			"utility_import_price", "0", "utility_export_price", "0",
@@ -150,7 +152,8 @@ const SECTION_TEXTS := {
 			"expand(tier?)", "contract(tier?)", "buildings(tier)", "workers(tier)", "output(tier)", "exported(tier)",
 			"tier_demand(tier)", "cost(tier)"],
 	"Health": ["demand", "0", "capacity", "0", "building_count", "0", "staff_count", "0", "waiting_time", "0",
-			"unattended_patients", "0", "budget", "0", "operational_cost", "0", "rooms", "0", "treatment_rate", "0",
+			"unattended_patients", "0", "budget", "0", "budget_bonus", "0", # changed by spec 059 (D1): budget_bonus after budget
+			"operational_cost", "0", "rooms", "0", "treatment_rate", "0",
 			"build_cost", "3000", "needed", "false", "happiness_bonus", "0", # spec 055
 			# Spec 056 D1: the optional cell of A1's build methods, shown with "?".
 			"expand(x?, z?)", "contract()", "hire_staff()", "fire_staff()"],
@@ -177,17 +180,20 @@ const SECTION_TEXTS := {
 	"Security": ["crime", "0", "capacity", "0", "building_count", "0", "staff_count", "0", "car_count", "0", "cars_on_duty", "0",
 			"prison_count", "0", "prison_places", "0", "prisoners", "0", "arrests", "0", "let_go", "0", "operational_cost", "0",
 			"build_cost", "2500", "prison_cost", "4000", "needed", "false", "happiness_bonus", "0", # spec 055
+			"budget", "0", "budget_bonus", "0", # changed by spec 059 (D1)
 			"expand(x?, z?)", "contract()", "hire_staff()", "fire_staff()", "build_prison(x?, z?)", "remove_prison()"], # spec 056 D1
 	# Spec 041 G4, AC-26: a new city's values (A2): build_cost is the constant 2500.
 	"Emergency": ["capacity", "0", "building_count", "0", "staff_count", "0", "truck_count", "0", "trucks_on_duty", "0",
 			"trucks_busy", "0", "incidents", "0", "fires", "0", "fires_put_out", "0", "houses_lost", "0", "operational_cost", "0",
 			"build_cost", "2500",
+			"budget", "0", "budget_bonus", "0", # changed by spec 059 (D1)
 			"expand(x?, z?)", "contract()", "hire_staff()", "fire_staff()", "prioritize(id)", "incident_id(index)", "incident_stage(id)", # spec 056 D1
 			"incident_has_truck(id)"],
 	# Spec 043 E3, AC-26: a new city's values, every one 0 (B4).
 	"Education": ["education_level", "0", "uneducated", "0", "basic_educated", "0", "middle_educated", "0", "advanced_educated", "0",
 			"capacity", "0", "building_count", "0", "staff_count", "0", "graduates", "0", "operational_cost", "0",
 			"happiness_bonus", "0", # spec 055
+			"budget", "0", "budget_bonus", "0", # changed by spec 059 (D1)
 			"build_school(level, x?, z?)", "remove_school(level)", # spec 056 D1: build_school(level, x?, z?)
 			 "hire_staff(level)", "fire_staff(level)", "schools(level)", "seats(level)",
 			"students(level)", "teachers(level)", "school_cost(level)"],
@@ -231,8 +237,10 @@ const SECTION_TEXTS := {
 ## Restated by spec 068 (A5): Economy 17 (debt_months and debt_limit).
 ## Changed by spec 036 (A1): Utilities 19 (storage_count, storage_capacity, stored, drawn, storage_cost).
 ## Changed by spec 058 (A1): ForeignEvents 7 (energy_crisis, energy_crisis_forecast).
-const VARIABLE_COUNT := {"Population": 6, "Economy": 17, "Housing": 5, "Commercial": 7, "Industry": 7, "Health": 13, "Administration": 1,
-		"Utilities": 19, "Telecom": 7, "Offices": 6, "Security": 16, "Emergency": 12, "Education": 11,
+## Changed by spec 059 (D1): Population 7 (off_work), Health 14 (budget_bonus), Security 18, Emergency 14 and Education 13
+## (budget, budget_bonus).
+const VARIABLE_COUNT := {"Population": 7, "Economy": 17, "Housing": 5, "Commercial": 7, "Industry": 7, "Health": 14, "Administration": 1,
+		"Utilities": 19, "Telecom": 7, "Offices": 6, "Security": 18, "Emergency": 14, "Education": 13,
 		"Transport": 10, "Leisure": 5, "Environment": 10, "Tourism": 16, "NaturalEvents": 6, "ForeignEvents": 7,
 		"InternalEvents": 8}
 
@@ -245,7 +253,7 @@ const SPEC006_AC1_CITY := {
 	"CommercialDemand": 25.0, "CommercialCapacity": 60.0, "CommercialBuildingCount": 12, "CommercialJobs": 340, "CommercialRevenue": 410.5,
 	"IndustryDemand": 18.0, "IndustryCapacity": 70.0, "IndustryBuildingCount": 6, "IndustryProduction": 950.0, "IndustryJobs": 210,
 	"HealthDemand": 33.0, "HealthCapacity": 90.0, "HealthBuildingCount": 2, "HealthStaffCount": 14, "HealthWaitingTime": 3.5,
-	"HealthUnattendedPatients": 7, "HealthBudget": 200.0, "HealthBaseCost": 1000.0, "HealthBaseSalary": 50.0,
+	"HealthUnattendedPatients": 7, "HealthBudget": 200.0, "HealthBaseCost": 1000.0, # changed by spec 059 (B2): no HealthBaseSalary
 	# Spec 016: not in spec 006 AC-1's city, so 0 ("every other value 0").
 	"PopulationEmploymentRate": 0.0, "CommercialStock": 0, "IndustryRevenue": 0.0,
 	# Spec 018: not in spec 006 AC-1's city either, so 0.
@@ -489,13 +497,13 @@ func AC7_a_run_reads_the_values_set_on_the_node() -> void:
 		return
 	_set_on(city, "HousingBuildingCount", 4)
 	_set_on(city, "HealthBaseCost", 1000.0)
-	_set_on(city, "HealthBaseSalary", 50.0)
-	_set_on(city, "HealthStaffCount", 2)
+	_set_on(city, "HealthStaffCount", 2) # changed by spec 059 (B1, B2): no HealthBaseSalary; staff earn ServiceSalary 100
 	# Spec 018: staff above the hospitals' jobs leave at the month step that runs first, so the 2 staff get a hospital.
 	_set_on(city, "HealthBuildingCount", 1)
 	_set_on(city, "HealthBudget", 100.0)
 	var lines := _run(editor, "import Housing\nimport Health\nprint(Housing.building_count, Health.operational_cost)")
-	expect_eq(lines, ["4 1200"] as Array[String], "Console after running print(Housing.building_count, Health.operational_cost)")
+	# Changed by spec 059 (B1): 1000 + 2 x 100 + 100 (was 1000 + 2 x 50 + 100 = 1200).
+	expect_eq(lines, ["4 1300"] as Array[String], "Console after running print(Housing.building_count, Health.operational_cost)")
 
 
 func AC7_a_run_that_fails_to_parse_changes_nothing_on_the_node() -> void:
@@ -506,8 +514,7 @@ func AC7_a_run_that_fails_to_parse_changes_nothing_on_the_node() -> void:
 		return
 	_set_on(city, "HousingBuildingCount", 4)
 	_set_on(city, "HealthBaseCost", 1000.0)
-	_set_on(city, "HealthBaseSalary", 50.0)
-	_set_on(city, "HealthStaffCount", 2)
+	_set_on(city, "HealthStaffCount", 2) # changed by spec 059 (B1, B2): no HealthBaseSalary; staff earn ServiceSalary 100
 	# Spec 018: staff above the hospitals' jobs leave at the month step that runs first, so the 2 staff get a hospital.
 	_set_on(city, "HealthBuildingCount", 1)
 	_set_on(city, "HealthBudget", 100.0)
@@ -689,7 +696,8 @@ func AC15_after_a_refresh_the_values_are_those_of_the_node() -> void:
 	expect_eq(_value_next_to(panel, "Population", "happiness"), "72.5", "Population: the value next to happiness")
 	expect_eq(_value_next_to(panel, "Economy", "profit"), "250", "Economy: the value next to profit")
 	expect_eq(_value_next_to(panel, "Commercial", "revenue"), "410.5", "Commercial: the value next to revenue")
-	expect_eq(_value_next_to(panel, "Health", "operational_cost"), "1900", "Health: the value next to operational_cost")
+	# Changed by spec 059 (B1): 1000 + 14 x ServiceSalary 100 + 200 (was 1000 + 14 x 50 + 200 = 1900).
+	expect_eq(_value_next_to(panel, "Health", "operational_cost"), "2600", "Health: the value next to operational_cost")
 
 	_set_on(city, "PopulationCount", 5)
 	_refresh(panel)

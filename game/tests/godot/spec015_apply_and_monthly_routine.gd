@@ -39,7 +39,7 @@ const CITY_PROPERTIES: Array[String] = ["PopulationCount", "PopulationGrowth", "
 		"CommercialDemand", "CommercialCapacity", "CommercialBuildingCount", "CommercialJobs", "CommercialRevenue", "CommercialStock",
 		"IndustryDemand", "IndustryCapacity", "IndustryBuildingCount", "IndustryProduction", "IndustryJobs", "IndustryRevenue",
 		"HealthDemand", "HealthCapacity", "HealthBuildingCount", "HealthStaffCount", "HealthWaitingTime",
-		"HealthUnattendedPatients", "HealthBudget", "HealthBaseCost", "HealthBaseSalary", "HealthRooms", "HealthTreatmentRate"]
+		"HealthUnattendedPatients", "HealthBudget", "HealthBaseCost", "HealthRooms", "HealthTreatmentRate"] # changed by spec 059 (B2): no HealthBaseSalary
 
 
 # --- The buttons (AC-11, as spec 031 changed it) -----------------------------------------------------

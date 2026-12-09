@@ -25,7 +25,7 @@ const PROGRAM := "import Housing\nHousing.expand()\nprint(Housing.building_count
 ## Spec 006 M1 / CityModules.All: the modules and the script-visible variables of each, in order (with spec 016's three
 ## and spec 017's build_cost, and spec 019's availability).
 const VARIABLES := {
-	"Population": ["count", "growth", "happiness", "employment_rate", "needs", "next_need_at"], # spec 055 (AC-5, E3)
+	"Population": ["count", "growth", "happiness", "employment_rate", "needs", "next_need_at", "off_work"], # spec 055 (AC-5, E3); changed by spec 059 (D1)
 	"Economy": ["budget", "income", "expenses", "profit", "housing_tax_rate", "commercial_tax_rate", "industry_tax_rate",
 			"office_tax_rate", "tax_revenue", "maintenance_cost", "utility_import_price", "utility_export_price",
 			"basic_export_price", "intermediate_export_price", "high_tech_export_price", "debt_months", "debt_limit"], # spec 050 A5; spec 068 A5
@@ -33,6 +33,7 @@ const VARIABLES := {
 	"Commercial": ["demand", "capacity", "building_count", "jobs", "revenue", "stock", "build_cost"],
 	"Industry": ["demand", "capacity", "building_count", "production", "jobs", "revenue", "build_cost"],
 	"Health": ["demand", "capacity", "building_count", "staff_count", "waiting_time", "unattended_patients", "budget",
+			"budget_bonus", # changed by spec 059 (D1): right after budget
 			"operational_cost", "rooms", "treatment_rate", "build_cost", "needed", "happiness_bonus"], # spec 055
 	# Spec 033 D1: the seventh section; the editor alone has no city, so no districts.
 	"Administration": ["district_count"],
@@ -46,13 +47,16 @@ const VARIABLES := {
 	"Offices": ["demand", "capacity", "building_count", "jobs", "revenue", "build_cost"],
 	# Spec 040 A1, G3: the eleventh section, as a new CityState has it.
 	"Security": ["crime", "capacity", "building_count", "staff_count", "car_count", "cars_on_duty", "prison_count", "prison_places",
-			"prisoners", "arrests", "let_go", "operational_cost", "build_cost", "prison_cost", "needed", "happiness_bonus"], # spec 055
+			"prisoners", "arrests", "let_go", "operational_cost", "build_cost", "prison_cost", "needed", "happiness_bonus", # spec 055
+			"budget", "budget_bonus"], # changed by spec 059 (D1)
 	# Spec 041 A1, G4: the twelfth section, as a new CityState has it.
 	"Emergency": ["capacity", "building_count", "staff_count", "truck_count", "trucks_on_duty", "trucks_busy", "incidents", "fires",
-			"fires_put_out", "houses_lost", "operational_cost", "build_cost"],
+			"fires_put_out", "houses_lost", "operational_cost", "build_cost",
+			"budget", "budget_bonus"], # changed by spec 059 (D1)
 	# Spec 043 B1, E3: the thirteenth section, as a new CityState has it (every value 0, B4).
 	"Education": ["education_level", "uneducated", "basic_educated", "middle_educated", "advanced_educated", "capacity",
-			"building_count", "staff_count", "graduates", "operational_cost", "happiness_bonus"], # spec 055
+			"building_count", "staff_count", "graduates", "operational_cost", "happiness_bonus", # spec 055
+			"budget", "budget_bonus"], # changed by spec 059 (D1)
 	# Spec 045 B1, E1: the fourteenth section, as a new CityState has it (B4: 0 but the four constants).
 	"Transport": ["line_count", "stop_count", "bus_stop_cost", "metro_station_cost", "bus_stop_radius", "metro_station_radius",
 			"covered_houses", "coverage", "happiness_bonus", "needed"], # spec 055

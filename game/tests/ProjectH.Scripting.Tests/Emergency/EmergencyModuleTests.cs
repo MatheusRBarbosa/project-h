@@ -171,7 +171,8 @@ public class EmergencyModuleTests
         var emergency = CityModules.All.SingleOrDefault(module => module.Name == "Emergency");
         Assert.True(emergency is not null, "CityModules.All has no module Emergency.");
 
-        Assert.Equal(EmergencyScript.Variables, emergency.Variables.ToArray());
+        // Changed by spec 059 (AC-2): its variables as before, followed by budget and budget_bonus.
+        Assert.Equal([.. EmergencyScript.Variables, "budget", "budget_bonus"], emergency.Variables.ToArray());
     }
 
     [Fact]
@@ -660,7 +661,7 @@ public class EmergencyDescriptionsAndTuningTests
         { "Emergency", "fires", "Fires burning right now." },
         { "Emergency", "fires_put_out", "Fires put out since the month began." },
         { "Emergency", "houses_lost", "Houses burnt down since the month began." },
-        { "Emergency", "operational_cost", "What the fire service costs each month in firefighters' salaries." },
+        { "Emergency", "operational_cost", "What the fire service costs each month: firefighters' salaries plus its budget." }, // changed by spec 059 (D2)
         { "Emergency", "build_cost", "What one fire station costs to build." },
         { "Emergency", "expand", "Builds a fire station, on grid cell (x, z) if given. Returns false if the cell is taken or money is short." }, // restated by spec 056 (D2)
         { "Emergency", "contract", "Removes one fire station. Returns false if there is none." },

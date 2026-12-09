@@ -75,7 +75,9 @@ public class CitySimulationVerifyTests
         Assert.Equal(810, city.Economy.TaxRevenue, 3);
         Assert.Equal(280, city.Economy.MaintenanceCost, 3);
         // Restated by spec 048 (B5): the 100 people bring 5 day visitors, 100 of untaxed tourism revenue (1530 before).
-        Assert.Equal(1630, city.Economy.Budget, 3);
+        // Changed by spec 059 (B1): the 3 health staff earn ServiceSalary, 300 more expenses (1630 before). The one patient of
+        // the lowest draws is cured at once, so nobody is off work and the tax holds.
+        Assert.Equal(1330, city.Economy.Budget, 3);
         Assert.Equal(27, city.Population.EmploymentRate, 3);
     }
 }

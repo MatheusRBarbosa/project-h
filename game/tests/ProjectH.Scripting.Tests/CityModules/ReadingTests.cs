@@ -52,7 +52,7 @@ public class ReadingTests
         city.Health.UnattendedPatients = 7;
         city.Health.Budget = 200;
         city.Health.BaseCost = 1000;
-        city.Health.BaseSalary = 50;
+        // Changed by spec 059 (B2): HealthState.BaseSalary is gone; health staff earn ServiceSalary (100).
     });
 
     // ---- AC-1 ----
@@ -86,7 +86,7 @@ public class ReadingTests
             "40 85 30",
             "25 60 12 340 410.5",
             "18 70 6 950 210",
-            "33 90 2 14 3.5 7 200 1900");
+            "33 90 2 14 3.5 7 200 2600"); // changed by spec 059 (B1): 1000 + 14 x 100 + 200 (was 1000 + 14 x 50 + 200)
         outcome.Verify(City.AfterwardsProblems(before, city));
     }
 
@@ -152,9 +152,11 @@ public class ReadingTests
         // Spec 055 (Contract) adds Health.HappinessBonus, a plain get/set property (0 in a new CityState).
         // Spec 068 (A2, Contract) adds Economy.DebtMonths (0 in a new CityState) and Economy.Failed (false), plain get/set
         // properties the host may set; neither is a script variable (Economy.debt_months is read-only).
+        // Changed by spec 059 (B2, Contract): Health.BaseSalary is removed; Population.OffWork is added, a plain get/set
+        // property the host may set (0 in a new CityState). Health.BudgetBonus is read-only, so it is not listed.
         var expected = new[]
         {
-            "Population.Count", "Population.Growth", "Population.Happiness", "Population.EmploymentRate",
+            "Population.Count", "Population.Growth", "Population.Happiness", "Population.EmploymentRate", "Population.OffWork",
             "Economy.Budget", "Economy.Income", "Economy.Expenses", "Economy.HousingTaxRate", "Economy.CommercialTaxRate",
             "Economy.IndustryTaxRate", "Economy.TaxRevenue", "Economy.MaintenanceCost",
             "Economy.UtilityImportPrice", "Economy.UtilityExportPrice", "Economy.OfficeTaxRate",
@@ -163,7 +165,7 @@ public class ReadingTests
             "Commercial.Demand", "Commercial.Capacity", "Commercial.BuildingCount", "Commercial.Jobs", "Commercial.Revenue", "Commercial.Stock",
             "Industry.Demand", "Industry.Capacity", "Industry.BuildingCount", "Industry.Production", "Industry.Jobs", "Industry.Revenue",
             "Health.Demand", "Health.Capacity", "Health.BuildingCount", "Health.StaffCount", "Health.WaitingTime",
-            "Health.UnattendedPatients", "Health.Budget", "Health.BaseCost", "Health.BaseSalary",
+            "Health.UnattendedPatients", "Health.Budget", "Health.BaseCost",
             "Health.Rooms", "Health.TreatmentRate",
             "Health.HappinessBonus",
             "Housing.Availability",
@@ -194,8 +196,7 @@ public class ReadingTests
             city.Economy.Income = 100;
             city.Economy.Expenses = 250;
             city.Health.BaseCost = 1000;
-            city.Health.BaseSalary = 50;
-            city.Health.StaffCount = 2;
+            city.Health.StaffCount = 2; // changed by spec 059 (B1, B2): no BaseSalary; each staff member earns ServiceSalary 100
             city.Health.Budget = 0;
 
             // Spec 018 ("Changes to earlier specs"): hire_staff() needs a free hospital job and someone out of work.
@@ -216,8 +217,9 @@ public class ReadingTests
                 "print(Health.operational_cost)"),
             city, "006 AC-3");
 
-        outcome.ShouldSucceedPrinting("-150", "1100", "1150", "1400 250", "1350");
-        Assert.Equal(1350, city.Health.OperationalCost);
+        // Changed by spec 059 (B1): 1000 + 2 x 100, 1000 + 3 x 100, + 250, 1000 + 2 x 100 + 250 (were 1100, 1150, 1400, 1350).
+        outcome.ShouldSucceedPrinting("-150", "1200", "1300", "1550 250", "1450");
+        Assert.Equal(1450, city.Health.OperationalCost);
         Assert.Equal(2, city.Health.StaffCount);
         Assert.Equal(250, city.Health.Budget);
     }
@@ -238,16 +240,17 @@ public class ReadingTests
     public void AC4_operational_cost_is_base_cost_plus_staff_times_salary_plus_budget_on_the_host_side()
     {
         var city = new CityState();
+        // Changed by spec 059 (B1, B2): the salary is ServiceSalary (100), not the host's BaseSalary (removed; it was 2.5 here,
+        // giving 21.5 and 26.5).
         city.Health.BaseCost = 10;
         city.Health.StaffCount = 3;
-        city.Health.BaseSalary = 2.5;
         city.Health.Budget = 4;
 
-        Assert.Equal(21.5, city.Health.OperationalCost);
+        Assert.Equal(314, city.Health.OperationalCost);
 
         city.Health.StaffCount = 5;
 
-        Assert.Equal(26.5, city.Health.OperationalCost);
+        Assert.Equal(514, city.Health.OperationalCost);
     }
 
     [Fact]

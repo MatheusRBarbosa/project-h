@@ -25,7 +25,7 @@ const PROPERTIES := {
 	"Industry": ["IndustryDemand", "IndustryCapacity", "IndustryBuildingCount", "IndustryProduction", "IndustryJobs",
 			"IndustryRevenue"],
 	"Health": ["HealthDemand", "HealthCapacity", "HealthBuildingCount", "HealthStaffCount", "HealthWaitingTime",
-			"HealthUnattendedPatients", "HealthBudget", "HealthBaseCost", "HealthBaseSalary", "HealthRooms", "HealthTreatmentRate"],
+			"HealthUnattendedPatients", "HealthBudget", "HealthBaseCost", "HealthRooms", "HealthTreatmentRate"], # changed by spec 059 (B2): no HealthBaseSalary
 }
 
 ## The whole values (`int`): spec 007 N2's and Commercial.Stock (spec 016 Contract). Every other property is a `float`.

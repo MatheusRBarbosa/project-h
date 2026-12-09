@@ -574,7 +574,7 @@ public class SuggestionsTests
 
     [Fact]
     public void AC16_S12_a_file_named_like_a_module_does_not_change_the_modules_members()
-        => Suggests("Attribute: count growth happiness employment_rate needs next_need_at", "import Population\nPopulation.|", PopulationFile); // spec 016 adds employment_rate; spec 055 (AC-18) needs, next_need_at
+        => Suggests("Attribute: count growth happiness employment_rate needs next_need_at off_work", "import Population\nPopulation.|", PopulationFile); // spec 016 adds employment_rate; spec 055 (AC-18) needs, next_need_at; changed by spec 059 (D1): off_work
 
     [Fact]
     public void AC16_no_result_of_the_examples_holds_two_suggestions_with_the_same_name_and_kind()

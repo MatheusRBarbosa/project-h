@@ -121,10 +121,13 @@ public class EnvironmentModuleTests
         Assert.Contains("Environment", result.Problem ?? "", StringComparison.Ordinal);
     }
 
-    /// <summary>A5: no staff, budget or ServiceType for Environment: ServiceType keeps HEALTH alone.</summary>
+    /// <summary>
+    /// A5: no staff, budget or ServiceType for Environment. Changed by spec 059 (A1): ServiceType has the four members of
+    /// spec 059 and none for Environment.
+    /// </summary>
     [Fact]
     public void AC1_A5_ServiceType_gains_no_member_for_Environment()
-        => Assert.Equal(["HEALTH"], BuiltinEnums.All.Single(info => info.Name == "ServiceType").Members.ToArray());
+        => Assert.Equal(["HEALTH", "SECURITY", "EMERGENCY", "EDUCATION"], BuiltinEnums.All.Single(info => info.Name == "ServiceType").Members.ToArray());
 
     // ---- AC-2 ----
 

@@ -10,8 +10,8 @@ namespace ProjectH.Scripting.Tests.Simulation;
 ///
 /// As the spec says: every criterion calls <c>new CitySimulation(random).Step(city)</c> with a scripted random source that,
 /// if ever asked, returns its lower limit. Whole values are compared exactly, money and percentages within 0.001.
-/// Every city has enough houses for its people, Population.Growth 0 and Health BaseCost, BaseSalary, Budget 0 unless
-/// the criterion says otherwise; when a criterion steps more than once, Population.Count and Growth are set back
+/// Every city has enough houses for its people, Population.Growth 0 and Health BaseCost, Budget 0 unless
+/// the criterion says otherwise (changed by spec 059: HealthState.BaseSalary is gone, health staff earn ServiceSalary 100); when a criterion steps more than once, Population.Count and Growth are set back
 /// before each step. Each test checks only the values its criterion names.
 ///
 /// Restated by spec 048 (B5, its note for the qa-agent): every city with 20 people or more receives organic day visitors,
@@ -487,8 +487,7 @@ public class CitySimulationTests
         {
             city.Health.Budget = 50;
             city.Health.BaseCost = 20;
-            city.Health.BaseSalary = 10;
-            city.Economy.CommercialTaxRate = 12.5;
+            city.Economy.CommercialTaxRate = 12.5; // changed by spec 059 (B2): no BaseSalary to set
         });
         var before = City.Snapshot(city);
         Step(city);
@@ -498,7 +497,7 @@ public class CitySimulationTests
         [
             "Housing.BuildingCount", "Commercial.BuildingCount", "Industry.BuildingCount", "Health.BuildingCount",
             "Economy.HousingTaxRate", "Economy.CommercialTaxRate", "Economy.IndustryTaxRate",
-            "Health.Budget", "Health.BaseCost", "Health.BaseSalary", "Health.StaffCount",
+            "Health.Budget", "Health.BaseCost", "Health.StaffCount", // changed by spec 059 (B2): Health.BaseSalary removed
         ];
         var changed = untouched.Where(name => !after[name].Equals(before[name])).Select(name => $"{name}: {before[name]} became {after[name]}").ToArray();
 

@@ -659,6 +659,10 @@ public class BuiltinEnumsListTests
         ("TaxType", "OFFICE", "The tax on offices."),
         ("ServiceType", "", "The city services that can get extra money. Use one with Economy.set_budget."),
         ("ServiceType", "HEALTH", "Health care: hospitals and the staff who treat sick people."),
+        // Changed by spec 059 (A1, D2): ServiceType gains SECURITY, EMERGENCY and EDUCATION after HEALTH.
+        ("ServiceType", "SECURITY", "The police: stations, patrol cars and the officers who crew them."),
+        ("ServiceType", "EMERGENCY", "The fire service: fire stations, fire trucks and the firefighters who crew them."),
+        ("ServiceType", "EDUCATION", "The schools of every level and their teachers."),
         // Spec 033 D4: the third built-in enum, ZoneType (B1).
         ("ZoneType", "", "The kinds of building a district can allow. Use them with Administration.create_district and Administration.set_zones."),
         ("ZoneType", "HOUSING", "Houses, where people live."),
@@ -742,7 +746,7 @@ public class BuiltinEnumsListTests
         Assert.Equal(["TaxType", "ServiceType", "ZoneType", "SurplusMode", "EducationLevel", "TransportMode", "LeisureType", "IndustryTier", "WorldEconomy"], all.Select(info => info.Name).ToArray()); // restated by spec 050 (A1, Contract): IndustryTier last; // restated by spec 045 (B2): TransportMode sixth; restated by spec 046 (B2): LeisureType seventh; restated by spec 051 (A2): and WorldEconomy
         // Restated by spec 039 (E1, E2): TaxType and ZoneType end with OFFICE.
         Assert.Equal(["HOUSING", "COMMERCIAL", "INDUSTRY", "OFFICE"], all[0].Members.ToArray());
-        Assert.Equal(["HEALTH"], all[1].Members.ToArray());
+        Assert.Equal(["HEALTH", "SECURITY", "EMERGENCY", "EDUCATION"], all[1].Members.ToArray()); // changed by spec 059 (A1)
         Assert.Equal(["HOUSING", "COMMERCIAL", "INDUSTRY", "OFFICE"], all[2].Members.ToArray());
         Assert.Equal(["WASTE", "SELL", "STORE"], all[3].Members.ToArray()); // changed by spec 036 (A4)
         Assert.Equal(["NONE", "BASIC", "MIDDLE", "ADVANCED"], all[4].Members.ToArray());

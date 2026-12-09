@@ -728,8 +728,7 @@ public class CreatingAndChangingDistrictsTests
         city.Industry.BuildingCount = 3;
         city.Health.BuildingCount = 1;
         city.Health.StaffCount = 2;
-        city.Health.BaseCost = 100;
-        city.Health.BaseSalary = 20;
+        city.Health.BaseCost = 100; // changed by spec 059 (B2): HealthState.BaseSalary is gone
     });
 
     [Fact]

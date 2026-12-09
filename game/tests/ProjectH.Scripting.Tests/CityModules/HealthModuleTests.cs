@@ -44,9 +44,10 @@ public class HealthModuleTests
 
         outcome.ShouldSucceedPrinting(prints);
 
-        // "Otherwise false, nothing changes": only StaffCount (and OperationalCost, which follows it; BaseSalary is 0) moves.
+        // "Otherwise false, nothing changes": only StaffCount (and OperationalCost, which follows it) moves. Changed by spec 059
+        // (B1): health staff earn ServiceSalary (100), so with no base cost and no budget OperationalCost is staff x 100.
         outcome.Verify(hired
-            ? City.AfterwardsProblems(before, city, ("Health.StaffCount", staffAfter))
+            ? City.AfterwardsProblems(before, city, ("Health.StaffCount", staffAfter), ("Health.OperationalCost", staffAfter * 100.0))
             : City.AfterwardsProblems(before, city));
     }
 
@@ -121,8 +122,8 @@ public class HealthModuleTests
         var health = CityModules.All.Single(module => module.Name == "Health");
 
         Assert.Equal(
-            ["demand", "capacity", "building_count", "staff_count", "waiting_time", "unattended_patients", "budget", "operational_cost",
-                "rooms", "treatment_rate", "build_cost", "needed", "happiness_bonus"], // changed by spec 055 (AC-5): needed, happiness_bonus last
+            ["demand", "capacity", "building_count", "staff_count", "waiting_time", "unattended_patients", "budget", "budget_bonus", "operational_cost",
+                "rooms", "treatment_rate", "build_cost", "needed", "happiness_bonus"], // changed by spec 055 (AC-5): needed, happiness_bonus last; changed by spec 059 (AC-2): budget_bonus after budget
             health.Variables);
     }
 

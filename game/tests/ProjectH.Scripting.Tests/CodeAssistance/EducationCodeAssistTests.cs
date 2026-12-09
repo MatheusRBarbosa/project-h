@@ -20,7 +20,7 @@ public class EducationCodeAssistTests
 
     /// <summary>AC-1's 19 members: 10 variables and 9 methods.</summary>
     private const string EducationMembers =
-        "Attribute: education_level uneducated basic_educated middle_educated advanced_educated capacity building_count staff_count graduates operational_cost happiness_bonus; " + // changed by spec 055 (AC-18)
+        "Attribute: education_level uneducated basic_educated middle_educated advanced_educated capacity building_count staff_count graduates operational_cost happiness_bonus budget budget_bonus; " + // changed by spec 055 (AC-18); changed by spec 059 (D1): budget, budget_bonus
         "Method: build_school remove_school hire_staff fire_staff schools seats students teachers school_cost";
 
     /// <summary>E4 (D-068): at the first argument of each method, exactly the three taught levels.</summary>
@@ -92,7 +92,7 @@ public class EducationCodeAssistTests
     [InlineData("import Education\nEducation.sea|")]
     [InlineData("import Education\nprint(Education.|")]
     [InlineData("import Education\nwhile Education.uneducated > 0:\n    Education.|")]
-    public void AC27_after_Education_dot_the_offers_are_exactly_its_20_members(string marked)
+    public void AC27_after_Education_dot_the_offers_are_exactly_its_22_members(string marked)
         => Suggests(EducationMembers, marked);
 
     [Fact]
@@ -107,7 +107,7 @@ public class EducationCodeAssistTests
     public void AC27_E5_the_members_of_Education_have_their_descriptions_and_parameters()
     {
         var result = Suggest("import Education\nEducation.|");
-        Assert.Equal(20, result.Count); // changed by spec 055 (AC-18): happiness_bonus
+        Assert.Equal(22, result.Count); // changed by spec 055 (AC-18): happiness_bonus; changed by spec 059 (D1): budget, budget_bonus
 
         foreach (var suggestion in result)
         {
@@ -125,7 +125,7 @@ public class EducationCodeAssistTests
     }
 
     [Fact]
-    public void AC27_in_a_class_file_after_Education_dot_the_same_20_members()
+    public void AC27_in_a_class_file_after_Education_dot_the_same_22_members()
         => SuggestsIn("Campus.ai", EducationMembers, "import Education\nclass Campus:\n    function f():\n        Education.|", (Main, ""));
 
     // ---- AC-27: after EducationLevel. ----

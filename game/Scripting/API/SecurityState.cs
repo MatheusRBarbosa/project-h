@@ -43,6 +43,18 @@ public sealed class SecurityState
     /// <summary>PrisonCount x PrisonPlaces.</summary>
     public int PrisonPlaces => (int)Math.Clamp((long)PrisonCount * Simulation.Tuning.PrisonPlaces, 0, int.MaxValue);
 
+    /// <summary>
+    /// Spec 059 A2: the extra money put into the police each month (budget), 0 in a new CityState. Contract stub written by
+    /// the qa-agent at RED (plain value with a setter for the host, A7).
+    /// </summary>
+    public double Budget { get; set; }
+
+    /// <summary>
+    /// Spec 059 A3: budget_bonus, read live from Budget and the buildings. Contract stub written by the qa-agent at RED (a
+    /// read-only plain value that never throws, A7; the game-agent works it out).
+    /// </summary>
+    public double BudgetBonus { get; }
+
     /// <summary>StaffCount x ServiceSalary.</summary>
     public double OperationalCost => StaffCount * Simulation.Tuning.ServiceSalary;
 

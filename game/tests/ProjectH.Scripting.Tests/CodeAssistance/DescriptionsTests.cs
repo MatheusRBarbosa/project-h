@@ -52,9 +52,10 @@ public class DescriptionsTests
         ("Population", "count", "How many people live in the city. It changes at the start of every month."),
         ("Population", "growth", "People expected to move in at the start of next month (below 0: to leave). Houses limit how many can come."),
         ("Population", "happiness", "How happy people are, from 0 to 100. Services raise it; hospital waits, crime, fires and too many tourists lower it."), // spec 040 G6; restated by spec 041 (G6): fires; restated by spec 048 (D5)
-        ("Population", "employment_rate", "The percentage of people who have a job."),
+        ("Population", "employment_rate", "The percentage of people working this month: those with a job, less those lying in a hospital room."), // changed by spec 059 (D2)
         ("Population", "needs", "How many of the city's five needs have appeared: health, security, transport, telecom, leisure, in that order."), // spec 055 (E4)
         ("Population", "next_need_at", "Population at which the next need appears. 0 when all five have."), // spec 055 (E4)
+        ("Population", "off_work", "Workers lying in a hospital room this month. They keep their job but do not count as working."), // spec 059 (D2)
         ("Economy", "", "The city's money: what comes in, what goes out, and the tax rates you choose."),
         ("Economy", "budget", "The money the city has available to spend right now."),
         ("Economy", "income", "The money that came into the city last month, from taxes, utility sold and tourists."), // restated by spec 048 (D5)
@@ -122,6 +123,7 @@ public class DescriptionsTests
         ("Health", "waiting_time", "How many months, on average, the people in the queue have been waiting."),
         ("Health", "unattended_patients", "How many sick people are waiting for a free hospital room."),
         ("Health", "budget", "Extra money put into health care. Set it with Economy.set_budget(ServiceType.HEALTH, amount)."),
+        ("Health", "budget_bonus", "How much more care hospitals give thanks to the budget: 5 % per 100 a month per hospital, up to 50 %."), // spec 059 (D2)
         ("Health", "operational_cost", "What health care costs to run: a base cost, plus staff salaries, plus the health budget."),
         ("Health", "rooms", "How many hospital rooms there are. A sick person needs a free room to be treated."),
         ("Health", "treatment_rate", "How much care the health staff give each month. More staff treat people faster."),
@@ -199,11 +201,13 @@ public class DescriptionsTests
         ("Security", "prisoners", "People in prison. They do not work, and are released when their sentence ends."),
         ("Security", "arrests", "People the patrols arrested this month."),
         ("Security", "let_go", "People arrested this month who were let go because the prisons were full."),
-        ("Security", "operational_cost", "What the police costs each month in officers' salaries."),
+        ("Security", "operational_cost", "What the police costs each month: officers' salaries plus its budget."), // changed by spec 059 (D2)
         ("Security", "build_cost", "What one police station costs to build."),
         ("Security", "prison_cost", "What one prison costs to build."),
         ("Security", "needed", "True once crime can appear: from 300 inhabitants. Until then crime stays 0."), // spec 055 (E4)
         ("Security", "happiness_bonus", "Happiness points safety added this month: up to 5 when crime is below 10. 0 until crime can appear."), // spec 055 (E4)
+        ("Security", "budget", "Extra money put into the police each month. Set it with Economy.set_budget(ServiceType.SECURITY, amount)."), // spec 059 (D2)
+        ("Security", "budget_bonus", "How many more arrests patrols make thanks to the budget: 5 % per 100 a month per police station, up to 50 %."), // spec 059 (D2)
         ("Security", "expand", "Builds a police station, on grid cell (x, z) if given. Returns false if the cell is taken or money is short."), // restated by spec 056 (D2)
         ("Security", "contract", "Removes one police station. Returns false if there is none."),
         ("Security", "hire_staff", "Hires one police officer, when a station has a free place and someone is unemployed. Returns false otherwise."),
@@ -221,8 +225,10 @@ public class DescriptionsTests
         ("Emergency", "fires", "Fires burning right now."),
         ("Emergency", "fires_put_out", "Fires put out since the month began."),
         ("Emergency", "houses_lost", "Houses burnt down since the month began."),
-        ("Emergency", "operational_cost", "What the fire service costs each month in firefighters' salaries."),
+        ("Emergency", "operational_cost", "What the fire service costs each month: firefighters' salaries plus its budget."), // changed by spec 059 (D2)
         ("Emergency", "build_cost", "What one fire station costs to build."),
+        ("Emergency", "budget", "Extra money put into the fire service each month. Set it with Economy.set_budget(ServiceType.EMERGENCY, amount)."), // spec 059 (D2)
+        ("Emergency", "budget_bonus", "How much faster fire trucks reach a fire thanks to the budget: 5 % per 100 a month per fire station, up to 50 %."), // spec 059 (D2)
         ("Emergency", "expand", "Builds a fire station, on grid cell (x, z) if given. Returns false if the cell is taken or money is short."), // restated by spec 056 (D2)
         ("Emergency", "contract", "Removes one fire station. Returns false if there is none."),
         ("Emergency", "hire_staff", "Hires one firefighter, when a station has a free place and someone is unemployed. Returns false otherwise."),
@@ -241,8 +247,10 @@ public class DescriptionsTests
         ("Education", "building_count", "Number of schools of all levels."),
         ("Education", "staff_count", "Teachers employed in all schools."),
         ("Education", "graduates", "People who finished a level at the start of this month."),
-        ("Education", "operational_cost", "What the schools cost each month in teachers' salaries."),
+        ("Education", "operational_cost", "What the schools cost each month: teachers' salaries plus their budget."), // changed by spec 059 (D2)
         ("Education", "happiness_bonus", "Happiness points education added this month: a tenth of the education level, up to 10."), // spec 055 (E4)
+        ("Education", "budget", "Extra money put into the schools each month. Set it with Economy.set_budget(ServiceType.EDUCATION, amount)."), // spec 059 (D2)
+        ("Education", "budget_bonus", "How many more seats schools have thanks to the budget: 5 % per 100 a month per school, up to 50 %."), // spec 059 (D2)
         ("Education", "build_school", "Builds a school of the level, on grid cell (x, z) if given. Returns false if the cell is taken or money is short."), // restated by spec 056 (D2)
         ("Education", "remove_school", "Removes one school of the given level. Returns false if there is none. Students who no longer fit lose their place."),
         ("Education", "hire_staff", "Hires a teacher for the given level when its schools have room and someone is unemployed. Returns false otherwise."),

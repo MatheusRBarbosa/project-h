@@ -166,8 +166,9 @@ public class EducationModuleTests
         var education = CityModules.All.SingleOrDefault(module => module.Name == "Education");
         Assert.True(education is not null, "CityModules.All has no module Education.");
 
-        // Changed by spec 055 (AC-5): its variables as before, followed by happiness_bonus.
-        Assert.Equal([.. EducationScript.Variables, "happiness_bonus"], education.Variables.ToArray());
+        // Changed by spec 055 (AC-5): its variables as before, followed by happiness_bonus. Changed by spec 059 (AC-2): then
+        // budget and budget_bonus.
+        Assert.Equal([.. EducationScript.Variables, "happiness_bonus", "budget", "budget_bonus"], education.Variables.ToArray());
     }
 
     /// <summary>Restated by spec 056 (A1, AC-19): build_school takes an optional cell after the level, (level, x?, z?).</summary>
@@ -805,7 +806,7 @@ public class EducationDescriptionsAndTuningTests
         { "building_count", "Number of schools of all levels." },
         { "staff_count", "Teachers employed in all schools." },
         { "graduates", "People who finished a level at the start of this month." },
-        { "operational_cost", "What the schools cost each month in teachers' salaries." },
+        { "operational_cost", "What the schools cost each month: teachers' salaries plus their budget." }, // changed by spec 059 (D2)
         { "build_school", "Builds a school of the level, on grid cell (x, z) if given. Returns false if the cell is taken or money is short." }, // restated by spec 056 (D2)
         { "remove_school", "Removes one school of the given level. Returns false if there is none. Students who no longer fit lose their place." },
         { "hire_staff", "Hires a teacher for the given level when its schools have room and someone is unemployed. Returns false otherwise." },
@@ -884,14 +885,17 @@ public class EducationDescriptionsAndTuningTests
         Assert.NotNull(typeof(Tuning).GetField("TeachersPerSchool", BindingFlags.Public | BindingFlags.Static));
     }
 
-    /// <summary>Out of scope: "ServiceType.EDUCATION or an education budget".</summary>
+    /// <summary>
+    /// Spec 043's out of scope was "ServiceType.EDUCATION or an education budget". Changed by spec 059 (A1): ServiceType gains
+    /// EDUCATION, last, and Education gets a budget; the test is renamed after it.
+    /// </summary>
     [Fact]
-    public void AC28_there_is_no_ServiceType_EDUCATION()
+    public void AC28_ServiceType_EDUCATION_comes_with_spec_059_last_of_its_members()
     {
         // Only meaningful once Education exists.
         Assert.Contains(BuiltinEnums.All, info => info.Name == "EducationLevel");
 
-        Assert.DoesNotContain("EDUCATION", BuiltinEnums.All.Single(info => info.Name == "ServiceType").Members);
+        Assert.Equal("EDUCATION", BuiltinEnums.All.Single(info => info.Name == "ServiceType").Members[^1]);
     }
 
     private static double Constant(string name, double value)

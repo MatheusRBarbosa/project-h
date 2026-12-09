@@ -148,7 +148,7 @@ public class TourismModuleTests
     [Fact]
     public void AC1_A6_ServiceType_and_TaxType_gain_no_member_for_Tourism()
     {
-        Assert.Equal(["HEALTH"], BuiltinEnums.All.Single(info => info.Name == "ServiceType").Members.ToArray());
+        Assert.Equal(["HEALTH", "SECURITY", "EMERGENCY", "EDUCATION"], BuiltinEnums.All.Single(info => info.Name == "ServiceType").Members.ToArray()); // changed by spec 059 (A1): its four members, none for Tourism
         Assert.DoesNotContain("TOURISM", BuiltinEnums.All.Single(info => info.Name == "TaxType").Members);
     }
 

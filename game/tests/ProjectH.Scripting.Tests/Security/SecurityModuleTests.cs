@@ -131,8 +131,9 @@ public class SecurityModuleTests
         var security = CityModules.All.SingleOrDefault(module => module.Name == "Security");
         Assert.True(security is not null, "CityModules.All has no module Security.");
 
-        // Changed by spec 055 (AC-5): its variables as before, followed by needed, happiness_bonus.
-        Assert.Equal([.. SecurityScript.Variables, "needed", "happiness_bonus"], security.Variables.ToArray());
+        // Changed by spec 055 (AC-5): its variables as before, followed by needed, happiness_bonus. Changed by spec 059 (AC-2):
+        // then budget and budget_bonus.
+        Assert.Equal([.. SecurityScript.Variables, "needed", "happiness_bonus", "budget", "budget_bonus"], security.Variables.ToArray());
     }
 
     [Fact]
@@ -790,7 +791,7 @@ public class SecurityDescriptionsAndTuningTests
         { "Security", "prisoners", "People in prison. They do not work, and are released when their sentence ends." },
         { "Security", "arrests", "People the patrols arrested this month." },
         { "Security", "let_go", "People arrested this month who were let go because the prisons were full." },
-        { "Security", "operational_cost", "What the police costs each month in officers' salaries." },
+        { "Security", "operational_cost", "What the police costs each month: officers' salaries plus its budget." }, // changed by spec 059 (D2)
         { "Security", "build_cost", "What one police station costs to build." },
         { "Security", "prison_cost", "What one prison costs to build." },
         { "Security", "expand", "Builds a police station, on grid cell (x, z) if given. Returns false if the cell is taken or money is short." }, // restated by spec 056 (D2)
