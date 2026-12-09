@@ -157,6 +157,48 @@ layout_mode = 2
 theme_type_variation = &"FileNamePreview"
 autowrap_mode = 3
 
+[node name="DeleteFileDialog" type="ConfirmationDialog" parent="." unique_id=1873500421]
+unique_name_in_owner = true
+transparent_bg = true
+title = "Delete File"
+ok_button_text = "Delete"
+
+[node name="DeleteFileLayout" type="VBoxContainer" parent="DeleteFileDialog" unique_id=1873500422]
+custom_minimum_size = Vector2(300, 0)
+
+[node name="DeleteFileMessage" type="Label" parent="DeleteFileDialog/DeleteFileLayout" unique_id=1873500423]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="RenameFileDialog" type="ConfirmationDialog" parent="." unique_id=1873500431]
+unique_name_in_owner = true
+transparent_bg = true
+title = "Rename File"
+ok_button_text = "Rename"
+
+[node name="RenameFileLayout" type="VBoxContainer" parent="RenameFileDialog" unique_id=1873500432]
+custom_minimum_size = Vector2(300, 0)
+
+[node name="RenameFileName" type="LineEdit" parent="RenameFileDialog/RenameFileLayout" unique_id=1873500433]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder_text = "Class name"
+keep_editing_on_text_submit = true
+
+[node name="RenamePreview" type="Label" parent="RenameFileDialog/RenameFileLayout" unique_id=1873500434]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"FileNamePreview"
+autowrap_mode = 3
+
+[node name="RenameUpdateReferences" type="CheckBox" parent="RenameFileDialog/RenameFileLayout" unique_id=1873500435]
+unique_name_in_owner = true
+layout_mode = 2
+button_pressed = true
+text = "Also rename the class, its imports and its uses in every file"
+autowrap_mode = 3
+
 [node name="CompletionDescription" type="PanelContainer" parent="." unique_id=1650372915]
 unique_name_in_owner = true
 visible = false

@@ -127,26 +127,256 @@ public static class ProjectFiles
     /// <summary>
     /// Spec 069 N2: New File's naming rules for a rename of <paramref name="currentFileName"/>, the file being renamed not
     /// counted as taken. A name that comes out exactly the current one gives IsValid false with ClassName and FileName
-    /// set and Problem null. Stub added by the qa-agent in RED.
+    /// set and Problem null. A name differing from the current one only in upper and lower case is valid.
     /// </summary>
     public static NewFileName NameRenamedFile(string typed, string currentFileName, IEnumerable<string> existingFileNames)
-        => throw new NotImplementedException();
+    {
+        ArgumentNullException.ThrowIfNull(typed);
+        ArgumentNullException.ThrowIfNull(currentFileName);
+        ArgumentNullException.ThrowIfNull(existingFileNames);
+
+        var others = existingFileNames.Where(name => !string.Equals(name, currentFileName, StringComparison.OrdinalIgnoreCase));
+        var name = NameNewFile(typed, others);
+        return name.IsValid && string.Equals(name.FileName, currentFileName, StringComparison.Ordinal)
+            ? name with { IsValid = false }
+            : name;
+    }
 
     /// <summary>
     /// Spec 069 N5, N6: a new dictionary holding the project's files after renaming <paramref name="oldFileName"/>'s class
-    /// to <paramref name="newClassName"/>; with <paramref name="updateReferences"/>, the class, its imports and its uses
-    /// are renamed too. Never changes <paramref name="files"/>. Stub added by the qa-agent in RED.
+    /// to <paramref name="newClassName"/>. With <paramref name="updateReferences"/>, the renamed file and every file with an
+    /// <c>import Old</c> line get every whole word Old outside strings and comments, and not right after a dot, replaced
+    /// by the new name. Never changes <paramref name="files"/>.
     /// </summary>
+    /// <exception cref="ArgumentNullException">An argument is null.</exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="oldFileName"/> is not one of the files or is main.ai, or <paramref name="newClassName"/> is not
+    /// exactly the class name of a valid <see cref="NameRenamedFile"/>.
+    /// </exception>
     public static IReadOnlyDictionary<string, string> RenameFile(
         IReadOnlyDictionary<string, string> files, string oldFileName, string newClassName, bool updateReferences)
-        => throw new NotImplementedException();
+    {
+        ArgumentNullException.ThrowIfNull(files);
+        ArgumentNullException.ThrowIfNull(oldFileName);
+        ArgumentNullException.ThrowIfNull(newClassName);
+
+        if (!files.ContainsKey(oldFileName) || string.Equals(oldFileName, EntryFileName, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException($"'{oldFileName}' is not a class file of the project.", nameof(oldFileName));
+        }
+
+        var name = NameRenamedFile(newClassName, oldFileName, files.Keys);
+        if (!name.IsValid || name.ClassName != newClassName)
+        {
+            throw new ArgumentException($"'{newClassName}' is not a valid new name for {oldFileName}.", nameof(newClassName));
+        }
+
+        var oldClassName = ClassNameOf(oldFileName);
+        var result = new Dictionary<string, string>(files.Count, StringComparer.Ordinal);
+        foreach (var (fileName, text) in files)
+        {
+            var renamed = fileName == oldFileName;
+            var changes = updateReferences && (renamed || Imports(text, oldClassName));
+            result.Add(renamed ? name.FileName! : fileName, changes ? RenameWord(text, oldClassName, newClassName) : text);
+        }
+
+        return result;
+    }
 
     /// <summary>
-    /// Spec 069 D2, N5: the files with an <c>import className</c> line, in Files-list order. Never changes
-    /// <paramref name="files"/>. Stub added by the qa-agent in RED.
+    /// Spec 069 D2, N5: the files with an <c>import className</c> line, in Files-list order (<see cref="InFileListOrder"/>).
+    /// Never changes <paramref name="files"/>.
     /// </summary>
     public static IReadOnlyList<string> ImportersOf(IReadOnlyDictionary<string, string> files, string className)
-        => throw new NotImplementedException();
+    {
+        ArgumentNullException.ThrowIfNull(files);
+        ArgumentNullException.ThrowIfNull(className);
+
+        return InFileListOrder(files.Where(file => Imports(file.Value, className)).Select(file => file.Key));
+    }
+
+    /// <summary>
+    /// The Files list's order (spec 008 AC-35): main.ai first, then the other files in natural order, as Finder sorts: a
+    /// run of digits compares as a number (File2 before File10), everything else ignoring case.
+    /// </summary>
+    public static IReadOnlyList<string> InFileListOrder(IEnumerable<string> fileNames)
+    {
+        ArgumentNullException.ThrowIfNull(fileNames);
+
+        return fileNames
+            .OrderBy(name => name == EntryFileName ? 0 : 1)
+            .ThenBy(name => name, Comparer<string>.Create(CompareNaturally))
+            .ToArray();
+    }
+
+    /// <summary>
+    /// Natural order: a run of digits compares as a number, everything else ignoring case. Names that are still equal
+    /// (File2 and File02) fall back to a plain comparison ignoring case, then an ordinal one.
+    /// </summary>
+    private static int CompareNaturally(string a, string b)
+    {
+        int i = 0, j = 0;
+        while (i < a.Length && j < b.Length)
+        {
+            int order;
+            if (char.IsAsciiDigit(a[i]) && char.IsAsciiDigit(b[j]))
+            {
+                var numberA = DigitRun(a, ref i).TrimStart('0');
+                var numberB = DigitRun(b, ref j).TrimStart('0');
+                order = numberA.Length != numberB.Length
+                    ? numberA.Length.CompareTo(numberB.Length)
+                    : string.CompareOrdinal(numberA, numberB);
+            }
+            else
+            {
+                order = char.ToLowerInvariant(a[i++]).CompareTo(char.ToLowerInvariant(b[j++]));
+            }
+
+            if (order != 0)
+            {
+                return order;
+            }
+        }
+
+        var rest = (a.Length - i).CompareTo(b.Length - j);
+        if (rest != 0)
+        {
+            return rest;
+        }
+
+        var ignoringCase = StringComparer.OrdinalIgnoreCase.Compare(a, b);
+        return ignoringCase != 0 ? ignoringCase : string.CompareOrdinal(a, b);
+    }
+
+    private static string DigitRun(string text, ref int at)
+    {
+        var start = at;
+        while (at < text.Length && char.IsAsciiDigit(text[at]))
+        {
+            at++;
+        }
+
+        return text[start..at];
+    }
+
+    /// <summary>The class a file holds: its name without the .ai extension.</summary>
+    private static string ClassNameOf(string fileName)
+        => fileName.EndsWith(Extension, StringComparison.OrdinalIgnoreCase) ? fileName[..^Extension.Length] : fileName;
+
+    /// <summary>
+    /// N5: the text has a line whose first two whole words, outside a comment, are <c>import</c> and the class name,
+    /// with only spaces and tabs before and between them.
+    /// </summary>
+    private static bool Imports(string text, string className)
+    {
+        if (className.Length == 0)
+        {
+            return false;
+        }
+
+        foreach (var line in text.Split('\n'))
+        {
+            var at = SkipBlanks(line, 0);
+            if (!line.AsSpan(at).StartsWith("import", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var afterImport = at + "import".Length;
+            var nameStart = SkipBlanks(line, afterImport);
+            if (nameStart == afterImport || !line.AsSpan(nameStart).StartsWith(className, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var nameEnd = nameStart + className.Length;
+            if (nameEnd == line.Length || !IsWordCharacter(line[nameEnd]))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static int SkipBlanks(string line, int at)
+    {
+        while (at < line.Length && line[at] is ' ' or '\t')
+        {
+            at++;
+        }
+
+        return at;
+    }
+
+    /// <summary>
+    /// N5: every whole word <paramref name="oldWord"/> outside strings and comments, and not right after a dot, becomes
+    /// <paramref name="newWord"/>. Strings and comments are read line by line as the language reads them: a string runs
+    /// from a quote to the next same quote not escaped by a backslash, or to the end of its line; a comment from a # outside
+    /// a string to the end of its line.
+    /// </summary>
+    private static string RenameWord(string text, string oldWord, string newWord)
+    {
+        var result = new StringBuilder(text.Length);
+        var at = 0;
+        while (at < text.Length)
+        {
+            var character = text[at];
+            if (character is '"' or '\'')
+            {
+                var end = at + 1;
+                while (end < text.Length && text[end] != '\n' && text[end] != character)
+                {
+                    end += text[end] == '\\' && end + 1 < text.Length && text[end + 1] != '\n' ? 2 : 1;
+                }
+
+                if (end < text.Length && text[end] == character)
+                {
+                    end++;
+                }
+
+                result.Append(text, at, end - at);
+                at = end;
+            }
+            else if (character == '#')
+            {
+                var end = text.IndexOf('\n', at);
+                end = end < 0 ? text.Length : end;
+                result.Append(text, at, end - at);
+                at = end;
+            }
+            else if (IsWordCharacter(character))
+            {
+                var end = at;
+                while (end < text.Length && IsWordCharacter(text[end]))
+                {
+                    end++;
+                }
+
+                var afterDot = at > 0 && text[at - 1] == '.';
+                var isOld = end - at == oldWord.Length && string.CompareOrdinal(text, at, oldWord, 0, oldWord.Length) == 0;
+                if (isOld && !afterDot)
+                {
+                    result.Append(newWord);
+                }
+                else
+                {
+                    result.Append(text, at, end - at);
+                }
+
+                at = end;
+            }
+            else
+            {
+                result.Append(character);
+                at++;
+            }
+        }
+
+        return result.ToString();
+    }
+
+    private static bool IsWordCharacter(char character) => char.IsAsciiLetterOrDigit(character) || character == '_';
 
     private static bool IsAsciiLetterOrDigit(Rune character) => character.IsAscii && char.IsAsciiLetterOrDigit((char)character.Value);
 

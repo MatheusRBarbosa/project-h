@@ -17,10 +17,12 @@ namespace ProjectH.UI;
 /// runner decides what runs and when.
 ///
 /// The Files card lists the project's files (spec 008). One file is open in the code area at a time; a right
-/// click on the card offers New File, whose names follow <see cref="ProjectFiles.NameNewFile"/>.
+/// click on the card offers New File, whose names follow <see cref="ProjectFiles.NameNewFile"/>, and on a class file's
+/// row Rename and Delete (spec 069), whose texts come from <see cref="ProjectFiles.RenameFile"/>.
 ///
 /// The files are kept as .ai files in <see cref="SaveFolder"/> (spec 010): read once when the editor enters the
-/// tree, applied at once, silently (spec 031 B9), and written only by a successful Apply (spec 015 A4).
+/// tree, applied at once, silently (spec 031 B9), and written only by a successful Apply (spec 015 A4), except that a
+/// confirmed Delete or Rename deletes or moves the file's .ai at once (spec 069 S1, S2).
 /// <see cref="SavedProject"/> decides what is loaded, the bytes written and which files need writing; this script only
 /// lists the folder and reads and writes bytes.
 ///
@@ -32,8 +34,13 @@ public partial class CodeEditor : PanelContainer
     /// <summary>The console keeps the last this many lines, under a notice of how many went (spec 031 B7).</summary>
     private const int MaxConsoleLines = 1000;
 
-    /// <summary>The id of the one entry of the Files menu.</summary>
+    /// <summary>The ids of the Files menu's entries (spec 069 R1): New File always, Rename and Delete on a file's row.</summary>
     private const int NewFileMenuId = 0;
+    private const int RenameMenuId = 1;
+    private const int DeleteMenuId = 2;
+
+    // Spec 069 D2: the Delete dialog's message.
+    private const string DeleteWarning = "This deletes it from the project folder. It cannot be undone.";
 
     // Spec 031 B2 to B5 and B7: the words of the buttons and the console's own lines.
     private const string RunWord = "Run";
@@ -118,6 +125,18 @@ public partial class CodeEditor : PanelContainer
     private ConfirmationDialog _newFileDialog = null!;
     private LineEdit _newFileName = null!;
     private Label _newFilePreview = null!;
+    private ConfirmationDialog _deleteFileDialog = null!;
+    private Label _deleteFileMessage = null!;
+    private ConfirmationDialog _renameFileDialog = null!;
+    private LineEdit _renameFileName = null!;
+    private Label _renamePreview = null!;
+    private CheckBox _renameUpdateReferences = null!;
+
+    /// <summary>The file whose row was last right-clicked, or null after a click elsewhere on the card (spec 069 R1).</summary>
+    private string? _menuFile;
+
+    /// <summary>The file the open Delete or Rename dialog acts on.</summary>
+    private string _dialogFile = "";
     private Button _runButton = null!;
     private Button _applyButton = null!;
 
@@ -143,6 +162,12 @@ public partial class CodeEditor : PanelContainer
         _newFileDialog = GetNode<ConfirmationDialog>("%NewFileDialog");
         _newFileName = GetNode<LineEdit>("%NewFileName");
         _newFilePreview = GetNode<Label>("%NewFilePreview");
+        _deleteFileDialog = GetNode<ConfirmationDialog>("%DeleteFileDialog");
+        _deleteFileMessage = GetNode<Label>("%DeleteFileMessage");
+        _renameFileDialog = GetNode<ConfirmationDialog>("%RenameFileDialog");
+        _renameFileName = GetNode<LineEdit>("%RenameFileName");
+        _renamePreview = GetNode<Label>("%RenamePreview");
+        _renameUpdateReferences = GetNode<CheckBox>("%RenameUpdateReferences");
         _runButton = GetNode<Button>("%RunButton");
         _applyButton = GetNode<Button>("%ApplyButton");
         _modulesPanel.ShowCity(_city ?? new CityState());
@@ -200,13 +225,22 @@ public partial class CodeEditor : PanelContainer
 
         _fileList.ItemSelected += index => OpenFile(_fileList.GetItemText((int)index));
         // A right click anywhere on the Files card: on the list (which keeps the click to itself) or on the rest of the card.
-        _fileList.GuiInput += OnFilesCardInput;
-        GetNode<Control>("%FilesPanel").GuiInput += OnFilesCardInput;
+        _fileList.GuiInput += input => OnFilesCardInput(input, onList: true);
+        GetNode<Control>("%FilesPanel").GuiInput += input => OnFilesCardInput(input, onList: false);
         _filesMenu.IdPressed += id =>
         {
-            if (id == NewFileMenuId)
+            switch (id)
             {
-                OpenNewFileDialog();
+                case NewFileMenuId:
+                    OpenNewFileDialog();
+                    break;
+                // R2: on main.ai these entries are disabled, and choosing them anyway changes nothing.
+                case RenameMenuId when CanRenameOrDelete(_menuFile):
+                    OpenRenameDialog(_menuFile!);
+                    break;
+                case DeleteMenuId when CanRenameOrDelete(_menuFile):
+                    OpenDeleteDialog(_menuFile!);
+                    break;
             }
         };
 
@@ -223,6 +257,22 @@ public partial class CodeEditor : PanelContainer
         // The preview wraps, so its height follows its text and its width. A dialog only grows on its own; fit it
         // to its content again whenever the preview's needs change.
         _newFilePreview.MinimumSizeChanged += () => Callable.From(_newFileDialog.ResetSize).CallDeferred();
+
+        // Spec 069: the Delete and Rename dialogs, set up as the New File dialog is.
+        _deleteFileDialog.GetCancelButton().ThemeTypeVariation = SecondaryButtonLook;
+        _deleteFileDialog.DialogHideOnOk = false;
+        _deleteFileDialog.Confirmed += DeleteFile;
+        _deleteFileDialog.Canceled += _deleteFileDialog.Hide;
+        _deleteFileDialog.FocusExited += () => Callable.From(() => KeepDialogFocused(_deleteFileDialog, _deleteFileDialog.GetOkButton())).CallDeferred();
+
+        _renameFileDialog.GetCancelButton().ThemeTypeVariation = SecondaryButtonLook;
+        _renameFileDialog.DialogHideOnOk = false;
+        _renameFileDialog.RegisterTextEnter(_renameFileName);
+        _renameFileDialog.Confirmed += RenameFile;
+        _renameFileDialog.Canceled += _renameFileDialog.Hide;
+        _renameFileDialog.FocusExited += () => Callable.From(() => KeepDialogFocused(_renameFileDialog, _renameFileName)).CallDeferred();
+        _renameFileName.TextChanged += ShowRenamedFileName;
+        _renamePreview.MinimumSizeChanged += () => Callable.From(_renameFileDialog.ResetSize).CallDeferred();
     }
 
     /// <summary>
@@ -674,12 +724,14 @@ public partial class CodeEditor : PanelContainer
         }
     }
 
-    private void KeepNewFileDialogFocused()
+    private void KeepNewFileDialogFocused() => KeepDialogFocused(_newFileDialog, _newFileName);
+
+    private static void KeepDialogFocused(Window dialog, Control focus)
     {
-        if (_newFileDialog.Visible && !_newFileDialog.HasFocus())
+        if (dialog.Visible && !dialog.HasFocus())
         {
-            _newFileDialog.GrabFocus();
-            _newFileName.GrabFocus();
+            dialog.GrabFocus();
+            focus.GrabFocus();
         }
     }
 
@@ -716,66 +768,18 @@ public partial class CodeEditor : PanelContainer
     }
 
     /// <summary>
-    /// Fills the list: main.ai first, then the other files in natural order (spec 008 AC-35). The open file's row
-    /// is selected.
+    /// Fills the list: main.ai first, then the other files in natural order (spec 008 AC-35, <see
+    /// cref="ProjectFiles.InFileListOrder"/>). The open file's row is selected.
     /// </summary>
     private void ShowFileList()
     {
-        var others = _files.Keys
-            .Where(name => name != ProjectFiles.EntryFileName)
-            .Order(Comparer<string>.Create(CompareNaturally));
-
         _fileList.Clear();
-        foreach (var name in others.Prepend(ProjectFiles.EntryFileName))
+        foreach (var name in ProjectFiles.InFileListOrder(_files.Keys.Append(ProjectFiles.EntryFileName).Distinct()))
         {
             _fileList.AddItem(name);
         }
 
         SelectOpenFile();
-    }
-
-    /// <summary>
-    /// Natural order, as Finder sorts: a run of digits compares as a number (File2 before File10), everything
-    /// else ignoring case. Names that are still equal (File2 and File02) fall back to a plain comparison ignoring case.
-    /// </summary>
-    private static int CompareNaturally(string a, string b)
-    {
-        int i = 0, j = 0;
-        while (i < a.Length && j < b.Length)
-        {
-            int order;
-            if (char.IsAsciiDigit(a[i]) && char.IsAsciiDigit(b[j]))
-            {
-                var numberA = DigitRun(a, ref i).TrimStart('0');
-                var numberB = DigitRun(b, ref j).TrimStart('0');
-                order = numberA.Length != numberB.Length
-                    ? numberA.Length.CompareTo(numberB.Length)
-                    : string.CompareOrdinal(numberA, numberB);
-            }
-            else
-            {
-                order = char.ToLowerInvariant(a[i++]).CompareTo(char.ToLowerInvariant(b[j++]));
-            }
-
-            if (order != 0)
-            {
-                return order;
-            }
-        }
-
-        var rest = (a.Length - i).CompareTo(b.Length - j);
-        return rest != 0 ? rest : StringComparer.OrdinalIgnoreCase.Compare(a, b);
-    }
-
-    private static string DigitRun(string text, ref int at)
-    {
-        var start = at;
-        while (at < text.Length && char.IsAsciiDigit(text[at]))
-        {
-            at++;
-        }
-
-        return text[start..at];
     }
 
     private void SelectOpenFile()
@@ -814,11 +818,28 @@ public partial class CodeEditor : PanelContainer
         _codeInput.GrabFocus();
     }
 
-    private void OnFilesCardInput(InputEvent input)
+    /// <summary>
+    /// Spec 069 R1 to R3: a right click on a file's row offers New File, Rename and Delete for that file (disabled on
+    /// main.ai); anywhere else on the card, New File only. The click never changes the open file.
+    /// </summary>
+    private void OnFilesCardInput(InputEvent input, bool onList)
     {
         if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } click)
         {
             GetViewport().SetInputAsHandled();
+            var row = onList ? _fileList.GetItemAtPosition(click.Position, true) : -1;
+            _menuFile = row >= 0 ? _fileList.GetItemText(row) : null;
+            _filesMenu.Clear();
+            _filesMenu.AddItem("New File", NewFileMenuId);
+            if (_menuFile is not null)
+            {
+                var allowed = CanRenameOrDelete(_menuFile);
+                _filesMenu.AddItem("Rename", RenameMenuId);
+                _filesMenu.SetItemDisabled(_filesMenu.GetItemIndex(RenameMenuId), !allowed);
+                _filesMenu.AddItem("Delete", DeleteMenuId);
+                _filesMenu.SetItemDisabled(_filesMenu.GetItemIndex(DeleteMenuId), !allowed);
+            }
+
             // In a control's input the global position is in the window's coordinates, where the menu is placed.
             _filesMenu.Position = (Vector2I)click.GlobalPosition;
             _filesMenu.ResetSize();
@@ -874,6 +895,229 @@ public partial class CodeEditor : PanelContainer
         ShowFileList();
         OpenFile(name.FileName!);
     }
+
+    /// <summary>Rename and Delete act on a class file of the project, never on main.ai (spec 069 R2).</summary>
+    private bool CanRenameOrDelete(string? fileName)
+        => fileName is not null && fileName != ProjectFiles.EntryFileName && _files.ContainsKey(fileName);
+
+    /// <summary>Spec 069 D1, D2: asks before deleting the file, naming the files that import it.</summary>
+    private void OpenDeleteDialog(string fileName)
+    {
+        _dialogFile = fileName;
+        _files[_openFile] = _codeInput.Text;
+        var importers = ProjectFiles.ImportersOf(_files, ClassNameOf(fileName)).Where(name => name != fileName).ToArray();
+        var message = $"Delete {fileName}?\n{DeleteWarning}";
+        if (importers.Length > 0)
+        {
+            message += $"\nImported by: {string.Join(", ", importers)}.";
+        }
+
+        _deleteFileMessage.Text = message;
+        _deleteFileDialog.ResetSize();
+        _deleteFileDialog.PopupCentered();
+    }
+
+    /// <summary>
+    /// Spec 069 D3, S1, S5: removes the file from the project and, if the folder holds it, from the folder at once. When
+    /// the folder's copy cannot be deleted nothing changes and the console says why. A deleted open file gives way to
+    /// main.ai, with empty undo.
+    /// </summary>
+    private void DeleteFile()
+    {
+        _deleteFileDialog.Hide();
+        var fileName = _dialogFile;
+        if (!CanRenameOrDelete(fileName))
+        {
+            return;
+        }
+
+        // Only a file the game loaded or wrote is on disk (S6); one never applied has nothing to delete.
+        if (_onDisk.ContainsKey(fileName))
+        {
+            var error = DirAccess.RemoveAbsolute(_folder.PathJoin(_diskNames.GetValueOrDefault(fileName, fileName)));
+            if (error != Error.Ok)
+            {
+                AddConsoleLine($"Could not delete {fileName}: {FileProblem(error)}.", isError: true);
+                ShowConsole();
+                return;
+            }
+        }
+
+        _onDisk.Remove(fileName);
+        _diskNames.Remove(fileName);
+        _files[_openFile] = _codeInput.Text;
+        _files.Remove(fileName);
+        _foundAtCreate = _foundAtCreate.Length > 0 ? FilesInFolder() : [];
+        if (_openFile == fileName)
+        {
+            ShowOpenFile(ProjectFiles.EntryFileName, _files[ProjectFiles.EntryFileName]);
+        }
+
+        ShowFileList();
+    }
+
+    /// <summary>Spec 069 N1, N3: the Rename dialog, holding the current class name all selected, the checkbox checked.</summary>
+    private void OpenRenameDialog(string fileName)
+    {
+        _dialogFile = fileName;
+        _renameUpdateReferences.ButtonPressed = true;
+        _renameFileDialog.PopupCentered();
+        _renameFileName.Text = ClassNameOf(fileName);
+        _renameFileName.SelectAll();
+        ShowRenamedFileName(_renameFileName.Text);
+        // After the dialog has done its own focusing, so typing goes straight into the field.
+        _renameFileName.CallDeferred(Control.MethodName.GrabFocus);
+    }
+
+    /// <summary>Spec 069 N2: the preview line follows New File's rules, the file being renamed not counted as taken.</summary>
+    private void ShowRenamedFileName(string typed)
+    {
+        var name = string.IsNullOrWhiteSpace(typed) ? null : ProjectFiles.NameRenamedFile(typed, _dialogFile, TakenNames());
+        _renamePreview.Text = name is null ? "" : name.FileName ?? name.Problem;
+        _renamePreview.ThemeTypeVariation = name is null || name.Problem is null ? FileNameLook : ProblemLook;
+        _renameFileDialog.GetOkButton().Disabled = name is not { IsValid: true };
+    }
+
+    /// <summary>
+    /// Spec 069 N4 to N7, S2 to S5: Rename, or Enter on a valid name. The folder is listed again first, so a name taken
+    /// there since launch is refused and the dialog stays open. Then the file's .ai moves to its new name, the rename is
+    /// made to the saved texts and the changed ones are written, and the same rename is made to the editor's texts.
+    /// </summary>
+    private void RenameFile()
+    {
+        var fileName = _dialogFile;
+        var typed = _renameFileName.Text;
+        if (!CanRenameOrDelete(fileName))
+        {
+            _renameFileDialog.Hide();
+            return;
+        }
+
+        var name = ProjectFiles.NameRenamedFile(typed, fileName, TakenNames());
+        if (name.IsValid)
+        {
+            _foundAtCreate = FilesInFolder();
+            name = ProjectFiles.NameRenamedFile(typed, fileName, TakenNames());
+        }
+
+        if (!name.IsValid)
+        {
+            ShowRenamedFileName(typed);
+            return;
+        }
+
+        _renameFileDialog.Hide();
+        var newFileName = name.FileName!;
+        var className = name.ClassName!;
+        var updateReferences = _renameUpdateReferences.ButtonPressed;
+
+        var onDisk = _onDisk.ContainsKey(fileName);
+        if (onDisk)
+        {
+            var error = DirAccess.RenameAbsolute(
+                _folder.PathJoin(_diskNames.GetValueOrDefault(fileName, fileName)), _folder.PathJoin(newFileName));
+            if (error != Error.Ok)
+            {
+                AddConsoleLine($"Could not rename {fileName} to {newFileName}: {FileProblem(error)}.", isError: true);
+                ShowConsole();
+                return;
+            }
+        }
+
+        var failures = RenameSavedTexts(fileName, newFileName, className, updateReferences, onDisk);
+
+        _files[_openFile] = _codeInput.Text;
+        var openFile = _openFile == fileName ? newFileName : _openFile;
+        var openText = _files[_openFile];
+        _files = new Dictionary<string, string>(ProjectFiles.RenameFile(_files, fileName, className, updateReferences), StringComparer.Ordinal);
+        _foundAtCreate = FilesInFolder();
+
+        if (_files[openFile] != openText)
+        {
+            // N7: Undo never brings back the text from before the rename.
+            ShowOpenFile(openFile, _files[openFile]);
+        }
+        else
+        {
+            _openFile = openFile;
+            _fileTab.SetTabTitle(0, openFile);
+            ShowRunLine();
+        }
+
+        ShowFileList();
+        foreach (var failure in failures)
+        {
+            AddConsoleLine(failure, isError: true);
+        }
+
+        ShowConsole();
+    }
+
+    /// <summary>
+    /// Spec 069 S2: the rename made to the saved texts, writing each saved file it changed under its name on disk. A file
+    /// never saved has nothing written. Returns the console line of each file that could not be written; its saved
+    /// text stays as it was, so the next successful Apply writes it.
+    /// </summary>
+    private List<string> RenameSavedTexts(string fileName, string newFileName, string className, bool updateReferences, bool onDisk)
+    {
+        var failures = new List<string>();
+        var saved = new Dictionary<string, string>(_onDisk, StringComparer.Ordinal);
+        // The renamed file stands in with no text when it was never saved, so the saved files importing it still change.
+        saved.TryAdd(fileName, "");
+        var renamed = ProjectFiles.RenameFile(saved, fileName, className, updateReferences);
+
+        _onDisk.Remove(fileName);
+        if (_diskNames.Remove(fileName))
+        {
+            _diskNames[newFileName] = newFileName;
+        }
+
+        foreach (var (name, text) in renamed)
+        {
+            var before = name == newFileName ? saved[fileName] : saved[name];
+            if (name == newFileName && !onDisk)
+            {
+                continue;
+            }
+
+            if (text == before || _readOnlyFiles.Contains(name))
+            {
+                _onDisk[name] = before;
+                continue;
+            }
+
+            var problem = Write(_diskNames.GetValueOrDefault(name, name), SavedProject.Encode(text));
+            _onDisk[name] = problem is null ? text : before;
+            if (problem is not null)
+            {
+                failures.Add($"Could not save {name}: {problem}.");
+            }
+        }
+
+        return failures;
+    }
+
+    /// <summary>Shows a file in the code area with its text, Undo starting empty, as opening a file does.</summary>
+    private void ShowOpenFile(string fileName, string text)
+    {
+        _codeInput.CancelCodeCompletion();
+        _openFile = fileName;
+        _codeInput.Text = text;
+        _codeInput.ClearUndoHistory();
+        _fileTab.SetTabTitle(0, fileName);
+        ShowRunLine();
+    }
+
+    private static string ClassNameOf(string fileName) => fileName.EndsWith(".ai", StringComparison.OrdinalIgnoreCase) ? fileName[..^3] : fileName;
+
+    /// <summary>Why a file could not be deleted or moved, in plain words.</summary>
+    private static string FileProblem(Error error) => error switch
+    {
+        Error.FileNotFound => "the file is no longer in the project folder",
+        Error.FileAlreadyInUse or Error.FileCantOpen => "the file is in use by another program",
+        Error.FileNoPermission or Error.Unauthorized => "the game is not allowed to change it",
+        _ => "the file could not be changed",
+    };
 
     /// <summary>
     /// The names New File refuses: the project's files, the ignored files of the folder (spec 010 S8) and the files
