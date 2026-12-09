@@ -69,7 +69,8 @@ const VARIABLES := {
 	"NaturalEvents": ["earthquake", "earthquake_strength", "earthquake_count", "buildings_lost", "earthquake_forecast",
 			"forecast_strength"],
 	# Spec 051 A1, C1: the nineteenth section, as a new CityState has it (A3: NORMAL NORMAL 100 5 100).
-	"ForeignEvents": ["world_economy", "forecast", "price_factor", "immigrants", "tourism_factor"],
+	"ForeignEvents": ["world_economy", "forecast", "price_factor", "immigrants", "tourism_factor",
+			"energy_crisis", "energy_crisis_forecast"], # changed by spec 058 (A1): no energy crisis, none forecast
 	# Spec 052 A1, C1: the twentieth section, as a new CityState has it (A2: no event, no forecast).
 	"InternalEvents": ["economic_crisis", "crisis_forecast", "production_cut", "outbreak", "outbreak_forecast", "extra_sickness",
 			"festival", "festival_forecast"],
@@ -95,6 +96,8 @@ const NOT_ZERO_TEXTS := {"plant_cost": "2000", "surplus_mode": "SurplusMode.WAST
 		# Spec 051 A3: a new city's world economy is NORMAL, both factors 100, 5 newcomers.
 		"world_economy": "WorldEconomy.NORMAL", "forecast": "WorldEconomy.NORMAL", "price_factor": "100", "immigrants": "5",
 		"tourism_factor": "100",
+		# Changed by spec 058 (A1): a new city has no energy crisis and none is forecast.
+		"energy_crisis": "false", "energy_crisis_forecast": "false",
 		# Spec 052 A2: a new city has no internal event and none is forecast.
 		"economic_crisis": "false", "crisis_forecast": "false", "outbreak": "false", "outbreak_forecast": "false",
 		"festival": "false", "festival_forecast": "false",

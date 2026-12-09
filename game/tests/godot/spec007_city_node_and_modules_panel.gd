@@ -216,7 +216,8 @@ const SECTION_TEXTS := {
 			"earthquake_forecast", "false", "forecast_strength", "0"],
 	# Spec 051 C1, AC-12: a new city's values (A3): NORMAL, NORMAL, 100, 5, 100; no methods.
 	"ForeignEvents": ["world_economy", "WorldEconomy.NORMAL", "forecast", "WorldEconomy.NORMAL", "price_factor", "100",
-			"immigrants", "5", "tourism_factor", "100"],
+			"immigrants", "5", "tourism_factor", "100",
+			"energy_crisis", "false", "energy_crisis_forecast", "false"], # changed by spec 058 (A1): no energy crisis, none forecast
 	# Spec 052 C1, AC-15: a new city's values (A2): no event and no forecast; no methods.
 	"InternalEvents": ["economic_crisis", "false", "crisis_forecast", "false", "production_cut", "0", "outbreak", "false",
 			"outbreak_forecast", "false", "extra_sickness", "0", "festival", "false", "festival_forecast", "false"],
@@ -229,9 +230,10 @@ const SECTION_TEXTS := {
 ## Changed by spec 055 (AC-5): Population 6, Health 13, Telecom 7, Security 16, Education 11, Transport 10, Leisure 5.
 ## Restated by spec 068 (A5): Economy 17 (debt_months and debt_limit).
 ## Changed by spec 036 (A1): Utilities 19 (storage_count, storage_capacity, stored, drawn, storage_cost).
+## Changed by spec 058 (A1): ForeignEvents 7 (energy_crisis, energy_crisis_forecast).
 const VARIABLE_COUNT := {"Population": 6, "Economy": 17, "Housing": 5, "Commercial": 7, "Industry": 7, "Health": 13, "Administration": 1,
 		"Utilities": 19, "Telecom": 7, "Offices": 6, "Security": 16, "Emergency": 12, "Education": 11,
-		"Transport": 10, "Leisure": 5, "Environment": 10, "Tourism": 16, "NaturalEvents": 6, "ForeignEvents": 5,
+		"Transport": 10, "Leisure": 5, "Environment": 10, "Tourism": 16, "NaturalEvents": 6, "ForeignEvents": 7,
 		"InternalEvents": 8}
 
 ## The city of spec 006 AC-1, as the node's properties.

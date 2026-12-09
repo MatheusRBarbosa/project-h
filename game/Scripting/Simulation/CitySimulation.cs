@@ -84,6 +84,13 @@ public sealed class CitySimulation
         city.InternalEvents.CrisisForecast = true;
     }
 
+    /// <summary>
+    /// Spec 058 A7 (host only, for tests and checks): an energy crisis starts at the next month step and runs its full
+    /// length, restarting one that runs. ArgumentNullException for a null city. Works whether chance events are on or off.
+    /// Contract stub written by the qa-agent at RED.
+    /// </summary>
+    public static void ScheduleEnergyCrisis(CityState city) => throw new NotImplementedException();
+
     /// <summary>Spec 052 B5 (host only): an outbreak starts at the next month step at full strength, restarting one that runs.</summary>
     public static void ScheduleOutbreak(CityState city)
     {

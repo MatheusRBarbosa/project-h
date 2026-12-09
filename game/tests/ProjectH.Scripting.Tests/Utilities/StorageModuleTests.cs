@@ -111,11 +111,14 @@ public class StorageModuleTests
         Assert.Equal(["build_storage [x?, z?]", "remove_storage []"], methods[^2..]);
     }
 
-    /// <summary>AC-1: no other module gains or loses a member: the counts beside Utilities are those of before.</summary>
+    /// <summary>
+    /// AC-1: no other module gains or loses a member: the counts beside Utilities are those of before.
+    /// Changed by spec 058 (A1): ForeignEvents adds energy_crisis and energy_crisis_forecast: 189 variables, methods unchanged.
+    /// </summary>
     [Fact]
-    public void AC1_CityModules_All_has_187_variables_and_84_methods_in_all()
+    public void AC1_CityModules_All_has_189_variables_and_84_methods_in_all()
     {
-        Assert.Equal(187, CityModules.All.Sum(module => module.Variables.Count));
+        Assert.Equal(189, CityModules.All.Sum(module => module.Variables.Count));
         Assert.Equal(84, CityModules.All.Sum(module => module.Methods.Count));
     }
 

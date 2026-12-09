@@ -46,7 +46,7 @@ public class ForeignEventsGameTests
     [Fact] public void AC13_at_1920_by_1080_all_twenty_boxes_have_the_same_size_fill_four_columns_and_five_rows_and_stay_inside_the_window() => Check();
     [Fact] public void AC13_at_1920_by_1080_every_box_is_about_198_units_tall() => Check();
     [Fact] public void AC13_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling() => Check();
-    [Fact] public void AC13_at_1920_by_1080_ForeignEvents_shows_its_five_rows_with_no_scroll_bar() => Check();
+    [Fact] public void AC13_at_1920_by_1080_ForeignEvents_shows_its_seven_rows_with_no_scroll_bar() => Check();
     [Fact] public void AC13_at_1920_by_1080_NaturalEvents_still_shows_its_six_rows_with_no_scroll_bar() => Check();
     [Fact] public void AC13_at_1920_by_1080_the_ForeignEvents_box_lists_the_variables_of_AC1_with_their_values() => Check();
     [Fact] public void AC13_at_1152_by_648_twenty_boxes_in_tree_order_ForeignEvents_third_in_the_fifth_row_beside_NaturalEvents() => Check();
@@ -54,7 +54,7 @@ public class ForeignEventsGameTests
     [Fact] public void AC13_at_1152_by_648_the_fourth_place_of_the_fifth_row_holds_InternalEvents() => Check();
     [Fact] public void AC13_at_1152_by_648_all_twenty_boxes_have_the_same_size_fill_four_columns_and_five_rows_and_stay_inside_the_window() => Check();
     [Fact] public void AC13_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling() => Check();
-    [Fact] public void AC13_at_1152_by_648_ForeignEvents_shows_its_five_rows_with_no_scroll_bar() => Check();
+    [Fact] public void AC13_at_1152_by_648_ForeignEvents_shows_its_seven_rows_with_no_scroll_bar() => Check();
     [Fact] public void AC13_at_1152_by_648_NaturalEvents_still_shows_its_six_rows_with_no_scroll_bar() => Check();
     [Fact] public void AC13_at_1152_by_648_the_ForeignEvents_box_lists_the_variables_of_AC1_with_their_values() => Check();
     [Fact] public void AC12_C4_the_sandboxs_City_node_has_the_method_ScheduleWorldEconomy() => Check();

@@ -434,14 +434,14 @@ public class ChanceFireStepTests
     // ---- AC-6 ----
 
     [Fact]
-    public void AC6_the_first_Step_of_City_F_asks_exactly_25_draws_20_chance_draws_first_then_M2_Q3_and_I2()
+    public void AC6_the_first_Step_of_City_F_asks_exactly_26_draws_20_chance_draws_first_then_M2_Q3_I2_and_W3()
     {
         var city = ChanceFire.CityF();
         var draws = new FireClock.Draws();
 
         new CitySimulation(draws).Step(city);
 
-        (int, int)[] expected = [.. Enumerable.Repeat(ChanceFire.Chance, 20), HealthDemand, Percent, Percent, Percent, Percent];
+        (int, int)[] expected = [.. Enumerable.Repeat(ChanceFire.Chance, 20), HealthDemand, Percent, Percent, Percent, Percent, Percent]; // changed by spec 058 (A2): W3's draw last
         Assert.Equal(expected, draws.Asked.ToArray());
     }
 
@@ -469,7 +469,7 @@ public class ChanceFireStepTests
         var step = new FireClock.Draws();
         new CitySimulation(step).Step(city);
 
-        (int, int)[] expected = [.. Enumerable.Repeat(ChanceFire.Chance, 14), HealthDemand, Percent, Percent, Percent, Percent];
+        (int, int)[] expected = [.. Enumerable.Repeat(ChanceFire.Chance, 14), HealthDemand, Percent, Percent, Percent, Percent, Percent]; // changed by spec 058 (A2): W3's draw last
         Assert.Equal(expected, step.Asked.ToArray());
     }
 

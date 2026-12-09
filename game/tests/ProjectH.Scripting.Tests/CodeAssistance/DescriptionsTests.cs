@@ -339,6 +339,9 @@ public class DescriptionsTests
         ("ForeignEvents", "price_factor", "Percentage applied this month to every price of trade abroad: 130 in a boom, 100 when normal, 70 in a recession."),
         ("ForeignEvents", "immigrants", "Newcomers from abroad each month: 4 in a boom, 5 when normal, 7 in a recession. They still need free houses."),
         ("ForeignEvents", "tourism_factor", "Percentage of the tourists who want to come this month: 130 in a boom, 100 when normal, 70 in a recession."),
+        // Changed by spec 058 (A5): the two energy crisis values after tourism_factor.
+        ("ForeignEvents", "energy_crisis", "True while an energy crisis abroad doubles the price of buying utility from outside."),
+        ("ForeignEvents", "energy_crisis_forecast", "True when an energy crisis abroad starts next month. It lasts 6 months and doubles the price of buying utility."),
         // Spec 052 C5 (and the D-123 amendment's festival rows): InternalEvents twentieth. Its capacity rows of Commercial,
         // Industry and Offices are restated above.
         ("InternalEvents", "", "Rare events inside the city: an economic crisis, a disease outbreak or a festival, each announced one month ahead."),

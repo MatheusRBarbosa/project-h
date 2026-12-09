@@ -33,8 +33,11 @@ const RECESSION := 2
 const BOX_HEIGHT := 198.4
 
 ## AC-1's five variables, and the values of a new city (A3).
-const FOREIGN_VARIABLES: Array[String] = ["world_economy", "forecast", "price_factor", "immigrants", "tourism_factor"]
-const FOREIGN_NEW_VALUES: Array[String] = ["WorldEconomy.NORMAL", "WorldEconomy.NORMAL", "100", "5", "100"]
+## Changed by spec 058 (A1, A9): then energy_crisis and energy_crisis_forecast, both false on a new city; the box shows seven
+## rows, so the two checks named after five rows are renamed after seven.
+const FOREIGN_VARIABLES: Array[String] = ["world_economy", "forecast", "price_factor", "immigrants", "tourism_factor",
+		"energy_crisis", "energy_crisis_forecast"]
+const FOREIGN_NEW_VALUES: Array[String] = ["WorldEconomy.NORMAL", "WorldEconomy.NORMAL", "100", "5", "100", "false", "false"]
 
 const FOREIGN_BOX_CHECKS: Array[String] = [
 	"AC13_at_1920_by_1080_twenty_boxes_in_tree_order_ForeignEvents_third_in_the_fifth_row_beside_NaturalEvents",
@@ -43,7 +46,7 @@ const FOREIGN_BOX_CHECKS: Array[String] = [
 	"AC13_at_1920_by_1080_all_twenty_boxes_have_the_same_size_fill_four_columns_and_five_rows_and_stay_inside_the_window",
 	"AC13_at_1920_by_1080_every_box_is_about_198_units_tall",
 	"AC13_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
-	"AC13_at_1920_by_1080_ForeignEvents_shows_its_five_rows_with_no_scroll_bar",
+	"AC13_at_1920_by_1080_ForeignEvents_shows_its_seven_rows_with_no_scroll_bar",
 	"AC13_at_1920_by_1080_NaturalEvents_still_shows_its_six_rows_with_no_scroll_bar",
 	"AC13_at_1920_by_1080_the_ForeignEvents_box_lists_the_variables_of_AC1_with_their_values",
 	"AC13_at_1152_by_648_twenty_boxes_in_tree_order_ForeignEvents_third_in_the_fifth_row_beside_NaturalEvents",
@@ -51,7 +54,7 @@ const FOREIGN_BOX_CHECKS: Array[String] = [
 	"AC13_at_1152_by_648_the_fourth_place_of_the_fifth_row_holds_InternalEvents",
 	"AC13_at_1152_by_648_all_twenty_boxes_have_the_same_size_fill_four_columns_and_five_rows_and_stay_inside_the_window",
 	"AC13_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_ScrollContainer_with_no_horizontal_scrolling",
-	"AC13_at_1152_by_648_ForeignEvents_shows_its_five_rows_with_no_scroll_bar",
+	"AC13_at_1152_by_648_ForeignEvents_shows_its_seven_rows_with_no_scroll_bar",
 	"AC13_at_1152_by_648_NaturalEvents_still_shows_its_six_rows_with_no_scroll_bar",
 	"AC13_at_1152_by_648_the_ForeignEvents_box_lists_the_variables_of_AC1_with_their_values",
 	"AC12_C4_the_sandboxs_City_node_has_the_method_ScheduleWorldEconomy",
@@ -114,7 +117,7 @@ func AC13_at_1920_by_1080_each_box_has_its_title_at_the_top_and_its_rows_in_one_
 	await _expect_title_and_scroll_area(BIG)
 
 
-func AC13_at_1920_by_1080_ForeignEvents_shows_its_five_rows_with_no_scroll_bar() -> void:
+func AC13_at_1920_by_1080_ForeignEvents_shows_its_seven_rows_with_no_scroll_bar() -> void:
 	await _expect_rows_fit(BIG, "ForeignEvents")
 
 
@@ -146,7 +149,7 @@ func AC13_at_1152_by_648_each_box_has_its_title_at_the_top_and_its_rows_in_one_S
 	await _expect_title_and_scroll_area(SMALL)
 
 
-func AC13_at_1152_by_648_ForeignEvents_shows_its_five_rows_with_no_scroll_bar() -> void:
+func AC13_at_1152_by_648_ForeignEvents_shows_its_seven_rows_with_no_scroll_bar() -> void:
 	await _expect_rows_fit(SMALL, "ForeignEvents")
 
 
@@ -357,7 +360,7 @@ func _expect_foreign_rows(window: Vector2i) -> void:
 			names.append(label.text)
 	expect_eq(names, FOREIGN_VARIABLES, "%s: its row names, in order" % what)
 	var values := _value_labels(box)
-	expect_eq(values.size(), 5, "%s: value labels (one per variable)" % what)
+	expect_eq(values.size(), 7, "%s: value labels (one per variable)" % what) # changed by spec 058 (A1): seven
 	var texts: Array[String] = []
 	for variable: String in FOREIGN_VARIABLES:
 		texts.append((values[variable] as Label).text if values.has(variable) else "(none)")

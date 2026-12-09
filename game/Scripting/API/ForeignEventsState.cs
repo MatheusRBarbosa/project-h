@@ -23,6 +23,15 @@ public sealed class ForeignEventsState
     /// <summary>A3: percentage of the tourists who want to come (tourism_factor).</summary>
     public double TourismFactor { get; set; } = 100;
 
+    /// <summary>Spec 058 A1: true while an energy crisis runs this month (energy_crisis). Contract stub by the qa-agent at RED (plain value, A10).</summary>
+    public bool EnergyCrisis { get; set; }
+
+    /// <summary>Spec 058 A1: true when an energy crisis starts at the next month step (energy_crisis_forecast). Contract stub (plain value, A10).</summary>
+    public bool EnergyCrisisForecast { get; set; }
+
+    /// <summary>Spec 058 A10 (hidden from scripts): the crisis's month steps still to come after the current one. Contract stub (plain value).</summary>
+    public int EnergyCrisisMonthsLeft { get; set; }
+
     /// <summary>B4 (hidden from scripts): month steps since the city started.</summary>
     public int StepCount { get; set; }
 }

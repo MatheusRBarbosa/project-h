@@ -16,8 +16,8 @@ public class ForeignEventsCodeAssistTests
 
     private const string EnumNames = "Enum: TaxType ServiceType ZoneType SurplusMode EducationLevel TransportMode LeisureType IndustryTier WorldEconomy";
 
-    /// <summary>AC-1's five variables, and no method.</summary>
-    private const string EventsMembers = "Attribute: world_economy forecast price_factor immigrants tourism_factor";
+    /// <summary>AC-1's five variables, and no method. Changed by spec 058 (A1, AC-9): then energy_crisis and energy_crisis_forecast, last.</summary>
+    private const string EventsMembers = "Attribute: world_economy forecast price_factor immigrants tourism_factor energy_crisis energy_crisis_forecast";
 
     private const string PhaseMembers = "EnumMember: BOOM NORMAL RECESSION";
 
@@ -88,7 +88,7 @@ public class ForeignEventsCodeAssistTests
     [InlineData("import ForeignEvents\nForeignEvents.pri|")]
     [InlineData("import ForeignEvents\nprint(ForeignEvents.|")]
     [InlineData("import ForeignEvents\nimport Housing\nwhile true:\n    if ForeignEvents.forecast == WorldEconomy.RECESSION:\n        print(ForeignEvents.|")]
-    public void AC14_after_ForeignEvents_dot_the_offers_are_exactly_the_five_variables_of_AC1(string marked)
+    public void AC14_after_ForeignEvents_dot_the_offers_are_exactly_the_seven_variables_of_AC1_and_spec_058(string marked)
         => Suggests(EventsMembers, marked);
 
     [Fact]
@@ -103,7 +103,7 @@ public class ForeignEventsCodeAssistTests
     public void AC14_C5_the_variables_of_ForeignEvents_have_their_descriptions_and_no_parameters()
     {
         var result = Suggest("import ForeignEvents\nForeignEvents.|");
-        Assert.Equal(5, result.Count);
+        Assert.Equal(7, result.Count); // changed by spec 058 (A1): energy_crisis and energy_crisis_forecast
 
         foreach (var suggestion in result)
         {
@@ -114,7 +114,7 @@ public class ForeignEventsCodeAssistTests
     }
 
     [Fact]
-    public void AC14_in_a_class_file_after_ForeignEvents_dot_the_same_five_variables()
+    public void AC14_in_a_class_file_after_ForeignEvents_dot_the_same_seven_variables()
         => SuggestsIn("World.ai", EventsMembers, "import ForeignEvents\nclass World:\n    function f():\n        ForeignEvents.|", (Main, ""));
 
     // ---- AC-14: after WorldEconomy. ----

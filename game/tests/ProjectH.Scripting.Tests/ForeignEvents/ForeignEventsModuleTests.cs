@@ -47,6 +47,9 @@ internal static class World
     /// <summary>The variables of AC-1, in order.</summary>
     public static readonly string[] Variables = ["world_economy", "forecast", "price_factor", "immigrants", "tourism_factor"];
 
+    /// <summary>Changed by spec 058 (A1): ForeignEvents' variables now end with energy_crisis and energy_crisis_forecast.</summary>
+    public static readonly string[] AllVariables = [.. Variables, "energy_crisis", "energy_crisis_forecast"];
+
     /// <summary>AC-2's print line.</summary>
     public const string PrintAll =
         "print(ForeignEvents.world_economy, ForeignEvents.forecast, ForeignEvents.price_factor, ForeignEvents.immigrants, ForeignEvents.tourism_factor)";
@@ -111,13 +114,14 @@ public class ForeignEventsModuleTests
             ["Population", "Economy", "Housing", "Commercial", "Industry", "Health", "Administration", "Utilities", "Telecom", "Offices", "Security", "Emergency", "Education", "Transport", "Leisure", "Environment", "Tourism", "NaturalEvents", "ForeignEvents", "InternalEvents"], // restated by spec 052 (A1): InternalEvents twentieth
             CityModules.All.Select(module => module.Name).ToArray());
 
+    /// <summary>Changed by spec 058 (A1): the five variables of spec 051, in order, then energy_crisis and energy_crisis_forecast.</summary>
     [Fact]
-    public void AC1_ForeignEvents_has_the_five_variables_in_order()
+    public void AC1_ForeignEvents_has_the_five_variables_in_order_then_the_two_of_spec_058()
     {
         var events = Module();
         Assert.True(events is not null, "CityModules.All has no module ForeignEvents.");
 
-        Assert.Equal(World.Variables, events.Variables.ToArray());
+        Assert.Equal(World.AllVariables, events.Variables.ToArray());
     }
 
     [Fact]
@@ -330,7 +334,7 @@ public class ForeignEventsModuleTests
     public void AC16_CityModules_Describe_returns_exactly_the_texts_of_table_C5()
     {
         var rows = DescriptionsTests.TableD.Where(row => row.Module == "ForeignEvents").ToArray();
-        Assert.Equal(6, rows.Length);
+        Assert.Equal(8, rows.Length); // changed by spec 058 (A5): energy_crisis and energy_crisis_forecast
 
         var problems = new List<string>();
         foreach (var (module, member, text) in rows)
@@ -368,7 +372,7 @@ public class ForeignEventsModuleTests
             .Concat(new[] { "", "BOOM", "NORMAL", "RECESSION" }.Select(member => (What: $"WorldEconomy.{member}",
                 Text: World.Safe(() => member == "" ? BuiltinEnums.Describe("WorldEconomy") : BuiltinEnums.Describe("WorldEconomy", member)))))
             .ToArray();
-        Assert.Equal(10, texts.Length);
+        Assert.Equal(12, texts.Length); // changed by spec 058 (A5): two more variable rows
 
         var problems = texts
             .Where(t => t.Text.Length > 120 || t.Text.Contains('\n') || t.Text.Contains('`') || t.Text.Contains('*') || t.Text.StartsWith('<'))

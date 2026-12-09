@@ -117,7 +117,8 @@ public class ModuleDescriptionTests
         ("NaturalEvents",
             ["earthquake", "earthquake_strength", "earthquake_count", "buildings_lost", "earthquake_forecast", "forecast_strength"],
             []),
-        ("ForeignEvents", ["world_economy", "forecast", "price_factor", "immigrants", "tourism_factor"], []), // restated by spec 051 (A1): ForeignEvents nineteenth
+        ("ForeignEvents", ["world_economy", "forecast", "price_factor", "immigrants", "tourism_factor",
+            "energy_crisis", "energy_crisis_forecast"], []), // restated by spec 051 (A1): ForeignEvents nineteenth; changed by spec 058 (A1): two values after tourism_factor
         ("InternalEvents",
             ["economic_crisis", "crisis_forecast", "production_cut", "outbreak", "outbreak_forecast", "extra_sickness", "festival", "festival_forecast"],
             []), // restated by spec 052 (A1, D-123 amendment): InternalEvents twentieth
@@ -249,9 +250,10 @@ public class ModuleDescriptionTests
         // adds 10 (Education) (AC-1 checks which). Restated by spec 045: Transport adds 9. Restated by spec 046: Leisure adds 4. Restated by spec 047: Environment adds 10. Restated by spec 048: Tourism adds 16. Restated by spec 049: NaturalEvents adds 6. Restated by spec 050: Economy adds its 3 export prices. Restated by spec 051: ForeignEvents adds 5. Restated by spec 052: InternalEvents adds 8. Changed by spec 055: needs, next_need_at, five needed and three happiness_bonus add 10. Restated by spec 068 (A5): Economy adds debt_months and debt_limit.
         var count = all.Sum(module => module.Variables.Count);
         // Changed by spec 036 (A1): Utilities adds storage_count, storage_capacity, stored, drawn and storage_cost: 187.
-        if (count != 187)
+        // Changed by spec 058 (A1): ForeignEvents adds energy_crisis and energy_crisis_forecast: 189.
+        if (count != 189)
         {
-            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019, 033, 035, 036, 037, 039, 040, 041, 043, 045, 046, 047, 048, 049, 050, 051, 052, 055 and 068 have 187.");
+            problems.Add($"CityModules.All lists {count} variables in all; spec 006 M1 and specs 016 to 019, 033, 035, 036, 037, 039, 040, 041, 043, 045, 046, 047, 048, 049, 050, 051, 052, 055, 058 and 068 have 189.");
         }
 
         foreach (var module in all)

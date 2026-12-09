@@ -31,6 +31,13 @@ public class InternalEventsMonthStepTests
     private static readonly (int, int) Chance = (1, 100);
     private static readonly (int, int) HealthDemand = (1, 5);
 
+    /// <summary>
+    /// Changed by spec 058 (A2, its note for the qa-agent): W3, the energy crisis draw from 1 to 100, is the last draw of every
+    /// Step with chance events on and no energy crisis running or announced, after I2's. The default source answers it 100:
+    /// no energy crisis, so every expected value of this spec holds. With chance events off it draws nothing.
+    /// </summary>
+    private static readonly (int, int) W3 = (1, 100);
+
     /// <summary>The draws of one Step of a new CityState before this spec (Steps 1 to 10), chance events on.</summary>
     private static readonly (int, int)[] Before = [HealthDemand, Chance];
 
@@ -201,7 +208,7 @@ public class InternalEventsMonthStepTests
 
         Inside.Step(new CityState(), draws);
 
-        Assert.True(draws.Asked.SequenceEqual([.. Before, Chance, Chance, Chance]),
+        Assert.True(draws.Asked.SequenceEqual([.. Before, Chance, Chance, Chance, W3]),
             $"Step 1 asked {draws.Shown}; expected the draws of before, {Show(Before)}, then three more (1, 100): I2's crisis, outbreak and festival draws.");
     }
 
@@ -229,7 +236,7 @@ public class InternalEventsMonthStepTests
         {
             var draws = new Draws();
             Inside.Step(city, draws);
-            if (!draws.Asked.SequenceEqual([.. Before, Chance, Chance]))
+            if (!draws.Asked.SequenceEqual([.. Before, Chance, Chance, W3]))
             {
                 problems.Add($"Step {step} asked {draws.Shown}; expected {Show(Before)} then two more (1, 100): the outbreak's and the festival's draws, no crisis draw.");
             }
@@ -260,7 +267,7 @@ public class InternalEventsMonthStepTests
         Inside.Step(city, draws);
 
         PrintsAfter(city, "Step 8", Inside.Calm);
-        Assert.True(draws.Asked.SequenceEqual([.. Before, Chance, Chance, Chance]),
+        Assert.True(draws.Asked.SequenceEqual([.. Before, Chance, Chance, Chance, W3]),
             $"Step 8 asked {draws.Shown}; expected {Show(Before)} then I2's three draws.");
     }
 
@@ -295,7 +302,7 @@ public class InternalEventsMonthStepTests
         Inside.Step(city, draws);
 
         Assert.Equal(forecast ? "false true 0 false false 0" : Inside.Calm, Inside.Printed(city));
-        Assert.True(draws.Asked.SequenceEqual([.. Before, Chance, Chance, Chance]),
+        Assert.True(draws.Asked.SequenceEqual([.. Before, Chance, Chance, Chance, W3]),
             $"Step 1 asked {draws.Shown}; expected {Show(Before)} then exactly the three I2 draws.");
     }
 
@@ -312,7 +319,7 @@ public class InternalEventsMonthStepTests
         Inside.Step(city, draws);
 
         Assert.Equal(forecast ? "false false 0 false true 0" : Inside.Calm, Inside.Printed(city));
-        Assert.True(draws.Asked.SequenceEqual([.. Before, Chance, Chance, Chance]),
+        Assert.True(draws.Asked.SequenceEqual([.. Before, Chance, Chance, Chance, W3]),
             $"Step 1 asked {draws.Shown}; expected {Show(Before)} then exactly the three I2 draws.");
     }
 
@@ -349,7 +356,7 @@ public class InternalEventsMonthStepTests
         {
             var draws = new Draws();
             Inside.Step(city, draws);
-            (int, int)[] expected = step <= 3 ? [.. Before, Chance, Chance] : [.. Before, Chance, Chance, Chance];
+            (int, int)[] expected = step <= 3 ? [.. Before, Chance, Chance, W3] : [.. Before, Chance, Chance, Chance, W3];
             if (!draws.Asked.SequenceEqual(expected))
             {
                 problems.Add($"Step {step} asked {draws.Shown}; expected {Show(expected)}.");
@@ -403,7 +410,7 @@ public class InternalEventsMonthStepTests
         Inside.Step(city, draws);
 
         Assert.Equal("true false 30 true false 5", Inside.Printed(city));
-        Assert.True(draws.Asked.SequenceEqual([.. Before, Chance]),
+        Assert.True(draws.Asked.SequenceEqual([.. Before, Chance, W3]),
             $"Step 1 asked {draws.Shown}; expected {Show(Before)} then only the festival draw (1, 100).");
         // The one I2 draw, answered 1, was the festival's.
         Assert.Equal("false true", Inside.FestivalPrinted(city));
@@ -526,7 +533,7 @@ public class InternalEventsMonthStepTests
 
         Inside.Step(sick, draws);
 
-        Assert.True(draws.Asked.SequenceEqual([HealthDemand, .. Enumerable.Repeat((1, 4), 6), Chance, Chance, Chance]),
+        Assert.True(draws.Asked.SequenceEqual([HealthDemand, .. Enumerable.Repeat((1, 4), 6), Chance, Chance, Chance, W3]),
             $"The Step asked {draws.Shown}; expected the demand draw, one care draw per new patient (6), Q3's chance, then I2's crisis and festival draws.");
     }
 
@@ -727,7 +734,7 @@ public class InternalEventsMonthStepTests
         var draws = new Draws().Answer(1, 100, 100, 100, 1);
         Inside.Step(city, draws);
 
-        Assert.True(draws.Asked.SequenceEqual([HealthDemand, Chance, Chance, Chance, Chance, Chance]),
+        Assert.True(draws.Asked.SequenceEqual([HealthDemand, Chance, Chance, Chance, Chance, Chance, W3]),
             $"Step 11 asked {draws.Shown}; expected (1, 5), Q3's chance, W2, then I2's three draws.");
         Assert.Equal("WorldEconomy.NORMAL", Inside.Safe(() => CityModules.ReadText(city, "ForeignEvents", "forecast")));
         Assert.Equal("false true 0 false false 0", Inside.Printed(city));
@@ -742,7 +749,7 @@ public class InternalEventsMonthStepTests
 
         Inside.Step(city, draws);
 
-        Assert.True(draws.Asked.SequenceEqual([HealthDemand, Chance, (1, 3), Chance, Chance, Chance]),
+        Assert.True(draws.Asked.SequenceEqual([HealthDemand, Chance, (1, 3), Chance, Chance, Chance, W3]),
             $"Step 1 asked {draws.Shown}; expected (1, 5), Q3's chance and strength, then I2's three draws.");
         Assert.True(city.NaturalEvents.EarthquakeForecast, "Setup: Q3 answered 1 forecasts no earthquake.");
         Assert.Equal("false false 0 false true 0", Inside.Printed(city));
@@ -761,13 +768,13 @@ public class InternalEventsMonthStepTests
         var second = new Draws();
         Inside.Step(city, second);
         Assert.Equal("true false", Inside.FestivalPrinted(city));
-        Assert.True(second.Asked.SequenceEqual([.. Before, Chance, Chance]),
+        Assert.True(second.Asked.SequenceEqual([.. Before, Chance, Chance, W3]),
             $"Step 2 asked {second.Shown}; expected {Show(Before)} then the crisis and outbreak draws, no festival draw.");
 
         var third = new Draws();
         Inside.Step(city, third);
         Assert.Equal("false false", Inside.FestivalPrinted(city));
-        Assert.True(third.Asked.SequenceEqual([.. Before, Chance, Chance, Chance]),
+        Assert.True(third.Asked.SequenceEqual([.. Before, Chance, Chance, Chance, W3]),
             $"Step 3 asked {third.Shown}; expected {Show(Before)} then I2's three draws, the festival's again.");
     }
 

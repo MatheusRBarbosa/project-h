@@ -108,7 +108,8 @@ const VARIABLES := {
 	"NaturalEvents": ["earthquake", "earthquake_strength", "earthquake_count", "buildings_lost", "earthquake_forecast",
 			"forecast_strength"],
 	# Spec 051 A1, A3: ForeignEvents nineteenth.
-	"ForeignEvents": ["world_economy", "forecast", "price_factor", "immigrants", "tourism_factor"],
+	"ForeignEvents": ["world_economy", "forecast", "price_factor", "immigrants", "tourism_factor",
+			"energy_crisis", "energy_crisis_forecast"], # changed by spec 058 (A1): two values after tourism_factor
 	# Spec 052 A1, A2 (and the D-123 amendment's festival rows): InternalEvents twentieth.
 	"InternalEvents": ["economic_crisis", "crisis_forecast", "production_cut", "outbreak", "outbreak_forecast", "extra_sickness",
 			"festival", "festival_forecast"],
@@ -141,7 +142,8 @@ const INTERNAL_EVENTS_NOT_ZERO_TEXTS := {"economic_crisis": "false", "crisis_for
 		"outbreak_forecast": "false", "festival": "false", "festival_forecast": "false"}
 
 const FOREIGN_EVENTS_NOT_ZERO_TEXTS := {"world_economy": "WorldEconomy.NORMAL", "forecast": "WorldEconomy.NORMAL",
-		"price_factor": "100", "immigrants": "5", "tourism_factor": "100"}
+		"price_factor": "100", "immigrants": "5", "tourism_factor": "100",
+		"energy_crisis": "false", "energy_crisis_forecast": "false"} # changed by spec 058 (A1): no energy crisis, none forecast
 
 ## Spec 050 A5: the Economy values that are not 0 when every property of %City is 0: the three export prices, which no
 ## inspector property holds.
@@ -274,7 +276,7 @@ const SPEC006_AC1_TEXTS := {
 	# Spec 049: no month step yet: no earthquake struck and none is forecast (A2).
 	"NaturalEvents": ["false", "0", "0", "0", "false", "0"],
 	# Spec 051: no month step yet: a new city's world economy, NORMAL (A3).
-	"ForeignEvents": ["WorldEconomy.NORMAL", "WorldEconomy.NORMAL", "100", "5", "100"],
+	"ForeignEvents": ["WorldEconomy.NORMAL", "WorldEconomy.NORMAL", "100", "5", "100", "false", "false"], # changed by spec 058 (A1)
 	# Spec 052: no month step yet: no internal event and none forecast (A2).
 	"InternalEvents": ["false", "false", "0", "false", "false", "0", "false", "false"],
 }
